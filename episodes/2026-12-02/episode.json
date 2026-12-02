@@ -1,0 +1,10 @@
+{
+  "slug": "2026-12-02",
+  "number": 10,
+  "title": "Gold labels go last (2 Dec 2026)",
+  "date": "2026-12-02T18:00:00+01:00",
+  "summary": "Forty human labels in a second training stage close most of the gap a teacher-trained student leaves; Ben-Gurion mixes Llama pseudo-labels and bought labels to move a hate speech classifier; Holmusk shows expert-reviewed model drafts match manual labels and that FP8 holds where four-bit does not; Bielefeld tests sixteen decision models on churn intent; and an independent audit finds Laya confident but not calibrated.",
+  "audio": "audio.mp3",
+  "voice": "ElevenLabs Daniel - Steady Broadcaster (eleven_v4)",
+  "spotify_title": "Small Models, Real Systems — 2 Dec 2026"
+}

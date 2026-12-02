@@ -1,0 +1,12 @@
+{
+  "engine": "elevenlabs",
+  "voice": "Daniel - Steady Broadcaster",
+  "voice_id": "onwK4e9ZLuTAKqWW03F9",
+  "model_id": "eleven_v4",
+  "character_cost": 2121,
+  "text_characters": 4375,
+  "tempo": 1.0,
+  "file": "audio.mp3",
+  "duration_ms": 306024,
+  "rendered_at": "2026-12-02T07:47:52+0100"
+}

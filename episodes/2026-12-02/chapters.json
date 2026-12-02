@@ -1,0 +1,50 @@
+{
+  "duration_ms": 306024,
+  "chapters": [
+    {
+      "title": "Introduction",
+      "start_time_ms": 0,
+      "sources": []
+    },
+    {
+      "title": "Hornetsecurity - gold labels go last",
+      "start_time_ms": 23621,
+      "sources": [
+        "https://driquet.info/a-few-good-labels/"
+      ]
+    },
+    {
+      "title": "Ben-Gurion - self-train, then buy labels",
+      "start_time_ms": 78522,
+      "sources": [
+        "https://arxiv.org/abs/2611.37244"
+      ]
+    },
+    {
+      "title": "Holmusk - let the model draft, let experts review",
+      "start_time_ms": 128459,
+      "sources": [
+        "https://arxiv.org/abs/2612.01198"
+      ]
+    },
+    {
+      "title": "Bielefeld - decision models for churn intent",
+      "start_time_ms": 179441,
+      "sources": [
+        "https://arxiv.org/abs/2611.35810"
+      ]
+    },
+    {
+      "title": "Independent audit - confident, not calibrated",
+      "start_time_ms": 229535,
+      "sources": [
+        "https://arxiv.org/abs/2612.00235"
+      ]
+    },
+    {
+      "title": "Patterns this week and sign-off",
+      "start_time_ms": 282111,
+      "sources": []
+    }
+  ]
+}

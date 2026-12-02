@@ -1,0 +1,117 @@
+{
+  "id": "2026-11-25-small-models",
+  "title": "Small Models, Real Systems — 25 Nov",
+  "description": "<p>A 150M encoder trained only on a rented decision model's labels lands within a point of its teacher, mistakes included; Comet's 1.7B LoRA judge beats off-the-shelf judges on pattern questions but not on correctness; Barclays reads per-field confidence from token probabilities and turns the uncertain fields into training data; Sheffield shows logit scoring beats asked-for confidence in zero-shot classifiers; and Intel counts how many decisions compression flips.</p><p><b>Read the companion blog post (full summaries, numbers and all source links):</b> <a href='https://swaroopgn.github.io/mylari-digest/episodes/2026-11-25/'>https://swaroopgn.github.io/mylari-digest/episodes/2026-11-25/</a></p><p>(0:00) - Introduction</p><p>(0:26) - Hornetsecurity - borrow the labels, keep the student - <a href='https://driquet.info/distilling-a-classifier/'>source</a></p><p>(1:26) - Comet - train your own judge - <a href='https://www.comet.com/site/blog/finetune-judge-vs-jev/'>source</a></p><p>(2:19) - Barclays - confidence for every extracted field - <a href='https://arxiv.org/abs/2611.30119'>source</a></p><p>(3:12) - Sheffield - read the probabilities, don't ask - <a href='https://arxiv.org/abs/2611.25289'>source</a></p><p>(3:59) - Intel - what compression does to decisions - <a href='https://arxiv.org/abs/2611.26339'>source</a></p><p>(4:47) - Patterns this week and sign-off</p><p>Small Models, Real Systems - A weekly research digest by Mylari. Narration is synthetic (ElevenLabs TTS).</p>",
+  "publishedAt": "2026-11-25",
+  "durationSeconds": 311,
+  "audioFile": "2026-11-25-small-models.m4a",
+  "imageFile": "small-models-real-systems.jpg",
+  "timeline": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "startTimeMs": 0
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 1000,
+        "durationMs": 24181,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-11-25/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Hornetsecurity - borrow the labels, keep the student",
+        "startTimeMs": 26181
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 27181,
+        "durationMs": 58491,
+        "url": "https://driquet.info/distilling-a-classifier/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Comet - train your own judge",
+        "startTimeMs": 86672
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 87672,
+        "durationMs": 50419,
+        "url": "https://www.comet.com/site/blog/finetune-judge-vs-jev/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Barclays - confidence for every extracted field",
+        "startTimeMs": 139091
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 140091,
+        "durationMs": 51620,
+        "url": "https://arxiv.org/abs/2611.30119"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Sheffield - read the probabilities, don't ask",
+        "startTimeMs": 192711
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 193711,
+        "durationMs": 45064,
+        "url": "https://arxiv.org/abs/2611.25289"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Intel - what compression does to decisions",
+        "startTimeMs": 239775
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 240775,
+        "durationMs": 45691,
+        "url": "https://arxiv.org/abs/2611.26339"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "startTimeMs": 287466
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 288466,
+        "durationMs": 21913,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-11-25/"
+      }
+    }
+  ],
+  "transcriptFile": "2026-11-25-small-models.transcript.json",
+  "showId": "small-models-real-systems",
+  "kind": "weekly",
+  "summary": "Edition 9 of the weekly small-models digest: a 150M encoder trained only on a rented decision model's labels lands within a point of its teacher, mistakes included, and Comet's 1.7B LoRA judge beats off-the-shelf judges on pattern questions but not on correctness. Plus per-field confidence from token probabilities in document extraction, logit scoring versus asked-for confidence in zero-shot classifiers, and how many decisions compression flips.",
+  "topics": [
+    "small-models",
+    "distillation",
+    "fine-tuning",
+    "classification",
+    "extraction",
+    "decision-models",
+    "evaluation",
+    "calibration"
+  ],
+  "headline": "A rented teacher trains a 150M student"
+}

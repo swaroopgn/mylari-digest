@@ -75,7 +75,16 @@
     "BERT": "Bert",
     "F1": "F one",
     "RWS": "R W S",
-    "A/B": "A B"
+    "A/B": "A B",
+    "Holmusk": "Hol-musk",
+    "MedGemma": "Med Gemma",
+    "Narkhede": "Nar-kheh-day",
+    "Weisser": "Vy-ser",
+    "Lukassen": "Loo-kah-sen",
+    "Bielefeld": "Bee-leh-feld",
+    "Göttingen": "Gert-ing-en",
+    "Negev": "Neh-gev",
+    "Khmer": "Kuh-mair"
   },
   "kokoro": {
     "voice": "af_heart",

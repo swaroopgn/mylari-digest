@@ -1,0 +1,179 @@
+791
+2611.30325 Verifiable On-Policy Distillation
+2611.31257 scOPD: Routed On-Policy Self-Distillation for LLM-Based Single-Cell Annotation
+2611.31258 RECAP: Training Long-horizon LLM Agents with Context Compaction
+2611.31266 Agentic Systems Need Multi-Run Evaluation: A Study of Retrieval and Response Variability in a Deployed Enterprise RAG System
+2611.31269 Reliability of Language-Model Judges for Quantitative Scientific Question Answering: Evidence from Perovskite Photovoltaics
+2611.31465 A dataset of clinically similar image pairs from citation-linked case reports for medical image retrieval
+2611.31495 ModernELECTRA: Replaced-Token Detection with Boundary-Window Reconstruction for Compact Encoders that Classify and Embed
+2611.31590 GoldiBench: Right Tools, Wrong Amount -- Benchmarking Agents on Effect Judgement in Professional Editing
+2611.31614 Tablassert: Declarative Extraction of Knowledge Graphs from Biomedical Tables
+2611.31668 Provenance Loss and Repair in Multilingual Compaction
+2611.31694 CATWAY: Cost-sensitive agentic three-way robot decisions with calibrated language-model confidence
+2611.31800 Learning Compact State Abstractions for LLM Agents
+2611.32021 HuluOPD: Unifying Heterogeneous Medical Specialists into One Lightweight Model with Unlabeled Prompts
+2611.32064 Fix How It Acts, Not How It Thinks: Surgical Fine-Tuning of Frontier LLMs
+2611.32143 Calibrated Reading of Latent Reasoning and Communication
+2611.32166 RightDiff: Learning Generative Reward Models to Judge by the Right Differences
+2611.32246 SkillCore: Internalizing Generalizable Skills via Scaffolding-Removed Fine-Tuning
+2611.32455 Phoneme-identity depth profiles do not reliably predict LoRA placement for dysarthric ASR
+2611.32471 BCP: A Lightweight Boundary-Controlled Framework for Online Sign Language Recognition and Translation
+2611.32472 STAR: Counterfactual Dual-World Rollouts and Spatial Target Adaptive Reconstruction for Visual On-Policy Distillation
+2611.32630 MargEmbed-Akan: Bridging Twi Questions and English Knowledge through Cross-Lingual Score Distillation
+2611.32802 Sample-Efficient In-Context Adaptation via Sleep
+2611.32918 InstructReplay: Replaying Assistant Turns to Preserve General Behavior During Factual Fine-Tuning
+2611.32997 Modeling Bilingual Learning Through LLM Training: A Critical-Period Exploration
+2611.33012 Can LLM Judges Catch Unsafe Clinical Actions? A Fault-Injection Study
+2611.33031 Can a Frontier LLM Repair a Quantized Network by Tool-Free Weight-Space Programming?
+2611.33048 Latent Merger: Latent-Space Composition of Hypernetwork-Generated LoRAs
+2611.33133 A Bias in Disguise: Tiny Gradient Edits Stop a Small Language Model's Thinking Loops and Complement a Frontier Model's Weight Edit
+2611.33148 CoT-Proxy: Cross-Format Transfer for Distilling Long-Horizon Policies
+2611.33174 MGMem: An Efficient, Deterministic, and Provenance-Preserving Framework for Long-Horizon Agent Memory
+2611.33302 Two Timescales of Forgetting in Fine-tuning of Language Models: Fast Behavioral Suppression and Slow Representational Drift
+2611.33307 Lost in Translation, Not in Confidence: Benchmarking and Calibrating Multilingual Decision Models
+2611.33327 Who Attributes a Mind to Whom? Mutual Theory of Mind in Simulated User-Assistant Conversation
+2611.33402 Partial Routing: Trace-Tuned Delegation for Resource-Efficient Agentic Workflows
+2611.33409 A Semantics-First Approach to Multimodal Video Captioning with Frozen Encoders and Stabilized Reinforcement Learning
+2611.33497 CA-RAG: Constraint-Aligned Retrieval for Structurally Faithful Long-Form Generation
+2611.33499 Evaluating Large Language Models on conversational African American English: Feature classification and next-turn generation
+2611.33510 LogToPersona: New Benchmark and Efficient Persona Prediction through Semantic Log Filtering
+2611.33594 Aligned Machine: A Benchmark for Evaluating Multimodal Embedding Similarity via Human Comparative Judgements
+2611.33670 Rethinking Knowledge Distillation for Diffusion Language Models
+2611.33972 Fine-Tuning Without Gradients? Closed-Form, LLM-Written Classifiers on a Frozen Encoder
+2611.34068 Budget, Readout or Reasoning? Where Small Reasoning Models Lose Value in Auction Bidding
+2611.34179 Familiar Words, Unfamiliar Minds: Conventionalization without Calibration in the Vocabulary of Mind
+2611.34183 Lightweight Reasoning Transfer via Chain-of-Thought Vector Projection
+2611.34397 Strong Starts, Simple Recipes: Unified Multi-Teacher On-Policy Distillation from Multimodal Specialists
+2611.34402 Any-Rate: Half-Bit Multi-Precision LLM Quantization with Coded Bit-Planes
+2611.34427 Mitigating Hallucinations in Medical Question Answering on ESC Cardiology Guidelines: Evaluation and Retrieval Optimization
+2611.34491 Where Does the Asymmetry Enter? Staging a Fairness Audit Across a Fused Multimodal Moderation Pipeline
+2611.34539 EPPC-CARE: Staged Hierarchical Annotation of Communication Behaviors in Secure Patient-Provider Messages
+2611.34756 Collect for Coverage, Replay with Evidence: Adaptive and Efficient On-Policy Distillation for Long-Horizon Agents
+2611.34758 Reading Fine-Tuning Diffs Through Lenses: Model Diffing for Backdoor Detection
+2611.34831 Repairing the Trustworthiness of Distilled Language Models
+2611.35166 Losing Sight of the Image in Long Chart Extraction
+2611.35167 Large Language Model Failures from Hallucination to Homogenization Are Different Facets of Miscalibration
+2611.35183 Silicon Formalism: Rules, Standards, and Judge AI
+2611.35187 Judge AI: A Case-Study of Large Language Models as Judges
+2611.35253 Understanding Sparse Autoencoder Dictionary Size for Unlearning and Mechanistic Interpretability in LLMs
+2611.35414 SHREK: Scoring Hop-chains for Retrieval of Evidence over Knowledge Graphs
+2611.35534 SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches
+2611.35669 Behavioral Traits as Privileged Supervision for Self-Distilled Reasoning
+2611.35795 EvoKIE: A Co-Evolutionary Framework for Document Key Information Extraction
+2611.35810 Detecting Churn Intent in Customer Chatbots: Typed Decision Models Compared with Language Models and Trained Classifiers
+2611.35839 A low-cost LLM method to extract lifespan curves from published articles
+2611.35936 On-Policy Self-Distillation Does Not Require Verified Privileged Information
+2611.36012 CHiLLER: Calibrated Human-in-the-Loop Short-Answer Grading with Grounded Feedback
+2611.36091 TAPD: TTS-Guided Acoustic Policy Distillation for Paralinguistic Generation in Speech Language Models
+2611.36170 SBERT-InterpEVAL: A Semantic Evaluation Framework for Large Language Models in Fine-Grained Mental Health Topic Classification
+2611.36255 Investigating the Role of Reasoning Augmentation in Parameter-Efficient Fine-Tuning for Implicit Sentiment Analysis
+2611.36259 BALANCER: Balanced Agentic Learning via Adaptive dyNamic Context ExtRaction for Hard Word Sense Disambiguation
+2611.36312 METC: Multilingual Error Type Classifier for Grammatical Error Correction
+2611.36390 Representational Inertia: Activation Stitching Reverses Fine-Tuned Behavior in Large Language Models
+2611.36485 Scrutinizing the Scrutinizer: Reward-Aligned RAG Generators Learn to Game Reference-Free Judges
+2611.36644 MMPact: Autonomous Multimodal Context Compaction for LLM Agents
+2611.36705 Diffusion Large Language Models as Judges: Accuracy, Latency and Biases
+2611.36826 More Informed Teachers, Less Reliable Supervision: An Empirical Analysis of Privileged On-Policy Distillation for Retrieval-Augmented Generation
+2611.36990 Self-Supervised On-Policy Distillation for Omni-Modal Video Captioning
+2611.37057 Pub2FedIE: Public biomedical adapter preparation for efficient federated clinical information extraction with large language models
+2611.37140 The Resolution Blind Spot: How Proxy Metrics and LLM-as-a-Judge Mask Forgetting and Reject Pareto-Superior Models in Low-Resource 7B Fine-Tuning
+2611.37244 Self-Train, Then Buy: Budgeted Adaptation of Hate-Speech Classifiers under Cross-Dataset Shift
+2611.37256 Measuring Word-Order Flexibility Without Syntactic Annotations
+2611.37263 RoDeL: Role-Decoupled Learning for Context Distillation
+2611.37273 Shared KV Heads, Sliding Windows, and Vocabulary Size: Measured Memory and Retrieval Trade-offs in LLaMA 7B, Mistral 7B, and Qwen2.5-7B
+2611.37284 Evaluating Retrieval-Augmented Large Language Models for Causal Discovery in Cerebral Palsy
+2611.37292 Disentangling and Mitigating Biases in LLM-as-a-Judge Evaluation of Summaries
+2611.37293 From Prompt to Variable: How Acceptance, Section, and Label Rules Shape LLM-Extracted Financial Disclosures
+2611.37351 Adaptable multimodal Key Information Extraction from Screenshots: Combining Vision and Language Information
+2611.37474 JAMS: Optimizing Training-Free Decision Models with Judge-Gated Agentic Middleware Search
+2611.37670 SkillACE: Fine-Grained Agent Skill Evolution via an Adaptive Error Taxonomy
+2611.37705 REE-BoN: Efficient Best-of-N Scoring via Depth-wise Retrieve-Rerank
+2611.37772 Labels, Sources and Routes: Presentation Sensitivity and Advice Following in Language Models
+2611.37828 Explanation-Guided Distillation for Human-Aligned LLM-Judges
+2611.37839 A Single Pass Captures the Gain of Document Assessment in Retrieval-Augmented Generation
+2611.37983 Undercurrent: Production-Grade Activation Probing for Live LLM Inference
+2611.38050 NL2Repo-Pro: Benchmarking Multilingual Production-Scale Library Development Feature by Feature
+2611.38220 TesseraKV: KV Paging via Co-retrieval
+2611.38271 MOLDCAST: Contradiction Retrieval with a Single Inner Product
+2611.38396 LLM Rationale Distillation for Spacecraft Mechanism Health Monitoring
+2611.38421 Wait...what was I doing? A Case Analysis of How Compaction Methods Shape a Coding Agent's Continuity in Task and Metacognitive Stance
+2611.38437 Predicting Memorization Before Fine-Tuning Language Models
+2611.38442 When Visual Critique Helps and Hurts: Structured Feedback for Scientific Plot Generation
+2611.38608 Synthetic Participants for Real Interventions: The Limits of Augmenting Behavioral RCTs with Fine-Tuned LLMs
+2611.38614 BFloat16 Writeback Freezing Makes LLM Unlearning Fragile to Wide-Gap Four-Bit Quantization
+2611.38620 Harmfulness Remains Linearly Decodable While Refusal Behavior Degrades under Benign Fine-Tuning
+2611.38957 How Are Citations Wrong? A Taxonomy, Dataset, and LLM Analysis for Scientific Citation Misrepresentation
+2611.38968 Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs
+2611.39022 Equal Difficulty, Unequal Confidence: LLM Calibration and Abstention in African Languages
+2611.39049 Beyond Ideological Similarity: Theme and Tone Supervision for Political Text Classification
+2611.39201 NestMSQ: Nested Multi-State Quantization for Fast and Accurate LLM Prefill and Decoding
+2611.39223 Where to Decompose: Expert Composition and Structured Prediction for Electrodiagnostic Interpretation
+2611.39311 FastDC: Efficient Execution of Hallucination Detection and Correction for Large Language Models
+2611.39414 Lost in Refusal: How Far Can Guard-Measured Safety Drift Be Trusted After Benign Multilingual Fine-Tuning?
+2611.39463 Sampler Drift and Learning Error in Self-Distilled Masked Diffusion Language Models
+2611.39489 Offline Cross-Tokenizer Distillation on a UTF-8 Byte Clock at Zero Teacher VRAM
+2611.39498 EviBench: Multi-Modal Product Understanding under Missing and Conflicting Evidence
+2611.39517 Does an LLM Need the Citation Sentence? A Field-Ablation Study of Zero- and Few-Shot Citation Intent Classification
+2611.39755 Multi-Agent System for Orchestrating Retrieval and Multimodal Reasoning in Cloud Environments
+2611.39838 Rethinking On-Policy Distillation in Diffusion Models: Phenomenology and Insights
+2611.39949 Close in Order, Off in Scale: Calibrating Zero-Shot LLM Essay Scores with Human Ratings
+2611.39963 Specialist Mediators: Causal Localization of Dense Fine-Tuning
+2611.39969 Agreement With Humans Is Not a Property of the Judge
+2611.39979 Adaptive Temporal Retrieval for Time-Sensitive Question Answering
+2611.40077 Forget Faster, Think Shorter: Efficient Reasoning from Recurrent Memory in Hybrid Language Models
+2611.40111 Where You Backpropagate Matters: Token Hypothesis for Memory-Efficient Fine-Tuning
+2611.40346 Beyond Scores and Rankings: Diagnostic Fidelity for Efficient Multilingual Evaluation
+2611.40353 SheetCraft: Fine-Tuning Code Agents for Execution-Guided Spreadsheet Reasoning and Construction
+2611.40408 Pushing the Error Frontier: Recursive Self-Improvement of Long-Horizon Agents via Frontier-Aligned Self-Distillation
+2611.40458 Enhancing sLLM Translation for the Construction Domain via Fine-tuning and Retrieval-Augmented Generation
+2611.40504 The Patent Lottery: Generating a Structured Judgment Space from Single-Sample Examination
+2611.40586 SelfQuant: How Language Models Quantize Themselves Under a Fixed Memory Budget
+2611.40631 MASA: Multi-Agent Asynchronous Structural Adaptation for Efficient Heterogeneous Agent Systems
+2611.40760 Predicting Training Exposure and Response Reliability in a Small Language Model with a Two-Expert Architecture
+2611.40896 Rotation Is Not Enough: Precedence Cycles and the Design of Order Averaging for LLM Readers and Judges
+2611.40947 TAR: Tool-Attributed Regularization for Search-Efficient Multimodal Agents
+2611.40948 What Survives a Loop? A Shared Decision Model for Encoders and Decoders
+2611.41102 VISAI OpenSpeech: An Encoder-Decoder ASR Model with Adjustable Inference Cost
+2611.41224 LiT: Towards Efficient Training for Continual Learning Intelligence
+2611.41253 Small Models Think Better When They Reflect Polycontexturally
+2611.41324 InfiX-V1: New Progressive Training Paradigm towards Cost-Efficient Frontier Intelligence
+2611.41367 Conflict-Aware Retrieval-Augmented Generation: Knowledge Conflict Detection, Reranking, and Adaptive Context Selection
+2611.41420 SuffiCE: Densifying Supervision for Context Compaction in Agentic Reinforcement Learning with Suffix-Compatibility Estimation
+2611.41434 AgentDoG2: An Efficient Alignment Framework for Emergent Risk in Long-Horizon Agent Tasks
+2611.41539 LensLapse: In-Browser Logit Lens for Interactive Exploration of Language Model Training Dynamics
+2611.41554 What Makes Decoder-Based Sentence Embeddings Strong? Rethinking Encoder and Decoder Architectures for Sentence Embeddings
+2611.41565 Ignorance Is Shared, Knowledge Is Private: Efficiently Mapping Knowledge Boundaries
+2611.41807 Can Small Language Models Be Fine-Tuned to Reliably Reason about Cardinal Directions?
+2611.41813 NoLBERT Calls It: What Managers Will Say, and When the Market Knows It
+2612.00235 Confident, Not Calibrated: Auditing System-One Decision Models and LLMs for Automated Triage
+2612.00337 SLED: Evaluating LLMs as Answerers and Judges for Low-Resource Domain-Specific Legal QAs
+2612.00404 AIDetx2: Lightweight and Explainable Detection of AI-Generated Text
+2612.00549 Recovering LoRA Adapter Weights from Log-Probabilities
+2612.00597 One Construct, Many Names: Synonyms Yield Divergent LLM Judgements
+2612.00615 How Scoring Choices Affect Model Comparisons in Cross-Lingual Legal Document Classification
+2612.00676 Acquire, Preserve, or Abstain: Student-Aware Factual Knowledge Distillation
+2612.00679 Gaze-Only Reading-Goal Classification via Knowledge Distillation From a Word-Aligned Teacher
+2612.00731 Auto-BiRQ: Automatic Self-Label Selection Bilevel Random Quantization for Speech SSL
+2612.00801 Tree-Constrained Adaptive Coverage Search for Knowledge Extraction Attacks against Retrieval-Augmented Generation
+2612.00863 Structured Multi-Modal Prompting for Vision-Language Reasoning in Complex Retail Scenes: Out-of-Stock Prediction as a Case Study
+2612.00868 Instinct-Reranker: From Ranking to Decisions in Retrieval
+2612.00901 Lost After the First Sentence: How Fine-Tuning Stores Facts
+2612.00941 From Enterprise Pipelines to Agent Context: Distilling Compact Models for Schema Lineage
+2612.00967 The Slippery Slope: Dose-Controlled Measurement of Reward-Gaming Behavior in a Small Language Model
+2612.01008 From Hosted Models to Open-Weight Judges: GauntletScore Sovereign Reaches 79.55 on LLM-AggreFact
+2612.01130 Benchmarking Small Language Models for Legal Retrieval-Augmented Generation: Structural Validity, Citation Compliance, and Inference Efficiency
+2612.01177 QWER: Quantized Weights and Errors in Reasoning at Three Bits
+2612.01198 NeuroBlu Medication Insights Model: Expert-Reviewed LLM Pre-Annotation and Quantization for Efficient Medication Extraction from Clinical Notes
+2612.01303 Verified Numerics from Natural Language: Teaching a Small Language Model to Write Groundwater-Flow Solvers
+2612.01462 From Treatment Diary of Frozen Shoulder to Knowledge Graph: LLM-Based Information Extraction
+2612.01481 When Labels Are Not Enough: Diagnosing Multimodal Pragmatic Understanding through Bengali Troll Memes
+2612.01547 Silent Blending in Cross-Paradigm Health Agents: Paradigm-Aware Retrieval for Disclosing Disagreement Across Allopathic, Ayurvedic and Fitness Knowledge
+2612.01609 Does Eliciting Preferences Personalize? Stated vs Revealed LLM Attribute Priorities in Human-LLM Interaction
+2612.01670 Known by Construction: Calibrating Model-State Instruments Against Models Whose State Was Installed, Hidden, or Never Present
+2612.01856 DEBISS-eval: Expert-Annotated Assessment of Brazilian Portuguese Debate Data for LLM Evaluation
+2612.01875 Time-Reversal On-Policy Distillation for Video LLMs
+2612.01982 Evaluating Sparse, Dense, and Hybrid Retrieval-Augmented Generation for Sinhala Question Answering
+2612.02065 Not All Evidence Is Equal: Source-Sensitive Calibration in Large Language Models
+2612.02263 Understanding the Impact of Label Space Design in Named Entity Recognition
+2612.02295 SkillVec: Extracting Composable Skills via Weight-Space Editing
+2612.02391 Tagging Accuracy Analysis on Part-of-Speech Taggers
