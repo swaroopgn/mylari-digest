@@ -1,0 +1,95 @@
+{
+  "items": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "start_time_ms": 0
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 1000,
+        "duration_ms": 21621,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-02/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Hornetsecurity - gold labels go last",
+        "start_time_ms": 23621
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 24621,
+        "duration_ms": 52901,
+        "url": "https://driquet.info/a-few-good-labels/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Ben-Gurion - self-train, then buy labels",
+        "start_time_ms": 78522
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 79522,
+        "duration_ms": 47937,
+        "url": "https://arxiv.org/abs/2611.37244"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Holmusk - let the model draft, let experts review",
+        "start_time_ms": 128459
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 129459,
+        "duration_ms": 48982,
+        "url": "https://arxiv.org/abs/2612.01198"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Bielefeld - decision models for churn intent",
+        "start_time_ms": 179441
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 180441,
+        "duration_ms": 48094,
+        "url": "https://arxiv.org/abs/2611.35810"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Independent audit - confident, not calibrated",
+        "start_time_ms": 229535
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 230535,
+        "duration_ms": 50576,
+        "url": "https://arxiv.org/abs/2612.00235"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "start_time_ms": 282111
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 283111,
+        "duration_ms": 21913,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-02/"
+      }
+    }
+  ]
+}
