@@ -1,0 +1,117 @@
+{
+  "id": "2026-12-02-small-models",
+  "title": "Small Models, Real Systems — 2 Dec",
+  "description": "<p>Forty human labels in a second training stage close most of the gap a teacher-trained student leaves; Ben-Gurion mixes Llama pseudo-labels and bought labels to move a hate speech classifier; Holmusk shows expert-reviewed model drafts match manual labels and that FP8 holds where four-bit does not; Bielefeld tests sixteen decision models on churn intent; and an independent audit finds Laya confident but not calibrated.</p><p><b>Read the companion blog post (full summaries, numbers and all source links):</b> <a href='https://swaroopgn.github.io/mylari-digest/episodes/2026-12-02/'>https://swaroopgn.github.io/mylari-digest/episodes/2026-12-02/</a></p><p>(0:00) - Introduction</p><p>(0:23) - Hornetsecurity - gold labels go last - <a href='https://driquet.info/a-few-good-labels/'>source</a></p><p>(1:18) - Ben-Gurion - self-train, then buy labels - <a href='https://arxiv.org/abs/2611.37244'>source</a></p><p>(2:08) - Holmusk - let the model draft, let experts review - <a href='https://arxiv.org/abs/2612.01198'>source</a></p><p>(2:59) - Bielefeld - decision models for churn intent - <a href='https://arxiv.org/abs/2611.35810'>source</a></p><p>(3:49) - Independent audit - confident, not calibrated - <a href='https://arxiv.org/abs/2612.00235'>source</a></p><p>(4:42) - Patterns this week and sign-off</p><p>Small Models, Real Systems - A weekly research digest by Mylari. Narration is synthetic (ElevenLabs TTS).</p>",
+  "publishedAt": "2026-12-02",
+  "durationSeconds": 306,
+  "audioFile": "2026-12-02-small-models.m4a",
+  "imageFile": "small-models-real-systems.jpg",
+  "timeline": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "startTimeMs": 0
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 1000,
+        "durationMs": 21621,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-02/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Hornetsecurity - gold labels go last",
+        "startTimeMs": 23621
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 24621,
+        "durationMs": 52901,
+        "url": "https://driquet.info/a-few-good-labels/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Ben-Gurion - self-train, then buy labels",
+        "startTimeMs": 78522
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 79522,
+        "durationMs": 47937,
+        "url": "https://arxiv.org/abs/2611.37244"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Holmusk - let the model draft, let experts review",
+        "startTimeMs": 128459
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 129459,
+        "durationMs": 48982,
+        "url": "https://arxiv.org/abs/2612.01198"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Bielefeld - decision models for churn intent",
+        "startTimeMs": 179441
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 180441,
+        "durationMs": 48094,
+        "url": "https://arxiv.org/abs/2611.35810"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Independent audit - confident, not calibrated",
+        "startTimeMs": 229535
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 230535,
+        "durationMs": 50576,
+        "url": "https://arxiv.org/abs/2612.00235"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "startTimeMs": 282111
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 283111,
+        "durationMs": 21913,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-02/"
+      }
+    }
+  ],
+  "transcriptFile": "2026-12-02-small-models.transcript.json",
+  "showId": "small-models-real-systems",
+  "kind": "weekly",
+  "summary": "Edition 10 of the weekly small-models digest: forty human labels in a second training stage close most of the gap a teacher-trained student leaves, and Llama pseudo-labels plus bought labels move a hate speech classifier to a new dataset. Plus expert-reviewed model drafts for clinical extraction, FP8 versus four-bit serving, decision models on churn intent, and an audit that finds Laya confident but not calibrated.",
+  "topics": [
+    "small-models",
+    "distillation",
+    "fine-tuning",
+    "classification",
+    "extraction",
+    "decision-models",
+    "annotation",
+    "calibration"
+  ],
+  "headline": "Forty human labels, used last"
+}
