@@ -1,0 +1,947 @@
+ 
+ Where Self-Hosted Fine-Tuning Overtakes Frontier In-Context Learning:A Measured Crossover on a Bounded Classification Task 
+ Skip to main content 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related work 
+ 3 Cost model 
+ 3.1 In-context arm 
+ 3.2 Self-hosted arm 
+ 3.3 Hardware scenarios 
+ 3.4 Crossover 
+ 4 Experimental setup 
+ 4.1 Task and corpus 
+ 4.2 Reference documents 
+ 4.3 Models and training recipe 
+ 4.4 Evaluation protocol 
+ 4.5 Hardware and measurement 
+ 5 Results 
+ 5.1 Fidelity: 814 against 805 correct; the manual does not help the small model 
+ 5.2 Three base models: the gain followed the zero-shot gap, the final level did not equalize 
+ 5.3 Ablations 
+ Gated versus ungated corpus. 
+ 4-bit base. 
+ Self-hosted 70B with the reference document. 
+ 5.4 Cost crossover 
+ 5.5 Latency and caching 
+ Reference-document length. 
+ Run-to-run variability. 
+ Cache lifetime. 
+ Time to first token. 
+ Concurrency ceiling. 
+ 5.6 Label drift: where the frontier arm wins, and what it costs 
+ Break-even retraining interval. 
+ 5.7 What the pipeline checks caught 
+ 6 Discussion 
+ How close is close. 
+ When the frontier arm wins. 
+ The gain followed the gap; the level did not. 
+ Prompt discipline is worth more than context. 
+ Conclusion 
+ 7 Limitations 
+ 8 Reproducibility and acknowledgements 
+ Reproducibility. 
+ Acknowledgements. 
+ References 
+ A Hyperparameters and smoke criteria 
+ Smoke criteria. 
+ B Pricing and scenario parameters 
+ C Format versus knowledge 
+ D Utilization sensitivity 
+ E Rejections by reason 
+ F Reproducibility details 
+ License: CC BY 4.0
+arXiv:2612.03778v1 [cs.LG] 02 Dec 2026 
+ Where Self-Hosted Fine-Tuning Overtakes Frontier In-Context Learning:
+ A Measured Crossover on a Bounded Classification Task 
+ Gaston Besanson
+ Affiliation:  Universidad Torcuato Di Tella
+ 22 November 2026 
+ Abstract 
+ When does a self-hosted fine-tuned model become cheaper than a frontier API at comparable task accuracy? We measured classification accuracy, training and serving costs, latency, and prompt-cache behavior on a bounded OpenOrca workload. A Llama-3.1-8B LoRA adapter trained on an owned laptop in 6.1 hours using 191 Wh of CPU and GPU package energy. It answered 814 of 949 classification items correctly, compared with 805 for Claude Sonnet 5.5 given a 4k reference manual (paired difference + 0.9 +0.9 percentage points, 95% bootstrap interval − 1.4 -1.4 to + 3.3 +3.3 ). The frontier model answered 746 correctly without the manual and 765 with its seven formatting rules alone; the rules-only prefix fell below the provider’s caching minimum and so cost more per request than the warm-cached manual. At the study’s full-utilization laptop allocation, the adapter recovered its fixed machine cost after 4,255 queries against the cached manual and 7,333 against the no-document comparator. A dedicated server at 1% utilization had no finite crossover against the cached manual. Increasing the manual from 4k to 64k produced no aggregate classification gain on 200 matched items while cached cost rose 7.6-fold. Median time to first token was 0.38 s for the adapter and 1.44 s for the frontier arm; when labels changed after deployment, the adapter kept the old answers on 83 to 88 percent of changed records while the frontier arm followed an updated manual. We release the test inputs, per-record predictions, cost calculations, and offline scoring code. 
+ 1 Introduction 
+ Conversations about deploying language models are swinging back toward the value of one’s own data. For two years the default was to give a frontier model context and let it infer; the question now being asked again is whether to train on that data and predict. This paper takes one simple example and measures it end to end, to show that the discussion is worth having with numbers rather than with rate cards. 
+ A team that wants a language model to perform a bounded task on its own material has two routes. It can send a frontier model a reference document with every request and let the model read its way to an answer, or it can fine-tune a small open-weight model once and serve it on hardware it controls. The first route costs nothing to start and a token-priced amount per query, forever. The second costs a training run and then almost nothing per query. Practitioner guidance on where the two curves cross is abundant and almost entirely assumed: typical analyses plug in a cache hit rate near 90 percent, a per-call price from a rate card, and a training cost from a cloud invoice, and conclude that caching has pushed the crossover from thousands of requests to tens of thousands. 
+ We measured the inputs instead. On one bounded task, short-answer classification with a small share of entity extraction drawn from OpenOrca, we trained LoRA adapters on three 8B-class open models on a laptop, evaluated them against a frontier model reading reference documents of four lengths, and measured the cost-model terms one machine can measure: training energy and time, per-query serving time, frontier price per query with and without caching, and the cache hit rate as a function of the gap between requests. The remaining inputs, hardware prices, the electricity tariff, the exchange rate and two of the three serving throughputs, are assumptions or rate-card values and are marked as such (Appendix  B ). We also measured what no rate card contains: whether a longer reference document improves accuracy, whether a small model can use the same document, and how far first-token latency differs when both arms are measured from the same machine. 
+ Four questions organize the paper. At what query volume does the self-hosted adapter become cheaper, and how does that volume depend on document length, cache behaviour and the way hardware is priced (RQ1)? How do latency and throughput compare (RQ2)? Does an 8B adapter match frontier accuracy on this task, and does the answer depend on the base model (RQ3)? And what did the validation checks built into the pipeline catch before any number was reported (RQ4)? 
+ The findings, in brief. On 949 classification records the Llama-3.1-8B adapter answered 814 correctly, the frontier model 805 with the 4k document and 746 without it, a paired difference of + 0.9 +0.9 points (95% interval − 1.4 -1.4 to + 3.3 +3.3 ) after 6.1 hours and 191 Wh of training; a 4-bit variant scored the same. The same base model given the frontier model’s reference document instead of the adapter gains nothing over zero-shot. A 64k document gave the frontier model no observed aggregate gain over the 4k one while its cost per query rose 7.6-fold. The provider’s cache expires in a step between 5 and 6 minutes after last use, and a cache hit is not faster than a miss, only cheaper. Training on the corpus that passed only mechanical checks, without answer normalization, cost two and a half times the energy and lost 16 points. On the owned laptop the crossover is 4,255 queries against the cached 4k arm, 7,333 against the frontier model with no document, 30 to 1,716 under the other 4k to 64k manual configurations, and 3,396 against the frontier model given only the format rules; a dedicated box idling at 1 percent utilization never breaks even against the cached 4k arm. A second base model, Qwen2.5-7B, did not reproduce the Llama result under the same recipe, and a third, Nemotron-Nano-8B, landed between them; across the three, the gain from fine-tuning tracks the zero-shot gap in rank order while the final level does not equalize. One laptop serves about 2 requests per second. 
+ Contributions: a measured instantiation of the fine-tuning versus in-context cost model with every input reported and its provenance marked; two measurements that contradict common assumptions, the cache cliff and the flat accuracy across document length; a reported non-replication across base models; and a public harness that reproduces every number from committed recorded measurements and can be rerun on another task in a weekend. We compare zero-shot Llama-8B with two adaptations of the same base model: adding the reference document and fine-tuning an adapter. Each contrast estimates the change from the common zero-shot baseline. Their interaction was not tested. A frontier model provides a separate deployment comparator. 
+ 2 Related work 
+ Parameter-efficient fine-tuning has been compared with in-context learning on accuracy and, at most, inference FLOPs ( Liu et al., 2022 ; Ghosh et al., 2026 ; Mosbach et al., 2023 ) ; none of these comparisons measures the deployment cost model end to end or includes prompt caching. The cost argument lives mostly in practitioner analyses ( LLM Stats, 2026 ; FinOps LLM, 2026 ) , which place the crossover at about 10k requests per day before caching and 50k to 100k after it, or at 15 to 30 cache hits per unique context; the closest design to ours compares three fine-tuned small models with two frontier models on intent classification with caching ( Djan, 2026 ) . These analyses assume a cache hit rate near 90 percent and that longer context improves frontier accuracy; we measure both. 
+ LoRA ( Hu et al., 2022 ) , QLoRA ( Dettmers et al., 2023 ) and Apple’s MLX framework ( Hannun et al., 2023 ) make single-device fine-tuning of 7B to 8B models routine, including on unified-memory laptops. We add what the fine-tuning literature rarely reports: energy per run, from powermetrics CPU and GPU package estimates, the training instability of a recipe transferred from long-sequence instruction tuning to three-token targets, and, following pre-registration norms in empirical software engineering, the defects our pipeline’s checks caught (Section  5.7 ); we know of no fine-tuning versus in-context comparison that reports what its pipeline rejected. 
+ 3 Cost model 
+ We compare the cumulative cost of answering N N queries under two architectures. The in-context arm sends a static reference document of L doc L_{\mathrm{doc}} tokens with every query to a frontier API. The self-hosted arm trains a LoRA adapter once and serves it on owned hardware with a compact prompt. 
+ 3.1 In-context arm 
+ The in-context arm has no upfront cost. Its cumulative cost is the sum over queries of the dynamic query tokens at the plain input price p in p_{\mathrm{in}} , the output tokens at p out p_{\mathrm{out}} , and the reference document at a price p doc p_{\mathrm{doc}} set by the caching mode. With caching, the document is billed at the cache-read price p read p_{\mathrm{read}} on a hit and at the cache-write price p write p_{\mathrm{write}} on a miss, with hit rate α \alpha (measured in Section  5.5 ); without caching it is billed as plain input: 
+ C ICL ​ ( N ) = ∑ i = 1 N [ p in ​ L q , i + p out ​ L o , i + p doc ​ L doc ] , p doc = { α ​ p read + ( 1 − α ) ​ p write cached p in uncached C_{\mathrm{ICL}}(N)=\sum_{i=1}^{N}\left[p_{\mathrm{in}}\,L_{q,i}+p_{\mathrm{out}}\,L_{o,i}+p_{\mathrm{doc}}\,L_{\mathrm{doc}}\right],\qquad p_{\mathrm{doc}}=\begin{cases}\alpha\,p_{\mathrm{read}}+(1-\alpha)\,p_{\mathrm{write}}&\text{cached}\\
+p_{\mathrm{in}}&\text{uncached}\end{cases} 
+ (1) 
+ 3.2 Self-hosted arm 
+ The self-hosted arm pays a fixed cost C fix = C curate + C train C_{\mathrm{fix}}=C_{\mathrm{curate}}+C_{\mathrm{train}} , the curation and training time charged at the scenario’s hourly rate plus their package energy at the electricity tariff, then a marginal cost c serve c_{\mathrm{serve}} for the t q t_{q} machine-seconds each query occupies, which depends only on how the hardware is priced: 
+ C FT ​ ( N ) = C fix + ∑ i = 1 N c serve ​ ( t q , i ) C_{\mathrm{FT}}(N)=C_{\mathrm{fix}}+\sum_{i=1}^{N}c_{\mathrm{serve}}\,(t_{q,i}) 
+ (2) 
+ 3.3 Hardware scenarios 
+ Self-hosted cost has no market price, so we report it under three scenarios and solve the crossover for each; Table  10 in Appendix  B defines what each scenario prices and gives its parameters. 
+ Measured energy in watt-hours is the one term that is the same under every scenario and is reported on its own. 
+ 3.4 Crossover 
+ Setting C ICL ​ ( N ∗ ) = C FT ​ ( N ∗ ) C_{\mathrm{ICL}}(N^{*})=C_{\mathrm{FT}}(N^{*}) with mean token lengths gives the query volume at which the self-hosted arm becomes cheaper (reported in Section  5.4 ): 
+ N ∗ = C fix [ p in ​ L ¯ q + p out ​ L ¯ o + p doc ​ L doc ] − c ¯ serve N^{*}=\frac{C_{\mathrm{fix}}}{\left[p_{\mathrm{in}}\,\bar{L}_{q}+p_{\mathrm{out}}\,\bar{L}_{o}+p_{\mathrm{doc}}\,L_{\mathrm{doc}}\right]-\bar{c}_{\mathrm{serve}}} 
+ (3) 
+ 4 Experimental setup 
+ 4.1 Task and corpus 
+ The task is short-answer classification with a small share of entity extraction. We select from OpenOrca ( Lian et al., 2023 ; Mukherjee et al., 2023 ) every record whose prompt asks for a label from a stated set, a JSON list of entities, or a fixed set of fields, and whose response is between 20 and 1,500 tokens. The filter admits 16,442 of the 4,233,923 records in the two OpenOrca files, both streamed: 994,896 with GPT-4 responses and 3,239,027 with GPT-3.5-turbo responses. Matching each kept record to its file on id and response text, 35.5 percent of the clean corpus (3,472 records) carries GPT-4 responses and 64.5 percent (6,300) GPT-3.5-turbo responses; the training split is 2,796 and 5,021, the test split 329 and 649. 
+ Each admitted record passes a two-stage gate before entering any split ( Besanson, 2026 ) . The first stage applies mechanical checks: valid UTF-8, no empty field, unique id, parseable JSON where JSON was requested, English in both question and response, and no personal identifiers. The second stage normalizes the response to its bare answer. OpenOrca responses are long explanations; we extract the committed label or entity list and keep the original text as a rationale field that no model sees. A record whose answer cannot be isolated with confidence is rejected. Precision was preferred over recall: in a manual check of 25 accepted records, all 25 were extracted correctly. Table  1 gives the counts; Appendix  E breaks the rejections down by reason. 
+ Table 1: Corpus construction. 
+ Stage 
+ Records 
+ Share 
+ Admitted by filter 
+ 16,442 
+ 100% 
+ Rejected, mechanical checks 
+ 704 
+ 4.3% 
+ Rejected, no extractable answer 
+ 5,966 
+ 36.3% 
+ Clean 
+ 9,772 
+ 59.4% 
+ Train / validation / test 
+ 7,817 / 977 / 978 
+ 80 / 10 / 10 
+ The clean corpus is 97.8% classification and 2.2% entity extraction (213 records). Results are reported by family and never pooled. Four records whose prompt requested a table are excluded from all scores. 
+ 4.2 Reference documents 
+ The in-context arm receives a reference document built from the training split: a task description, seven output-format rules, and worked examples showing the bare answer. Documents are built at 4k, 16k, 32k and 64k tokens and nest: each longer document contains the shorter document’s examples in the same order plus more. A manifest fingerprints every example so that no test record appears in any document. The 4k document is 3,964 Llama tokens and 5,784 tokens under the frontier model’s tokenizer and contains six worked examples: three classification, two table and one entity example. A third frontier configuration sends the seven rules alone, without the task description or any example (461 tokens). 
+ 4.3 Models and training recipe 
+ The frontier arm is Claude Sonnet 5.5, served through Anthropic’s API, pinned by version string and recorded in every telemetry line, called with and without prompt caching. 
+ The self-hosted arm fine-tunes Llama-3.1-8B-Instruct ( Grattafiori et al., 2024 ) , Qwen2.5-7B-Instruct ( Qwen Team et al., 2024 ) and Llama-3.1-Nemotron-Nano-8B-v1 ( Bercovich et al., 2025 ) with LoRA in bf16: rank 16, scale 2, adapters on the attention projections of every layer, dropout 0.05. Training runs one epoch over 7,817 records with batch 8 and gradient accumulation 2, giving 489 optimizer updates. The learning rate warms linearly from 5 × 10 − 6 5\times 10^{-6} to 5 × 10 − 5 5\times 10^{-5} over 50 updates and decays by cosine to 5 × 10 − 6 5\times 10^{-6} . The loss is computed on assistant tokens only. Validation runs every 100 updates on 200 held-out records and the checkpoint with the lowest validation loss is the deliverable adapter. Llama and Qwen selected the final checkpoint; Nemotron selected update 300. 
+ Every training run is preceded by a 100-update smoke run that must satisfy two criteria: validation loss at update 100 below 1.5, and no rise greater than 1.0 between consecutive training-loss readings after update 20. A full run does not start if the smoke run fails. Section  5.7 reports what this and the other checks caught. Appendix  A lists every hyperparameter and both versions of the smoke criterion. 
+ Ablations: Llama trained on the ungated corpus (mechanical checks only, no normalization, 11,811 records: of the 15,738 records that pass the mechanical checks, 779 training and 109 validation records that duplicate gated test records were removed and the rest split 11,811 / 1,464 / 1,575, and the adapter is scored on the gated 978-record test set); Llama trained from a 4-bit base; Llama-3.3-70B at 4-bit as a self-hosted in-context control with the 64k document. 
+ 4.4 Evaluation protocol 
+ All arms answer the same 978 test records with the same messages. Each record’s own system prompt and question are sent unchanged, followed by one appended line: “Answer with the label only, or a JSON list for entity questions. No explanation.” The in-context arm receives the reference document as a cached system block ahead of the record’s system prompt. Maximum output is 128 tokens. Local models decode greedily; the frontier API no longer exposes a temperature setting, and Section  5.5 reports its run-to-run variance. 
+ Scoring is shared code. Classification reports normalized exact match: lowercase, punctuation stripped, first line only. Entity extraction reports set-level F1 over the first JSON list in the output, case-insensitive. Both carry bootstrap 95% confidence intervals from 1,000 resamples. Strict exact match on raw output and the share of unparseable outputs are reported alongside. Long-context arms (16k and above) run on a fixed subsample of 200 classification records plus all 25 entity records, chosen with a fixed seed. 
+ 4.5 Hardware and measurement 
+ All self-hosted training and inference runs on one Apple MacBook Pro with an M4 Max and 128 GB of unified memory, under MLX. Energy is the sum of powermetrics CPU and GPU package power estimates, sampled at 1 Hz and integrated to watt-hours per run; it excludes display, memory outside the package and power-supply losses. Time to first token and end-to-end latency are measured client-side with streaming, from the same machine for both arms. Frontier costs are computed from the provider’s published per-token prices on the run date, recorded in the repository. Runs were launched locally; the repository stores every run’s telemetry line, and the self-hosted runner used for corpus curation is described in the repository. 
+ 5 Results 
+ 5.1 Fidelity: 814 against 805 correct; the manual does not help the small model 
+ On the 949 classification records of the full test set, the Llama adapter answered 814 correctly, the frontier model with the 4k reference document 805, and the frontier model without it 746 (Table  2 , Figure  1 ). We compare zero-shot Llama-8B with two adaptations of the same base model: adding the reference document and fine-tuning an adapter. Each contrast estimates the change from the common zero-shot baseline. Their interaction was not tested. A frontier model provides a separate deployment comparator. Zero-shot Llama-8B scores 0.588, with the 4k document 0.581 and with the adapter 0.858; the frontier model with the 4k document scores 0.848. The document gives the small model nothing over its zero-shot score. 
+ Table 2: Fidelity on the full 978-record test set. 95% bootstrap confidence intervals in parentheses. 
+ Arm 
+ Classification EM 
+ Entity F1 
+ Unparseable 
+ TTFT p50 
+ Frontier + 4k document 
+ 0.848 (0.826–0.869) 
+ 0.873 (0.817–0.925) 
+ 1.2% 
+ 1.44 s 
+ Frontier + format rules only 
+ 0.806 (0.780–0.831) 
+ 0.890 (0.837–0.937) 
+ 5.4% 
+ 0.71 s 
+ Frontier, no document 
+ 0.786 (0.760–0.814) 
+ 0.887 (0.834–0.934) 
+ 8.3% 
+ 1.27 s 
+ Llama-8B + adapter 
+ 0.858 (0.836–0.879) 
+ 0.906 (0.847–0.955) 
+ 0.4% 
+ 0.38 s 
+ Llama-8B + 4k document 
+ 0.581 (0.549–0.611) 
+ 0.831 (0.749–0.901) 
+ 18.2% 
+ 0.46 s 
+ Llama-8B, zero-shot 
+ 0.588 (0.555–0.618) 
+ 0.572 (0.418–0.729) 
+ 23.6% 
+ 0.40 s 
+ Figure 1: Classification normalized exact match (left) and entity F1 (right) with 95% bootstrap intervals on the full test set: the frontier model with the 4k reference document, with the format rules only and with no document, and each base model zero-shot, with the 4k document and with its adapter. Colour repeats the arm named on the left. 
+ Paired on the 949 classification records, the adapter is right on 814 and the frontier arm on 805; both are right on 744 and both wrong on 74, and of the 131 disagreements the adapter wins 70 and the frontier arm 61. The paired difference is + 0.9 +0.9 points (95% item-bootstrap CI − 1.4 -1.4 to + 3.3 +3.3 , 10,000 resamples; exact McNemar p = 0.48 p=0.48 ). As a task-level sensitivity check, resampling the 38 label sets that recur at least five times in the test set as clusters (894 records) gives a CI of − 2.1 -2.1 to + 3.2 +3.2 ; weighting each recurring task equally gives − 0.5 -0.5 points ( − 4.8 -4.8 to + 3.9 +3.9 ), with the adapter ahead on 14 tasks, the frontier arm on 17, and 7 tied. Without the reference document the frontier arm scores 0.786 at USD 0.00088 per request (364 input tokens), 6.2 points below the 4k arm, so the 4k arm remains the primary frontier arm. With the seven format rules alone it scores 0.806 (0.780–0.831), entity F1 0.890, with 5.4 percent unparseable, 825 input and 11.6 output tokens per request, USD 0.00177 per request and a median time to first token of 0.71 s. The rules block (461 tokens) was sent with a cache marker. The provider documents 512 tokens as the minimum cacheable prompt length for this model; the observed billing in this run was zero cache-write and zero cache-read tokens, so every request was billed as plain input. Across 949 classification records, adding the seven rules corrected 37 answers and spoiled 18, for a net gain of 19. Moving from the rules alone to the full manual corrected 47 and spoiled 7, for a further net gain of 40. The full manual includes task descriptions and worked examples; their individual contributions were not isolated. 
+ The two routes to 0.85 on this task are a frontier model reading the manual on every call, or an 8B model trained once for 6.1 hours at 191 Wh. Appendix  C scores the base models’ stored outputs three ways to separate format from knowledge: even a lenient answer extractor leaves the zero-shot Llama and Nemotron models 21 and 23 points below their adapters. 
+ 5.2 Three base models: the gain followed the zero-shot gap, the final level did not equalize 
+ The identical recipe was applied to Qwen2.5-7B, and to Llama-3.1-Nemotron-Nano-8B, which shares Llama’s architecture and tokenizer and differs only in post-training. Neither reproduced the Llama result, though Nemotron’s adapter finished within 3 points of the frontier arm (Table  3 ). 
+ Table 3: Classification normalized EM (95% CI) for three base models under the same recipe, full test set. 
+ Base model 
+ Zero-shot 
+ + 4k document 
+ + adapter 
+ Gain 
+ Within 3 pts 
+ over zero-shot 
+ of frontier 
+ Nemotron-Nano-8B 
+ 0.469 (0.437–0.502) 
+ 0.534 (0.500–0.565) 
+ 0.820 (0.793–0.843) 
+ +35.1 
+ yes 
+ tuned schedule 
+ 0.469 (0.437–0.502) 
+ 0.534 (0.500–0.565) 
+ 0.807 (0.782–0.833) 
+ +33.8 
+ no 
+ Llama-3.1-8B 
+ 0.588 (0.555–0.618) 
+ 0.581 (0.549–0.611) 
+ 0.858 (0.836–0.879) 
+ +27.0 
+ yes 
+ Qwen2.5-7B 
+ 0.780 (0.756–0.805) 
+ 0.759 (0.732–0.785) 
+ 0.795 (0.768–0.821) 
+ +1.5 
+ no 
+ tuned schedule 
+ 0.780 (0.756–0.805) 
+ 0.759 (0.732–0.785) 
+ 0.801 (0.775–0.825) 
+ +2.1 
+ no 
+ Two regularities and one irregularity. First, in these three models the gain from fine-tuning followed the zero-shot gap in rank order: the model that started lowest gained most. Three models establish an observed ordering, not a predictor. Qwen follows the answer-only instruction out of the box and had almost nothing left to learn about format; before training it assigns 24 nats of loss to a bare label as the first answer token and 27 nats to ending the turn immediately after, against 16.5 and 5.5 for Llama, and the fine-tune removes this within about 60 updates in every model. Second, the reference document changes classification EM by − 0.7 -0.7 points for Llama, − 2.1 -2.1 for Qwen and + 6.5 +6.5 for Nemotron, against + 27.0 +27.0 to + 35.1 +35.1 from the adapter for Llama and Nemotron; it helps all three on entity extraction, where the examples show the output shape. Third, the final level does not equalize. Nemotron and Llama differ only in post-training, yet under the same schedule Nemotron’s validation loss reached its minimum at update 300 and rose thereafter, while Llama’s fell to the end. Qwen’s final validation loss was three times Llama’s. Retuning the peak learning rate per model (the tuned-schedule rows) moved neither final level outside its interval: doubling it to 10 − 4 10^{-4} for Qwen gave 0.801 (0.774–0.825) against 0.794 (0.768–0.821), cutting unparseable answers from 4.1 to 1.0 percent and raising entity F1 from 0.789 to 0.867 while its best validation loss rose from 0.352 to 0.491; lowering it to 2 × 10 − 5 2\times 10^{-5} for Nemotron gave 0.807 (0.782–0.833) against 0.820 (0.793–0.843), with entity F1 0.780 against 0.803 and its validation minimum still at update 300 (0.173 against 0.145); each run cost about the same as the shared recipe (5.7 to 5.8 hours, 187 to 200 Wh). A recipe selected on one model did not transfer its final level: raising the rate for Qwen and lowering it for Nemotron left both scores inside their intervals, so within this range the final level is set by the base model, not the schedule. 
+ 5.3 Ablations 
+ Gated versus ungated corpus. 
+ Training the same base model on the corpus that passed only the mechanical checks, with the long original responses and the 5,966 records the normalizer had rejected, costs more and delivers less (Table  4 ). 
+ Table 4: Llama-3.1-8B adapters trained on the gated and the ungated corpus, full test set. 
+ Adapter 
+ Training 
+ Train 
+ Energy 
+ Classification EM 
+ Entity 
+ Unparseable 
+ Mean output 
+ records 
+ time 
+ (95% CI) 
+ F1 
+ tokens 
+ Gated 
+ 7,817 
+ 6.1 h 
+ 191 Wh 
+ 0.858 (0.836–0.879) 
+ 0.906 
+ 0.4% 
+ 2.7 
+ Ungated 
+ 11,811 
+ 13.6 h 
+ 471 Wh 
+ 0.696 (0.664–0.725) 
+ 0.536 
+ 16.9% 
+ 18.1 
+ The ungated adapter learned the explanatory style of the raw responses: 17 percent of its answers carry no parseable label and 6 percent are cut at the output limit. The normalization gate removed 36 percent of the records and produced a better adapter at 40 percent of the energy. 
+ 4-bit base. 
+ Training the adapter on a 4-bit quantized Llama base instead of bf16 gives 0.860 (0.838–0.882) against 0.858, entity F1 0.907 against 0.906, and a lower first-token latency of 0.29 s against 0.38 s. Training took 7.3 hours and 219 Wh, slightly more than bf16 because dequantization costs compute on every step. For deployment on this task the 4-bit adapter is the better choice. For the 8B configurations only, the weights, about 16 GB in bf16 and 5 GB at 4-bit, fit a 32 GB consumer GPU for serving; training under this recipe peaked at 41 GB (4-bit base) and 51 to 52 GB (bf16) of unified memory, so training on such a GPU would need a smaller micro-batch, which was not tested. 
+ Self-hosted 70B with the reference document. 
+ Llama-3.3-70B at 4-bit with the 4k document scores 0.722 (0.500–0.889) on 20 subsample records, below the 8B adapter and the frontier arm, at 2.7 s to first token and about 90 times the energy per query of the adapter. With the 16k document it answered 0 of 18 records, none parseable; wrapped in explicit delimiters with a stop sequence it answered 1 of 18 (2 parseable). With the 64k document it answered 0 of 200, none parseable: it continues the document’s worked examples instead of answering. The 8B base model reads the same 16k document on the same records and scores 0.722, so the failure is specific to this 70B quantization or its long-context handling under MLX, not to long documents as such. We report it as an unresolved stack-specific failure and do not use the 70B arm in the cost analysis. 
+ 5.4 Cost crossover 
+ On the owned laptop the fixed cost of the Llama adapter is C fix = C_{\mathrm{fix}}= EUR 4.82: 6.12 hours of training and 0.5 hours of curation at the laptop’s amortized EUR 0.72 per hour, plus 207 Wh of package energy (worked row in Table  14 ). Serving costs EUR 0.000101 per query. The frontier arm costs between EUR 0.0012 per query at 4k cached and EUR 0.16 at 64k uncached. Three cases bound the result: against the cached 4k arm the laptop breaks even at 4,255 queries; against the frontier model with no document, which costs EUR 0.00076 per request but scores 6.2 points lower, at 7,333; and a dedicated box used at 1 percent of its capacity has no finite crossover against the cached 4k arm (Table  5 , Figure  2 ). Substituting the full-test, all-cache-hit rate of EUR 0.00118 per request moves the 4,255 estimate to 4,468; the two figures describe specific observed request mixes, not an interval. 
+ Table 5: Break-even volume N ∗ N^{*} (Eq.  3 ) by frontier configuration and hardware scenario. Source of the frontier price: M, measured from billed usage; D, derived from measured token counts at the rate card. The two full-test configurations follow the subsample rows. Hardware inputs and their provenance are in Appendix  B . 
+ Document 
+ Frontier 
+ Frontier 
+ Source 
+ N ∗ N^{*} 
+ mode 
+ EUR/query 
+ Owned laptop 
+ Dedicated box 
+ Cloud GPU 
+ 4k 
+ cached 
+ 0.0012 
+ M 
+ 4,255 
+ 13,420 
+ 4,336 
+ 4k 
+ uncached 
+ 0.0107 
+ D 
+ 456 
+ 1,534 
+ 498 
+ 16k 
+ cached 
+ 0.0029 
+ M 
+ 1,716 
+ 5,644 
+ 1,829 
+ 16k 
+ uncached 
+ 0.0404 
+ M 
+ 119 
+ 404 
+ 131 
+ 32k 
+ cached 
+ 0.0051 
+ M 
+ 963 
+ 3,207 
+ 1,040 
+ 32k 
+ uncached 
+ 0.0802 
+ M 
+ 60 
+ 204 
+ 66 
+ 64k 
+ cached 
+ 0.0096 
+ M 
+ 510 
+ 1,711 
+ 555 
+ 64k 
+ uncached 
+ 0.1606 
+ D 
+ 30 
+ 102 
+ 33 
+ none 
+ — 
+ 0.0008 
+ M 
+ 7,333 
+ 22,029 
+ 7,095 
+ rules only 
+ plain input 
+ 0.0015 
+ M 
+ 3,396 
+ 10,863 
+ 3,513 
+ Figure 2: Cumulative cost against query volume for each frontier configuration and the self-hosted adapter, under the three hardware scenarios. Dots mark N ∗ N^{*} . 
+ Among the configurations that reach the 4k arm’s accuracy, the most favourable to the frontier arm is the 4k document with every request inside the cache lifetime: the self-hosted adapter is cheaper after 4,255 queries on the owned laptop and 13,420 on a dedicated box. Under every other document length and cache mode the crossover is 30 to 1,716 queries on the laptop, 102 to 5,644 on the box and 33 to 1,829 in the cloud. These figures assume full utilization of the serving hardware; Appendix  D shows that a dedicated box at 1 percent utilization has no finite crossover against the cached 4k arm and breaks even against it only above 1.4 percent. N ∗ N^{*} is governed by the training cost, not the serving cost: the dedicated box has the lowest cost per query of the three scenarios and the highest N ∗ N^{*} , because its amortized hour is the most expensive one to train on. Scenario parameters: laptop EUR 4,500 (assumed) and 2 requests per second (measured); box EUR 15,000 (assumed) and 40 requests per second (assumed, below a bound derived from a published MLPerf result for Llama-3.1-8B under a batching server ( Red Hat, 2025 ) ); cloud EUR 0.80 per hour and 20 requests per second (both assumed). In Eq.  1 , the cached rows price the document at p read p_{\mathrm{read}} (back-to-back requests, α ≈ 1 \alpha\approx 1 , one p write p_{\mathrm{write}} per run) and the uncached rows at p in p_{\mathrm{in}} ; a cached deployment whose every request misses would pay p write = 1.25 ​ p in p_{\mathrm{write}}=1.25\,p_{\mathrm{in}} on the document, 25 percent above the uncached rows. The 4k and 64k uncached rows are derived from the cached runs’ token counts at the plain input rate; all others are measured. The 4k cached price is the mean of two replicate subsample runs, USD 0.00147 and 0.00140 per request; Table  6 lists the first. Exchange rate 0.86 EUR per USD. At its measured ceiling the laptop serves about 173,000 queries per day. 
+ 5.5 Latency and caching 
+ Reference-document length. 
+ On the 225-record subsample, frontier accuracy does not move with the length of the reference document, while cost per request does (Table  6 ). 
+ Table 6: Frontier arm by reference-document length on the 225-record subsample. 
+ Document 
+ Cached 
+ Classification EM (95% CI) 
+ Entity F1 
+ Input tokens 
+ USD per request 
+ TTFT p50 
+ 4k 
+ yes 
+ 0.820 (0.765–0.870) 
+ 0.871 
+ 6,141 
+ 0.0015 
+ 1.48 s 
+ 16k 
+ yes 
+ 0.820 (0.765–0.870) 
+ 0.884 
+ 23,455 
+ 0.0034 
+ 1.54 s 
+ 16k 
+ no 
+ 0.830 (0.775–0.875) 
+ 0.886 
+ 23,455 
+ 0.0470 
+ 1.50 s 
+ 32k 
+ yes 
+ 0.815 (0.760–0.865) 
+ 0.837 
+ 46,570 
+ 0.0059 
+ 1.61 s 
+ 32k 
+ no 
+ 0.820 (0.760–0.870) 
+ 0.895 
+ 46,570 
+ 0.0933 
+ 1.56 s 
+ 64k 
+ yes 
+ 0.815 (0.755–0.865) 
+ 0.889 
+ 93,292 
+ 0.0111 
+ 1.62 s 
+ Classification accuracy stays between 0.815 and 0.830 from 4k to 64k. On the 200 matched classification records there is no observed aggregate classification gain from the longer documents: between 4k and 64k, 3 records were lost and 2 gained. The cached cost per request rises 7.6-fold from 4k to 64k, and an uncached request costs 13.9 times a cached one at 16k and 15.7 times at 32k (both measured). Time to first token rises by about 140 ms from 4k to 64k, small next to the 1.1 s gap to the adapter. The 64k uncached run was not executed; its cost follows from the price list at about USD 0.19 per request. 
+ Run-to-run variability. 
+ Two identical cached 4k runs on the subsample scored 0.820 and 0.815: one record of 225 changed its score and five outputs differed in text. This measures the frontier arm’s run-to-run variability at this sample size; it is not an equivalence margin, and the comparison between arms rests on the paired interval in Section  5.1 . 
+ Cache lifetime. 
+ Over 41 hours and 353 first-request probes at gaps from 1 to 20 minutes, the first request after a gap of 5 minutes or less read the cached document in every case but one (at 3 minutes, 38 of 39 hit and one missed), and the first request after 6 minutes or more wrote it in every case (Figure  3 ). At 5 minutes 39 of 39 probes hit; at 6 minutes 0 of 41 did, so the entry expires at some instant between 5 and 6 minutes after last use, which this sweep did not locate more precisely. There is no gradual decay below that point. The provider also offers a one-hour cache at a higher write price (USD 4.00 rather than 2.50 per million tokens), which was not tested. The hit rate α \alpha in Section  3 is therefore a step function of the inter-arrival gap, and a deployment’s cache economics depend on whether its traffic arrives faster than one request per five minutes per distinct document. Caching saves money, not time: warm first requests had a median time to first token of 1.64 s ( n = 195 n=195 ) and cold ones 1.68 s ( n = 158 n=158 ), so the price difference between a hit and a miss, 13.4-fold with the 4k document (5,782 tokens; median USD 0.0150 for a miss billed as a 5-minute cache write against USD 0.00112 for a cache read), has no latency counterpart visible at this length. 
+ Figure 3: Left: cache hit rate of the first request after a planned gap, with 95% Wilson intervals; the dotted line marks the documented 5-minute lifetime. Right: time to first token of first requests that read (warm) or wrote (cold) the cached document; bars mark medians. 
+ Time to first token. 
+ Measured from the same machine, the median time to first token is 0.38 s for the adapter against 1.44 s for the frontier arm at 4k; the 4-bit adapter answers in 0.29 s. 
+ Concurrency ceiling. 
+ Throughput of the self-hosted adapter is flat at about 2 requests per second from 1 to 32 parallel clients, while first-token latency grows linearly with the number of clients. The serving stack handles requests serially. One laptop therefore answers about 170,000 queries per day; beyond that, a batching server or more machines are required, and the cost model’s serving term changes accordingly. 
+ 5.6 Label drift: where the frontier arm wins, and what it costs 
+ To measure the case the cost model cannot, we changed the task after deployment. For each of three seeded draws, two labels exchange meaning in 7 of the 35 recurring classification tasks (20 percent), relabelling 24 to 41 of the 200 classification records in the subsample. The frontier arm receives an updated reference document with a section describing the change; the adapter receives nothing and is not retrained. Both answer the same records (Table  7 ). The 10, 100 or 500 queries before each swap only fix when the change takes effect; accuracy before the swap is reported on the same 200 classification records with their original labels, from the earlier runs: the two replicate 4k subsample runs for the frontier arm and the full-test run for the adapter. 
+ Table 7: Label drift. Classification normalized EM on the 200 subsample classification records before and after two labels exchange meaning in 7 of 35 recurring tasks. Before: the same records with their original labels, from runs made before the swap (frontier: mean of the two 4k replicates). 95% CI in parentheses. 
+ Draw 
+ Arm 
+ Before swap 
+ After swap 
+ Swapped 
+ swapped 
+ unswapped 
+ swapped 
+ unswapped 
+ all 
+ with old label 
+ 1 
+ Frontier 
+ 0.79 
+ 0.82 
+ 0.50 (0.31–0.69), n = 24 n=24 
+ 0.81 
+ 0.78 
+ 21% 
+ 1 
+ Adapter 
+ 0.83 
+ 0.85 
+ 0.13 (0.04–0.31), n = 24 n=24 
+ 0.86 
+ 0.77 
+ 83% 
+ 2 
+ Frontier 
+ 0.83 
+ 0.82 
+ 0.79 (0.60–0.91), n = 24 n=24 
+ 0.72 
+ 0.73 
+ 13% 
+ 2 
+ Adapter 
+ 0.88 
+ 0.85 
+ 0.08 (0.02–0.26), n = 24 n=24 
+ 0.85 
+ 0.76 
+ 88% 
+ 3 
+ Frontier 
+ 0.88 
+ 0.80 
+ 0.83 (0.69–0.92), n = 41 n=41 
+ 0.78 
+ 0.79 
+ 10% 
+ 3 
+ Adapter 
+ 0.88 
+ 0.84 
+ 0.12 (0.05–0.26), n = 41 n=41 
+ 0.85 
+ 0.70 
+ 88% 
+ The adapter does not adapt: on changed records it keeps the old label 83 to 88 percent of the time and its accuracy on unchanged records is untouched. The frontier arm adopts the new labels on 79 to 83 percent of changed records in two draws, against 83 to 88 percent on the same records before the change, and 50 percent in the third, against 79 percent before, where the swaps included emotionally loaded pairs such as joy and sadness. The update is not free of side effects. On unchanged records the frontier arm lost 1, 9 and 2 points relative to its two earlier runs on the same records; in draw 2 a POS/NEG swap leaked into separate positive/negative tasks, and some replies explained the change instead of answering. Updating a reference document is cheap in tokens and not harmless in behaviour. 
+ Break-even retraining interval. 
+ If labels change every D D queries, the adapter arm pays one retraining per change, C retrain C_{\mathrm{retrain}} , taken equal to C fix C_{\mathrm{fix}} , and the frontier arm pays one document update U U : the measured extra cost of the first request after the change, which writes the updated document to the cache, EUR 0.0132 on average over the three draws. With c f c_{f} and c s c_{s} the frontier and self-hosted cost per query, the adapter is cheaper when D D exceeds 
+ D ∗ = C retrain − U c f − c s . D^{*}=\frac{C_{\mathrm{retrain}}-U}{c_{f}-c_{s}}. 
+ (4) 
+ D ∗ D^{*} differs from N ∗ N^{*} only by U / ( c f − c s ) U/(c_{f}-c_{s}) , under 0.3 percent in every cell of Table  5 : on the owned laptop with a 4k cached document that is 12 queries, so labels that change more often than every 4,243 queries, against N ∗ = 4,255 N^{*}=4,255 , make the frontier arm cheaper. This interval prices retraining only; it does not price the wrong answers the adapter gives between a change and its next retraining. 
+ 5.7 What the pipeline checks caught 
+ Four defects were intercepted before any of them reached a reported number (Table  8 ). Each would have been invisible from the headline metric alone. 
+ Table 8: Defects intercepted by the pipeline’s checks, and one check that was missing. 
+ Check 
+ What it caught 
+ Consequence if missed 
+ Answer normalization with rejection 
+ 36% of records passing all surface checks had no extractable answer 
+ Explanations as answers: − 16 -16 points 
+ Loss-mask audit 
+ The trainer scored one padding token per example, inflating starting loss from 7.7 to 16.4 
+ Reported improvement roughly doubled 
+ Smoke run, 20 updates 
+ Passed; the full run then diverged at update 30 under a 2 × 10 − 4 2\times 10^{-4} learning rate 
+ 5.7 h, 201 Wh wasted 
+ Smoke run, 100 updates, curve-shape criterion 
+ Passed Qwen correctly after an absolute threshold had rejected it on its higher starting loss 
+ A sound run discarded 
+ Budget gate, cost estimate 
+ Overestimated cached runs by 17-fold and blocked two runs costing USD 1.50 and 3 
+ Recalibrated; then within 17% 
+ Score validity (absent) 
+ A 70B run with zero parseable outputs was logged as successful 
+ Found only by inspection 
+ The third row is the one failure that reached a full run, because the smoke horizon was shorter than the instability window; the fourth row is the lengthened, curve-shape smoke criterion working as intended, and the fifth is a budget gate failing in the safe direction and being recalibrated from the costs it had itself logged. All checks together cost under 3 hours of compute out of about 60, and no API spend beyond the blocked runs’ estimates. 
+ 6 Discussion 
+ The author’s prior was that fine-tuning would win on cost for a task like this, and it did. What the measurements add is not the direction but the terms: a training cost in single-digit euros, a cache lifetime that is a cliff rather than a slope, a reference document whose extra length bought no observed accuracy, and a retraining interval that falls out of the same formula as the crossover. Those are quantities a FinOps function can put in a model and defend. The hunch was not wrong; it was unpriced. 
+ How close is close. 
+ Weighted by record, the adapter leads the 4k arm by + 0.9 +0.9 points (95% interval − 1.4 -1.4 to + 3.3 +3.3 ); weighted by task over the 38 recurring tasks it trails by − 0.5 -0.5 points ( − 4.8 -4.8 to + 3.9 +3.9 ), leading on 14 tasks against the frontier arm’s 17, with 7 tied. Neither weighting separates the two arms. 
+ When the frontier arm wins. 
+ Three measured conditions reverse the conclusion. Reference content that changes faster than retraining: the adapter is cheaper only for a label change every D > 4,243 D>4{,}243 queries (laptop, 4k cached), answers changed tasks wrongly 83 to 88 percent of the time in between, and the frontier arm follows an updated document at 1 to 9 points of collateral loss (Section  5.6 ). A base model that already does the task: Qwen gained 1.5 points, and the decision turns on latency and data residency. Traffic beyond owned hardware: about 2 requests per second, or 170,000 queries per day, per laptop on this stack. 
+ The gain followed the gap; the level did not. 
+ In these three models the zero-shot gap ordered the fine-tuning gains (Section  5.2 ); three models cannot show that it predicts them. A per-model schedule search of about three runs rather than one remains prudent: a weekend rather than a night on this hardware, tripling the fixed cost and moving N ∗ N^{*} on the laptop against the cached 4k arm from 4,255 to about 12,765. Here the two extra runs did not change the outcome, so the tripled N ∗ N^{*} buys confidence rather than accuracy. Illustratively, an additional EUR 1,000 of adapter-specific setup, such as labelling or engineering time, would add about 883,000 requests to that break-even at the unrounded laptop and cached-4k rates (EUR 0.0001009 and 0.0012333 per query). 
+ Prompt discipline is worth more than context. 
+ On a matched 20-record pilot with the 4k document, the frontier model answered 7 of 20 correctly with the records’ original instructions and 14 of 20 with one appended answer-only sentence; separately, on the full test set with that sentence and the 4k document it scored 0.848, and it showed no aggregate gain from sixteen times more reference material. Across 949 classification records, adding the seven rules corrected 37 answers and spoiled 18, for a net gain of 19. Moving from the rules alone to the full manual corrected 47 and spoiled 7, for a further net gain of 40. The full manual includes task descriptions and worked examples; their individual contributions were not isolated. The small models showed the mirror image: the reference document did not teach them the format, and the adapter did. On tasks of this shape, both the answer-only instruction and the choice of reference content affected measured classification accuracy. 
+ Conclusion 
+ Asked whether to fine-tune or call the API, the answer is that it depends on the work to be done, and the point of this paper is that the dependence can be measured rather than argued. The question to ask is in three parts. Is the task bounded and its reference material stable over at least a few thousand queries? Does the base model you can afford to host fall well short of the target zero-shot, so that there is a gap for training to close? Will the volume exceed the crossover, which on this task was 4,255 queries on the laptop against the cached 4k arm, 7,333 against the frontier model with no document, and tens against long uncached documents? Each part has a cheap test: an afternoon of zero-shot evaluation, a 100-update smoke run, and the formula in Section  3 with the inputs this paper shows how to measure. On the task studied here all three answers were yes, and an 8B model trained once on a laptop answered 814 of 949 classification records against the frontier arm’s 805, with a median time to first token of 0.38 s against 1.44 s, at about a hundredth of a cent per query on the laptop. The crossover is set mainly by the fixed cost, EUR 4.82 to 16.32 depending on how the hardware is priced. At the full-utilization laptop allocation, self-hosting becomes the cheaper option after 4,255 queries against the cached 4k comparator and after 7,333 against the no-document comparator; a dedicated box used at 1 percent of its capacity has no finite crossover against the cached 4k comparator. On a task where any answer is no, the reference document and the API remain the right tool, and the same measurements say so. 
+ 7 Limitations 
+ The corpus is 98 percent short-label classification with two- to four-token answers, so generation, multi-document reasoning and long answers are untested; entity extraction has 25 test records. The residual gap after the three scorers of Appendix  C is an upper bound on the knowledge share. 
+ The labels come from OpenAI models (35.5 percent GPT-4, 64.5 percent GPT-3.5-turbo), errors included, and the frontier arm is another vendor’s model; the data cannot separate adapter-versus-frontier from vendor-versus-vendor through distillation. 
+ The reference documents were built from the training split, a match to the test distribution no real manual has; this favours the in-context arm. 
+ Gated versus ungated is not a matched ablation: the corpora differ in examples (11,811 against 7,817 training records, including the 5,966 normalizer rejections) and in targets (explanations against bare answers), so the 16-point gap is not attributable to either alone. 
+ The schedule was retuned once per model in opposite directions without effect; a wider search is future work. 
+ The 2 requests per second ceiling belongs to the serial serving stack, not the hardware; box and cloud throughputs are assumed. 
+ The 70B in-context control answered 1 of 18 records at 16k with delimiters and 0 of 200 at 64k, for unresolved, stack-specific reasons, and is excluded from the cost analysis. 
+ Measurements cover four days, one frontier vendor without a temperature setting (identical runs differed by half a point), 41 hours of cache behaviour and one network path. 
+ 8 Reproducibility and acknowledgements 
+ Reproducibility. 
+ Code, data manifests, telemetry and the analysis that regenerates every number and figure are at https://github.com/besanson/icl-vs-ft , tag v1.0.4 ; the numbers and figures were generated at commit 91f93d4 (Appendix  F ). 
+ Acknowledgements. 
+ Code in the repository was written with the assistance of an AI coding tool; the study design, every decision recorded in the repository, the analysis and the text are the author’s.
+This work was conducted independently, in a personal capacity, on personal equipment, with no employer data or resources. 
+ References 
+ Bercovich et al. (2025) 
+Akhiad Bercovich, Itay Levy, Izik Golan, et al.
+ Llama-Nemotron: Efficient reasoning models.
+ arXiv preprint arXiv:2505.00949 , 2025.
+ Besanson (2026) 
+Gaston Besanson.
+ SARC-DQ: Runtime data-quality gating for agentic AI: Silent
+evidence defects, the incompetence shield, and downstream-only remediation.
+ arXiv preprint arXiv:2607.26313 , 2026.
+ Dettmers et al. (2023) 
+Tim Dettmers, Artidoro Pagnoni, Ari Holtzman, and Luke Zettlemoyer.
+ QLoRA: Efficient finetuning of quantized LLMs.
+ In Advances in Neural Information Processing Systems ,
+volume 36, 2023.
+ Djan (2026) 
+Azad Djan.
+ Three fine-tuned small models vs. frontier models: where LLM cost
+optimization ends.
+ https://azaddjan.com/2026/09/19/three-fine-tuned-small-models-vs-frontier-models-where-llm-cost-optimization-ends/ ,
+September 2026.
+ Accessed 22 November 2026.
+ FinOps LLM (2026) 
+FinOps LLM.
+ OpenAI fine-tuning sunset economics.
+ https://finopsllm.com/research/openai-fine-tuning-sunset-economics ,
+2026.
+ Accessed 22 November 2026.
+ Ghosh et al. (2026) 
+Bishwamittra Ghosh, Soumi Das, Till Speicher, Qinyuan Wu, Mohammad Aflah Khan,
+Deepak Garg, Krishna P. Gummadi, and Evimaria Terzi.
+ Fine-tuning vs. in-context learning in large language models: A
+formal language learning perspective.
+ arXiv preprint arXiv:2604.23267 , 2026.
+ Grattafiori et al. (2024) 
+Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, et al.
+ The Llama 3 herd of models.
+ arXiv preprint arXiv:2407.21783 , 2024.
+ Hannun et al. (2023) 
+Awni Hannun, Jagrit Digani, Angelos Katharopoulos, and Ronan Collobert.
+ MLX: Efficient and flexible machine learning on Apple silicon.
+ https://github.com/ml-explore/mlx , 2023.
+ Hu et al. (2022) 
+Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+Wang, Lu Wang, and Weizhu Chen.
+ LoRA: Low-rank adaptation of large language models.
+ In International Conference on Learning Representations , 2022.
+ Lian et al. (2023) 
+Wing Lian, Bleys Goodson, Eugene Pentland, Austin Cook, Chanvichet Vong, and
+Teknium.
+ OpenOrca: An open dataset of GPT augmented FLAN reasoning
+traces.
+ https://huggingface.co/datasets/Open-Orca/OpenOrca , 2023.
+ Liu et al. (2022) 
+Haokun Liu, Derek Tam, Mohammed Muqeeth, Jay Mohta, Tenghao Huang, Mohit
+Bansal, and Colin Raffel.
+ Few-shot parameter-efficient fine-tuning is better and cheaper than
+in-context learning.
+ In Advances in Neural Information Processing Systems ,
+volume 35, 2022.
+ LLM Stats (2026) 
+LLM Stats.
+ Is fine-tuning better than prompt engineering in 2026?
+ https://llm-stats.com/blog/research/fine-tuning-vs-prompt-engineering-2026 ,
+2026.
+ Accessed 22 November 2026.
+ Mosbach et al. (2023) 
+Marius Mosbach, Tiago Pimentel, Shauli Ravfogel, Dietrich Klakow, and Yanai
+Elazar.
+ Few-shot fine-tuning vs. in-context learning: A fair comparison and
+evaluation.
+ In Findings of the Association for Computational Linguistics:
+ACL 2023 , 2023.
+ Mukherjee et al. (2023) 
+Subhabrata Mukherjee, Arindam Mitra, Ganesh Jawahar, Sahaj Agarwal, Hamid
+Palangi, and Ahmed Awadallah.
+ Orca: Progressive learning from complex explanation traces of
+GPT-4.
+ arXiv preprint arXiv:2306.02707 , 2023.
+ Qwen Team et al. (2024) 
+Qwen Team, An Yang, Baosong Yang, et al.
+ Qwen2.5 technical report.
+ arXiv preprint arXiv:2412.15115 , 2024.
+ Red Hat (2025) 
+Red Hat.
+ Efficient and reproducible LLM inference: Red Hat MLPerf
+inference v5.1 results.
+ https://www.redhat.com/en/blog/efficient-and-reproducible-llm-inference-red-hat-mlperf-inference-v51-results ,
+October 2025.
+ Appendix A Hyperparameters and smoke criteria 
+ Table  9 lists the training configuration shared by every adapter in the paper ( configs/lora.yaml , scripts/train.sh ). Cadences are in optimizer updates. 
+ Table 9: LoRA training configuration (mlx-lm 0.32.2). 
+ Parameter 
+ Value 
+ Base weights 
+ bf16 (main runs); 4-bit for the 4-bit ablation 
+ LoRA rank / scale / dropout 
+ 16 / 2.0 / 0.05 
+ LoRA target modules 
+ self_attn.{q,k,v,o}_proj in every transformer block (32 for Llama-3.1-8B and Nemotron-Nano-8B, 28 for Qwen2.5-7B) 
+ Loss 
+ Assistant tokens only (prompt masked) 
+ Micro-batch size / gradient accumulation 
+ 8 / 2 (effective batch 16) 
+ Maximum sequence length 
+ 4,096 tokens 
+ Gradient checkpointing 
+ On 
+ Epochs / optimizer updates 
+ 1 / 489 (gated corpus, 7,817 records); 739 for the ungated corpus (11,811 records) 
+ Peak learning rate 
+ 5 × 10 − 5 5\times 10^{-5} 
+ Warm-up 
+ Linear from 5 × 10 − 6 5\times 10^{-6} over 50 updates 
+ Decay 
+ Cosine from 5 × 10 − 5 5\times 10^{-5} to 5 × 10 − 6 5\times 10^{-6} over 437 updates, ending at the last update 
+ Validation 
+ Every 100 updates, 25 batches of 8 (200 validation records) 
+ Checkpoints 
+ Every 100 updates; the deliverable adapter is the checkpoint with the lowest validation loss 
+ Decoding at evaluation 
+ Greedy (local models); maximum 128 output tokens 
+ Smoke criteria. 
+ Every full run is preceded by a 100-update smoke run with the same configuration ( scripts/smoke_check.py ). Both verdicts are recorded in the telemetry line of every run; a run shorter than 100 updates gets no verdict. 
+ • 
+ Current criterion (model-agnostic). Validation loss at update 100 below 1.5, and no rise greater than 1.0 between consecutive training-loss readings after update 20 (both readings of a pair after update 20). 
+ • 
+ Original criterion (kept for the record). Validation loss at update 100 below 1.5, and no training-loss reading after update 20 above 3.0. It assumes Llama’s starting loss and fails models that start higher; it rejected the Qwen2.5-7B smoke run (Table  8 , fourth row). 
+ • 
+ Earlier 20-update smoke run. Superseded after a full run that had passed it diverged at update 30 (Table  8 , third row). 
+ Appendix B Pricing and scenario parameters 
+ Frontier prices are the provider’s published first-party rates on 21 November 2026 ( configs/pricing.yaml ); every evaluation copies its entry into its telemetry line. Self-hosted scenario parameters are in configs/scenarios.yaml . 
+ Table 10: Hardware scenarios for the self-hosted arm. 
+ Scenario 
+ What it prices 
+ Rate used 
+ Owned laptop 
+ Electricity plus purchase amortized over three years at 40 hours per week 
+ Measured Wh at the local tariff, plus purchase / 6,240 h 
+ Dedicated inference box 
+ A workstation-class GPU server amortized the same way 
+ Purchase / 6,240 h plus measured Wh 
+ Cloud equivalent 
+ Renting a comparable GPU by the hour 
+ Published hourly rate 
+ Table 11: Claude Sonnet 5.5 prices, USD per million tokens, global routing (rate card, R). 
+ Token class 
+ USD / MTok 
+ Input 
+ 2.00 
+ Cache write, 5-minute lifetime 
+ 2.50 
+ Cache write, 1-hour lifetime 
+ 4.00 
+ Cache read 
+ 0.10 
+ Output 
+ 10.00 
+ Table 12: Shared cost inputs. Source: M measured, D derived, R rate card, A assumed. 
+ Parameter 
+ Value 
+ Source 
+ Exchange rate 
+ 0.86 EUR per USD 
+ A 
+ Electricity tariff 
+ EUR 0.20 per kWh 
+ A 
+ Amortization period 
+ 6,240 hours of use 
+ A 
+ Curation time, charged as machine time 
+ 0.5 hours 
+ A 
+ Adapter training run 
+ 6.12 hours, 191.3 Wh 
+ M 
+ Table 13: Hardware scenarios and the resulting self-hosted costs. Superscripts give the source: M measured, D derived, A assumed. 
+ Scenario 
+ Price 
+ Power 
+ Throughput 
+ C fix C_{\mathrm{fix}} 
+ EUR/query 
+ Owned laptop (M4 Max) 
+ EUR 4,500 A 
+ package M 
+ 2 req/s M 
+ 4.82 D 
+ 0.000101 D 
+ Dedicated box 
+ EUR 15,000 A 
+ 300 W A 
+ 40 req/s A 
+ 16.32 D 
+ 0.000017 D 
+ Cloud GPU 
+ EUR 0.80/h A 
+ incl. 
+ 20 req/s A 
+ 5.30 D 
+ 0.000011 D 
+ C fix = C curate + C train C_{\mathrm{fix}}=C_{\mathrm{curate}}+C_{\mathrm{train}} as in Eqs.  2 and  3 : curation and training time at the scenario’s hourly rate plus their energy at the tariff (laptop: measured package energy, curation at the training run’s mean power; box: 300 W; cloud: included in the rate). Table  14 works the laptop row through. Laptop throughput was measured with the serving stack at 1 to 32 concurrent clients (1.6 to 2.3 requests per second, no request batching). The dedicated-box figure is set below a bound derived from a published MLPerf Inference v5.1 result for Llama-3.1-8B-Instruct in FP8 on one L40S under vLLM ( Red Hat, 2025 ) : 1,207 output tokens per second at a mean of 778 input and 73 output tokens, or 16.5 requests per second and about 12,900 prefill tokens per second; at this workload’s 278 input and 3.7 output tokens, prefill alone allows about 46 requests per second. The cloud figure is half the box figure and is not tied to a benchmark. 
+ Table 14: Worked laptop row (unrounded inputs; scripts/analyze.py , worked_laptop ). 
+ Term 
+ Value 
+ Source 
+ Hourly allocation, EUR 4,500 / 6,240 h 
+ EUR 0.72115 per hour 
+ D 
+ Curation time 
+ 0.50 h 
+ A 
+ Training time 
+ 6.1242 h 
+ M 
+ Package energy, training 
+ 191.26 Wh 
+ M 
+ Package energy, curation (training mean power) 
+ 15.62 Wh 
+ D 
+ C curate C_{\mathrm{curate}} 
+ EUR 0.3637 
+ D 
+ C train C_{\mathrm{train}} 
+ EUR 4.4547 
+ D 
+ C fix = C curate + C train C_{\mathrm{fix}}=C_{\mathrm{curate}}+C_{\mathrm{train}} 
+ EUR 4.8184 
+ D 
+ Serving time per query 
+ 0.50 s 
+ M 
+ Serving hardware per query 
+ EUR 0.00010016 
+ D 
+ Serving energy per query 
+ 0.00358 Wh, EUR 0.00000072 
+ M, D 
+ c s c_{s} 
+ EUR 0.00010088 
+ D 
+ c f c_{f} , frontier with 4k cached document 
+ EUR 0.00123329 
+ M 
+ N ∗ = C fix / ( c f − c s ) N^{*}=C_{\mathrm{fix}}/(c_{f}-c_{s}) 
+ 4,255.0 
+ D 
+ Appendix C Format versus knowledge 
+ Table  15 scores the same stored outputs three ways: raw exact match, normalized exact match, and the answer extractor used to build the training labels, which finds a committed label anywhere in an explanation. Normalization alone lifts the zero-shot models 31 to 66 points above raw exact match, but even the lenient extractor recovers only 6 points for Llama (0.588 to 0.648) and 12 for Nemotron (0.469 to 0.590), leaving the zero-shot models 21 and 23 points below their adapters. The adapters score the same under all three scorers except Qwen’s, whose raw outputs carry formatting that normalization removes. 
+ Table 15: Classification EM of stored outputs under three scorers, full test set (949 records). 
+ Base model 
+ Arm 
+ Raw EM 
+ Normalized EM 
+ Extractor EM 
+ Llama-3.1-8B 
+ zero-shot 
+ 0.152 
+ 0.588 
+ 0.648 
+ adapter 
+ 0.858 
+ 0.858 
+ 0.858 
+ Qwen2.5-7B 
+ zero-shot 
+ 0.116 
+ 0.780 
+ 0.784 
+ adapter 
+ 0.672 
+ 0.795 
+ 0.795 
+ Nemotron-Nano-8B 
+ zero-shot 
+ 0.158 
+ 0.469 
+ 0.590 
+ adapter 
+ 0.820 
+ 0.820 
+ 0.820 
+ Appendix D Utilization sensitivity 
+ Table  5 charges each query its share of the machine-hour at the scenario’s throughput ceiling, that is, at full utilization; the laptop and cloud rows carry the same assumption. A dedicated box used at a fraction u u of its ceiling also pays the amortized hour and power of the idle time, so its serving cost per query scales with 1 / u 1/u : at u = 1 u=1 percent it is EUR 0.0017, more than the frontier arm’s EUR 0.0012 at 4k cached, and there is no finite crossover against that arm (Table  16 ). The break-even utilization is the u u at which the box’s serving cost equals the frontier arm’s cost per query ( scripts/analyze.py , idle_box ). 
+ Table 16: Dedicated box: N ∗ N^{*} at full utilization (Table  5 ) and at 1 percent utilization, and the utilization below which the box never breaks even. 
+ Document 
+ Frontier 
+ Frontier 
+ N ∗ N^{*} , full 
+ N ∗ N^{*} , 1% 
+ Break-even 
+ mode 
+ EUR/query 
+ utilization 
+ utilization 
+ utilization 
+ 4k 
+ cached 
+ 0.0012 
+ 13,420 
+ none 
+ 1.39% 
+ 4k 
+ uncached 
+ 0.0107 
+ 1,534 
+ 1,824 
+ 0.16% 
+ 16k 
+ cached 
+ 0.0029 
+ 5,644 
+ 13,628 
+ 0.59% 
+ 16k 
+ uncached 
+ 0.0404 
+ 404 
+ 421 
+ 0.04% 
+ 32k 
+ cached 
+ 0.0051 
+ 3,207 
+ 4,806 
+ 0.34% 
+ 32k 
+ uncached 
+ 0.0802 
+ 204 
+ 208 
+ 0.02% 
+ 64k 
+ cached 
+ 0.0096 
+ 1,711 
+ 2,081 
+ 0.18% 
+ 64k 
+ uncached 
+ 0.1606 
+ 102 
+ 103 
+ 0.01% 
+ Appendix E Rejections by reason 
+ Table  17 gives the rejection counts recorded by the gate ( telemetry/curation.jsonl , step dq_gate ) for the 16,442 admitted records. Each rejected record is counted once, under the first check it failed; the second column counts every record on which a check fired. The ungated corpus applied only the mechanical checks, with identical counts, for 704 rejections and 15,738 records retained. 
+ Table 17: Records rejected by the two-stage gate, by reason. 
+ Check 
+ Code 
+ Rejected 
+ Fired 
+ Valid UTF-8 
+ c_utf8 
+ 0 
+ 0 
+ Unique id 
+ c_unique_id 
+ 6 
+ 6 
+ No empty field 
+ c_complete 
+ 223 
+ 224 
+ Parseable JSON where requested 
+ c_json_parses 
+ 14 
+ 14 
+ English question and response 
+ c_english 
+ 460 
+ 463 
+ No personal identifiers 
+ c_no_pii 
+ 1 
+ 1 
+ Subtotal, mechanical checks 
+ 704 
+ No extractable answer (normalization) 
+ 5,966 
+ Total rejected 
+ 6,670 
+ Of the 9,772 clean records, 9,752 were normalized to a bare answer (9,539 classification, 213 entity extraction) and 20 passed through unchanged. Normalization methods: final paragraph assigned 8,159; exact answer line 1,184; answer line by mention 196; entity list introduced in text 175; entity list as a whole line 20; entity list on an answer line 17; whole response as an entity list 1. 
+ Appendix F Reproducibility details 
+ The repository https://github.com/besanson/icl-vs-ft at tag v1.0.4 contains the corpus filter and gate, the reference-document builder with its manifest, the training recipe and its smoke criteria, both evaluators and the shared scoring module, the cache sweep, the drift builder, the analysis script and the scenario file. Every number in this paper is read from paper/numbers.json , which the analysis script regenerates from committed telemetry; the figures regenerate with it. Numbers and figures were generated at commit 91f93d4 ; tag v1.0.4 differs from it only in the paper source: this hash, the abstract and the 64k-to-4k cost ratio (7.6, from the unrounded costs of the Table  6 runs). Model versions: Claude Sonnet 5.5 as returned by the provider’s models endpoint on the run dates and recorded per request; Meta-Llama-3.1-8B-Instruct, Qwen2.5-7B-Instruct and Llama-3.1-Nemotron-Nano-8B-v1 from their public weights, converted to MLX bf16 and 4-bit as described. Software: mlx-lm 0.32.2 with the loss-mask patch described in Section  5.7 , pinned. Hardware: one Apple MacBook Pro, M4 Max, 128 GB. Dataset: Open-Orca/OpenOrca, filtered as in Section  4.1 with seed 42. Prices: the provider’s published per-token rates on 21 November 2026, stored in configs/pricing.yaml . Test data. The 978-record test set is committed as data/test.jsonl.gz , a byte-exact gzip of data/test.jsonl (compressed to stay under the repository’s 1 MB file limit), with the OpenOrca id of each line in data/test_ids.json ; the 225-record subsample is committed as data/test_sub.jsonl , ids included, with data/test_sub_ids.json ; the drift manifests are committed too. data/SHA256SUMS lists the full SHA-256 of each file; data/test.jsonl begins b3ce1cf70d3fd71d… and data/test_sub.jsonl 8e78e3150e7b33c6… . scripts/regenerate_test.sh regenerates both from the source in order: scripts/curate.py streams Open-Orca/OpenOrca at dataset revision e9c87b4abb26 and keeps the first 16,442 structured-output records; gates/dq_gate.py gates, normalizes and splits them 80/10/10 with seed 42; scripts/make_test_sub.py draws the subsample with seed 42; scripts/make_test_ids.py records the ids; the checksums are then checked. Run once from scratch on 25 November 2026, in a copy of the repository without any data files and with an empty dataset cache, the pipeline scanned 4,233,923 source rows, kept 16,442, split 978 test records and drew 225 subsample records, and every regenerated file matched its committed SHA-256. The rejected-record file regenerates from the gate. Rescoring versus rerunning. Every prediction is stored per record in telemetry/eval/ , so every accuracy figure can be recomputed offline from the stored outputs and the committed test files with scripts/rescore.py , with no model, adapter or API access; rescoring all 33 test-set runs reproduced the recorded classification exact match and entity F1 of each exactly. Rerunning inference is a different check: it regenerates the predictions with scripts/eval_claude.py or scripts/eval_local.py , spends API budget for the frontier arms, needs the adapters, which are not in the repository and regenerate from the training recipe, and can differ from the stored predictions if the provider’s model or the local software changes. Study totals, rebuilt by run id from telemetry ( scripts/analyze.py , study_totals ): USD 46.40 in frontier API calls, of which USD 42.69 in 18 evaluation runs, including USD 1.73 for the rules-only run, and USD 3.71 in the cache sweep; 2.18 kWh of package energy for training, of which 320 Wh in smoke runs, over 18 training lines; and 133 Wh for local evaluation over 28 evaluation lines plus 3.2 Wh for the concurrency sweep. Counting rules: every training line counts, including smoke runs, the full run that diverged and was rerun, and one launch that failed after two seconds; every local evaluation line counts, since each measures only the records it ran; for the API, each run id counts once, at its last completed line, whose cost covers every record in the run’s output file including resumed ones; runs stopped by the budget gate before any request cost nothing. 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

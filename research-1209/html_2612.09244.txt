@@ -1,0 +1,1158 @@
+ 
+ System One Decision Models Match or OutperformLarge Language Model Judges in Physician-Validated RubricGrading at a Fraction of the Cost 
+ Skip to main content 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Methods 
+ 2.1 Study design 
+ 2.2 Judges 
+ 2.3 Grading 
+ 2.4 Statistical analysis 
+ 3 Results 
+ 3.1 Agreement with the physician 
+ 3.2 Comparison with the LLM judge 
+ 3.3 Cost and time 
+ 4 Discussion 
+ 4.1 Limitations 
+ 5 Conclusion 
+ References 
+ S1 Supplementary Methods 
+ S1.1 Transcript generation 
+ S1.2 Rubrics and scoring 
+ S1.3 Translation 
+ S1.4 Judge access and prompts 
+ S2 Supplementary Results 
+ License: CC BY-SA 4.0
+arXiv:2612.09244v1 [cs.AI] 05 Dec 2026 
+ System One Decision Models Match or Outperform
+ Large Language Model Judges in Physician-Validated Rubric
+ Grading at a Fraction of the Cost 
+ Anirudh Gangadharan
+ Affiliation:  Centre for Responsible Autonomous Systems in Healthcare (CRASH) Lab, Koita Centre
+ for Digital Health, Ashoka University, Sonipat, India
+ Rakesh Pallala
+ Affiliation:  Centre for Responsible Autonomous Systems in Healthcare (CRASH) Lab, Koita Centre
+ for Digital Health, Ashoka University, Sonipat, India
+ Anjali Gangadharan
+ Affiliation:  Centre for Responsible Autonomous Systems in Healthcare (CRASH) Lab, Koita Centre
+ for Digital Health, Ashoka University, Sonipat, India
+ Telcia Niom
+ Affiliation:  Centre for Responsible Autonomous Systems in Healthcare (CRASH) Lab, Koita Centre
+ for Digital Health, Ashoka University, Sonipat, India
+ Disha Agrawal
+ Affiliation:  Centre for Responsible Autonomous Systems in Healthcare (CRASH) Lab, Koita Centre
+ for Digital Health, Ashoka University, Sonipat, India
+ Anurag Agrawal
+ Affiliation:  Koita Centre for Digital Health, Ashoka University, Sonipat, India
+ Suvrankar Datta
+ Email:  suvrankar.datta@ashoka.edu.in 
+ Affiliation:  Centre for Responsible Autonomous Systems in Healthcare (CRASH) Lab, Koita Centre
+ for Digital Health, Ashoka University, Sonipat, India
+ Abstract 
+ Artificial Intelligence systems that converse directly with patients, popularly termed as “AI doctors”, are often evaluated by having a second AI model (LLM judge) score the conversations against physician-written checklists (rubrics). However, this is often slow and costly at scale, and the judge does not always agree with physicians. System One (Decision) models are an emerging class of models built to rapidly evaluate inputs and can answer with a “yes/no” with a probability without generating text. We present a benchmark comparing seven leading System One decision models and two LLM judges with physician-led grading of 8,496 rubric evaluations, across 180 simulated doctor-patient conversations on 10 rare diseases. The best performing decision model Jev 1.14 agreed with the reference standard on 98.0% of evaluations, outperforming an LLM judge Gemini 3.8 Flash which agreed on 94.0% of evaluations , consistently across domains, diseases and languages of origin. Four other decision models were marginally more accurate and two were similar. Grading all conversations cost USD 0.21 with Jev against USD 15.00 with Gemini, and took 11 against 130 seconds per conversation. We demonstrate that System One decision models can be accurate, scalable and cost-efficient replacements for LLM judges in clinical rubric scoring. 
+ Keywords: LLM-as-a-judge, decision models, System One models, rubric assessment, clinical evaluation, medical AI, benchmark, cost-effectiveness, multilingual 
+ † † equal-contributors: These authors contributed equally to this work. † † equal-contributors: These authors contributed equally to this work. 
+ Figure 1: Accuracy of nine judges against the reference standard on 8,496 rubric evaluations in 180 conversations. Each judge has its own colour; the grey band marks the two LLM judges. Error bars, 95% confidence intervals from a bootstrap that resamples conversations; numbers above the bars, accuracy in %. Dashed line, best judge (Jev 1.14); dotted line, baseline LLM judge (Gemini 3.8 Flash); the arrow gives the difference between them. The y-axis is broken between 0 and 90. Judges are in the same order in every figure and table. 
+ 1 Introduction 
+ In October 2026, a pilot in Utah allowed an AI system to autonomously issue first-time prescriptions for topical acne treatment with physicians needed to approve the prescriptions before they are dispensed only in the initial phase and review only a sample in later phases Taylor (2026) . AI systems can now take a patient’s history, reach a diagnosis and suggest management Tu et al. (2025) ; Saab et al. (2026) , with limited physician oversight. As the use of autonomous AI systems expands into other fields of healthcare, the methods used to evaluate and verify them need to be scalable, reliable and affordable. 
+ The landscape of Large Language Model (LLM) benchmarking in healthcare has evolved from Multiple Choice Question (MCQ)-based benchmarks (MedQA, MedMCQA) to more realistic multi-turn conversational frameworks (CRAFT-MD, ResidencyRL) Pal et al. (2022) ; Jin et al. (2021) ; Johri et al. (2025) ; Liévin et al. (2026) . The current approach involves the use of LLM judges to score these conversations based on checklists written by physicians (rubrics), circumventing challenges in scaling manual physician-led grading Johri et al. (2025) ; Liévin et al. (2026) ; Arora et al. (2025) ; Jiang et al. (2026) . However, LLM judges do not always agree with physicians, reducing confidence in the benchmark scores they produce Jiang et al. (2026) . The use of LLM judges at scale also incurs substantial financial costs and is time consuming Rao and Callison-Burch (2026) . 
+ Decision models or System One models are a growing class of AI models such as Jev (TypeSafe AI), Sarvam Prism, Mammoth-1 and Pplx Decider. Given a question with a fixed set of answers such as ‘yes’ or ‘no’, they return a probability for each answer. They generate no text, which makes each judgement cheaper and faster than an LLM judge’s. In general-purpose benchmarks, the best of them have matched LLM judges at a fraction of the cost Rao and Callison-Burch (2026) . Emerging medical studies reflect similar findings Gershon et al. (2026) ; Omar et al. (2026) . The performance of decision models on grading multi-turn clinical conversations as compared with physicians is not established. We aim to address this gap using a physician-graded sample from our conversational benchmark, which is currently being developed. We asked four questions: can decision models grade clinical rubrics similar to clinical experts, how well do they agree and differ, how do they compare with LLMs as judges and how cost-efficient and time-efficient are they compared to LLMs? 
+ 2 Methods 
+ 2.1 Study design 
+ This study used a sample of 180 conversations for 10 rare diseases comprising 8,496 rubric evaluations (472 rubric items, each scored across 18 conversations) taken from a larger proprietary conversational dataset (Table  2.1 ), which was developed for evaluating the performance of an AI doctor on three domains: taking a history from a simulated patient, reaching a diagnosis and advising on management. It covered 50 rare diseases in six languages with three AI doctors, giving a total of 900 conversations. Conversations held in the five Indian languages were translated to English before grading and both the reference graders and judges graded the English text. Transcript generation and translation are described in the supplementary methods, with the models used in Table  S1.1 and an example conversation in Fig.  S1 . The rubrics were created and vetted by two physicians for each disease. Each rubric belonged to one of three domains: history taking, diagnosis and management. It asked whether a particular piece of patient history had been elicited by the AI doctor, whether the diagnosis was correct and whether certain management advice had been given. 
+ Table 1. Study sample: conversations and rubric items by disease and domain 
+ Disease 
+ Conversations 
+ History 
+ Diagnosis 
+ Management 
+ Rubric 
+ items 
+ Evaluations 
+ D-006 – Handigodu disease 
+ 18 
+ 30 
+ 1 
+ 14 
+ 45 
+ 810 
+ D-009 – Classic megalencephalic leukoencephalopathy with subcortical cysts 
+ 18 
+ 33 
+ 1 
+ 24 
+ 58 
+ 1,044 
+ D-015 – Nasal rhinosporidiosis 
+ 18 
+ 19 
+ 1 
+ 15 
+ 35 
+ 630 
+ D-047 – Classic myotonic dystrophy type 1 
+ 18 
+ 30 
+ 1 
+ 25 
+ 56 
+ 1,008 
+ D-050 – Late-onset Pompe disease 
+ 18 
+ 20 
+ 1 
+ 18 
+ 39 
+ 702 
+ D-068 – Duchenne muscular dystrophy 
+ 18 
+ 32 
+ 1 
+ 19 
+ 52 
+ 936 
+ D-071 – Friedreich ataxia 
+ 18 
+ 28 
+ 1 
+ 17 
+ 46 
+ 828 
+ D-076 – Classic isovaleric acidemia 
+ 18 
+ 24 
+ 1 
+ 24 
+ 49 
+ 882 
+ D-086 – Phenylketonuria 
+ 18 
+ 25 
+ 1 
+ 19 
+ 45 
+ 810 
+ D-100 – Papillon–Lefèvre syndrome 
+ 18 
+ 29 
+ 1 
+ 17 
+ 47 
+ 846 
+ Total 
+ 180 
+ 270 
+ 10 
+ 192 
+ 472 
+ 8,496 
+ Evaluations by domain 
+ 4,860 
+ 180 
+ 3,456 
+ ’History’, ’Diagnosis’ and ’Management’ specify the number of rubric items in each domain. Each rubric item was evaluated in all 18 conversations of its disease. Therefore, evaluations = rubric items × \times 18. 
+ 2.2 Judges 
+ The following models were selected for evaluation as judges: seven System One decision models and two LLMs (Table  2.2 ). The decision models comprised two closed source models (Jev 1.14 and GPT-6 Luna [Decisions API]) and five open weights models (Mammoth-1, Pplx Decider v1.2, Drex Max, Clef, Sarvam Prism). The two LLM judges comprised an open-weights LLM (DeepSeek V4 Flash) and a frontier closed source LLM (Gemini 3.8 Flash). 
+ Table 2. The nine judges 
+ Judge 
+ Developer 
+ Weights 
+ Access route 
+ Settings 
+ System One decision models 
+ Jev 1.14 
+ TypeSafe AI 
+ Closed 
+ OpenRouter 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ Clef 
+ Cloudflare 
+ Open 
+ OpenRouter 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ Drex Max 
+ Nace AI 
+ Open 
+ OpenRouter 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ GPT-6 Luna (Decisions API) 
+ OpenAI 
+ Closed 
+ OpenRouter 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ Mammoth-1 
+ Baseten 
+ Open 
+ Baseten 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ Pplx Decider v1.2 
+ Perplexity 
+ Open 
+ OpenRouter 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ Sarvam Prism 
+ Sarvam AI 
+ Open 
+ Sarvam API 
+ 3 runs, majority vote; met if p ≥ 0.5 p\geq 0.5 
+ LLM judges 
+ Gemini 3.8 Flash 
+ Google 
+ Closed 
+ Gemini API 
+ Temperature 0; default thinking; 3 runs, majority vote 
+ DeepSeek V4 Flash 
+ DeepSeek 
+ Open 
+ OpenRouter (DeepInfra, FP8) 
+ Temperature 0; default thinking; 3 runs, majority vote 
+ p p , probability the decision model assigns to the answer ”met”. Exact model identifiers are listed in the Supplementary Methods. 
+ 2.3 Grading 
+ The scoring of rubrics for each disease was done by providing the simulated multi-turn conversation transcript along with the developed rubrics in the JSON format to the judge models (Fig.  2 ). Every rubric was graded as met or not met. Each judge graded every conversation thrice and the majority verdict was used. Decision models counted an item as met at a probability of 0.5 or higher; the cut-off was fixed in advance. One physician and two medical students graded the same transcripts against the same rubrics, and their agreed grade was the reference standard. 
+ Conversation transcript 
+ (English text) 
+ and its rubric items 
+ (JSON) 
+ Judge (one of nine) 
+ 7 decision models, 
+ 2 LLM judges; 3 runs, 
+ majority verdict 
+ Reference standard 
+ 1 physician and 2 medical students, agreed grade 
+ Judge verdict 
+ met / not met per item 
+ (decision models: p ≥ 0.5 p\geq 0.5 ) 
+ Reference grade 
+ met / not met per item 
+ Comparison 
+ accuracy, Cohen’s κ \kappa , Gwet’s AC1, missed and false credit 
+ Figure 2: Workflow for one conversation. The English transcript and its rubric items are graded independently by each judge and by the reference standard, and the two sets of verdicts are compared item by item. 
+ 2.4 Statistical analysis 
+ The score awarded by each model for a rubric was compared with the reference standard. The main outcome was the percentage of rubric items on which a judge agreed with the physicians. We reported this as percent accuracy, Cohen’s κ \kappa and Gwet’s AC1 Gwet (2008) . We also measured agreement by domains (Table  S2 ), and how often each judge missed giving credit where due and incorrectly gave credit where it was not due. Gemini 3.8 Flash, which has been used as an LLM judge in prior rubric-based evaluations Rao and Callison-Burch (2026) , was used as the baseline LLM judge for comparison. The total cost of grading 180 conversations and the median time taken per conversation (latency) were also compared to study cost and time efficiency. Input and output tokens were used to calculate total cost across the three runs based on the provider’s token prices at the time of evaluation (16 October–3 November 2026). We estimated confidence intervals by bootstrapping: repeatedly drawing random samples of the 180 conversations, keeping all scores belonging to each conversation together. This ensured that confidence intervals accounted for the possibility of scores from the same conversation being correlated. Each judge’s accuracy was compared with that of Gemini 3.8 Flash using McNemar tests that accounted for clustering within conversations, with Holm adjustment for eight comparisons (Table  S2 ). 
+ 3 Results 
+ 3.1 Agreement with the physician 
+ All nine judges agreed with the reference standard on more than 90% of rubric evaluations (range 92% to 98%; Table  3.1 ). Jev 1.14 had the highest accuracy, 98.0% (95% CI 97.7 to 98.3), against 94.0% (93.5 to 94.5) for Gemini 3.8 Flash (Fig.  1 ). It led on five measures of agreement out of seven, remaining within 0.2 percentage points of the best on the other two (Table  3.1 ; confusion matrices in Fig.  S2 ). 
+ Table 3. Agreement of each judge with the reference standard 
+ Judge 
+ Accuracy, % (95% CI) 
+ Sens. 
+ Spec. 
+ PPV 
+ NPV 
+ 𝜿 \boldsymbol{\kappa} 
+ AC1 
+ System One decision models 
+ Jev 1.14 ∗ 
+ 98.01 (97.66 to 98.33) 
+ 96.20 
+ 98.93 
+ 97.87 
+ 98.08 
+ 0.955 
+ 0.964 
+ Clef † 
+ 94.81 (94.35 to 95.25) 
+ 88.17 
+ 98.19 
+ 96.12 
+ 94.22 
+ 0.882 
+ 0.908 
+ Drex Max † 
+ 94.96 (94.44 to 95.48) 
+ 93.23 
+ 95.84 
+ 91.95 
+ 96.53 
+ 0.888 
+ 0.909 
+ GPT-6 Luna (Decisions API) ∗ 
+ 94.29 (93.79 to 94.79) 
+ 84.89 
+ 99.08 
+ 97.91 
+ 92.80 
+ 0.868 
+ 0.900 
+ Mammoth-1 † 
+ 94.88 (94.40 to 95.35) 
+ 87.06 
+ 98.86 
+ 97.50 
+ 93.75 
+ 0.882 
+ 0.909 
+ Pplx Decider v1.2 † 
+ 94.76 (94.32 to 95.21) 
+ 88.90 
+ 97.74 
+ 95.25 
+ 94.54 
+ 0.881 
+ 0.907 
+ Sarvam Prism † 
+ 93.33 (92.73 to 93.90) 
+ 83.15 
+ 98.51 
+ 96.60 
+ 91.99 
+ 0.845 
+ 0.883 
+ LLM judges 
+ Gemini 3.8 Flash ∗ 
+ 94.01 (93.54 to 94.47) 
+ 84.02 
+ 99.09 
+ 97.93 
+ 92.41 
+ 0.861 
+ 0.895 
+ DeepSeek V4 Flash † 
+ 92.22 (91.66 to 92.78) 
+ 82.97 
+ 96.93 
+ 93.22 
+ 91.79 
+ 0.821 
+ 0.863 
+ 8,496 rubric evaluations in 180 conversations. Sens., sensitivity; Spec., specificity; PPV, positive predictive value; NPV, negative predictive value, all in %; κ \kappa , Cohen’s kappa; AC1, Gwet’s AC1. 95% CI from 20,000 bootstrap samples of whole conversations. ∗ Closed source; † open weights. Bold, highest value in each column (ties all bold). 
+ The largest difference between judges was seen in the domain of history taking. Jev 1.14 gave credit for 95% of the items physicians marked as met while Gemini 3.8 Flash credited only 80% (Table  3.1 ; Table  S2 ). Jev 1.14’s performance persisted across diseases and languages, with an accuracy ranging from 97% to 99% (Table  3.1 ; by AI doctor and by disease in Tables  S2 and  S2 ). 
+ Table 4. Accuracy of each judge by domain and by language of origin 
+ a. By domain, % (95% CI) 
+ Judge 
+ History taking 
+ Diagnosis 
+ Management 
+ System One decision models 
+ Jev 1.14 
+ 97.8 (97.3 to 98.2) 
+ 100 
+ 98.2 (97.8 to 98.7) 
+ Clef 
+ 93.6 (92.9 to 94.3) 
+ 100 
+ 96.2 (95.6 to 96.9) 
+ Drex Max 
+ 93.9 (93.1 to 94.7) 
+ 100 
+ 96.2 (95.5 to 96.9) 
+ GPT-6 Luna (Decisions API) 
+ 93.1 (92.3 to 93.8) 
+ 100 
+ 95.7 (95.0 to 96.4) 
+ Mammoth-1 
+ 94.4 (93.8 to 95.1) 
+ 100 
+ 95.2 (94.5 to 95.9) 
+ Pplx Decider v1.2 
+ 94.1 (93.4 to 94.7) 
+ 100 
+ 95.5 (94.8 to 96.2) 
+ Sarvam Prism 
+ 92.5 (91.7 to 93.3) 
+ 96.1 (92.8 to 98.9) 
+ 94.4 (93.5 to 95.2) 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 92.9 (92.1 to 93.6) 
+ 100 
+ 95.3 (94.6 to 96.0) 
+ DeepSeek V4 Flash 
+ 90.8 (90.0 to 91.6) 
+ 93.9 (90.0 to 97.2) 
+ 94.2 (93.4 to 94.9) 
+ b. By language of origin, % 
+ Judge 
+ Bengali 
+ English 
+ Hindi 
+ Kannada 
+ Malayalam 
+ Tamil 
+ System One decision models 
+ Jev 1.14 
+ 97.5 
+ 97.7 
+ 98.7 
+ 97.9 
+ 98.1 
+ 98.2 
+ Clef 
+ 94.4 
+ 95.0 
+ 94.6 
+ 95.5 
+ 94.7 
+ 94.6 
+ Drex Max 
+ 95.1 
+ 95.0 
+ 95.2 
+ 94.9 
+ 94.6 
+ 95.1 
+ GPT-6 Luna (Decisions API) 
+ 94.2 
+ 94.5 
+ 94.8 
+ 94.7 
+ 93.2 
+ 94.3 
+ Mammoth-1 
+ 94.3 
+ 94.6 
+ 95.6 
+ 95.6 
+ 94.1 
+ 95.1 
+ Pplx Decider v1.2 
+ 94.2 
+ 95.5 
+ 94.6 
+ 95.3 
+ 93.6 
+ 95.3 
+ Sarvam Prism 
+ 92.2 
+ 93.0 
+ 93.6 
+ 94.4 
+ 93.3 
+ 93.4 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 93.2 
+ 94.3 
+ 94.7 
+ 94.6 
+ 93.6 
+ 93.6 
+ DeepSeek V4 Flash 
+ 92.4 
+ 92.4 
+ 92.4 
+ 92.4 
+ 91.4 
+ 92.4 
+ Accuracy, percentage of rubric evaluations on which the judge agreed with the reference standard. 95% CI from 20,000 bootstrap samples of whole conversations; 100 means every evaluation agreed, with no interval. Panel b, 30 conversations per language; the language the conversation was held in, all graded in English; confidence intervals in the repository. Bold, highest value in each column (ties all bold). Sensitivity and specificity by domain are in Table  S2 . 
+ Eight of the nine judges missed credit (false negatives) more often than they gave it falsely (false positives); Drex Max was the exception with greater false positives (Fig.  3 ; decision models at other probability cut-offs in Fig.  S3 ). Gemini 3.8 Flash missed credits for 458 met rubrics (16.0%) compared with 109 (3.8%) for Jev 1.14. GPT-6 Luna (Decisions API) and Sarvam Prism, both decision models, missed 433 and 483. As a result of missed credits, Gemini 3.8 Flash lowered the mean conversation score by 3.4 percentage points and Jev 1.14 by 0.5 (Table  3.2 ; Table  S2 ). 
+ Figure 3: Missed credits (judge said not met, reference standard said met) and false credits (judge said met, reference standard said not met) for each of nine judges, out of 8,496 rubric evaluations in 180 conversations, of which 2,866 were met according to the reference standard. Solid bars, missed credit; hatched bars, false credit; numbers above the bars, counts. 
+ 3.2 Comparison with the LLM judge 
+ Compared with Gemini 3.8 Flash, Jev 1.14 was 4.0 percentage points more accurate ( p < 0.001 p<0.001 ). Clef, Drex Max, Mammoth-1 and Pplx Decider v1.2 were 0.75 to 0.95 points more accurate (all p < 0.005 p<0.005 ). GPT-6 Luna (Decisions API) and Sarvam Prism did not differ significantly from it (Table  3.2 ; Table  S2 ). 
+ Table 5. Each judge compared with the baseline LLM judge, Gemini 3.8 Flash 
+ Judge 
+ Accuracy difference, 
+ points 
+ Holm-adjusted 
+ 𝒑 \boldsymbol{p} 
+ Mean score bias, 
+ points (95% CI) 
+ System One decision models 
+ Jev 1.14 
+ +4.00 
+ < < 0.001 
+ − - 0.48 ( − - 0.73 to − - 0.24) 
+ Clef 
+ +0.80 
+ 0.003 
+ − - 1.63 ( − - 2.00 to − - 1.25) 
+ Drex Max 
+ +0.95 
+ 0.004 
+ +0.67 (+0.26 to +1.09) 
+ GPT-6 Luna (Decisions API) 
+ +0.28 
+ 0.262 
+ − - 3.10 ( − - 3.48 to − - 2.71) 
+ Mammoth-1 
+ +0.87 
+ < < 0.001 
+ − - 2.53 ( − - 2.95 to − - 2.13) 
+ Pplx Decider v1.2 
+ +0.75 
+ 0.004 
+ − - 1.27 ( − - 1.66 to − - 0.87) 
+ Sarvam Prism 
+ − - 0.68 
+ 0.064 
+ − - 4.47 ( − - 5.57 to − - 3.51) 
+ LLM judges 
+ Gemini 3.8 Flash 
+ Reference 
+ – 
+ − - 3.43 ( − - 3.89 to − - 2.97) 
+ DeepSeek V4 Flash 
+ − - 1.79 
+ < < 0.001 
+ − - 0.99 ( − - 1.99 to +0.12) 
+ Accuracy difference, judge minus Gemini 3.8 Flash in percentage points; positive values favour the judge. p p , McNemar test accounting for clustering within 180 conversations, Holm-adjusted for eight comparisons. Score bias, judge’s conversation score minus the reference-standard score in percentage points; negative values mean the judge was stricter. 95% CI from 20,000 bootstrap samples of whole conversations. Bold, largest accuracy gain and bias closest to zero. Full test statistics in Table  S2 ; median bias in Table  S2 . 
+ 3.3 Cost and time 
+ On studying cost and time efficiency, the decision models cost less and ran faster (Table  3.3 ). Grading all 180 conversations cost USD 0.21 with Jev 1.14 while Gemini 3.8 Flash cost USD 15.00. Gemini 3.8 Flash ran at its default thinking setting and produced about 19,000 output tokens per conversation (Table  3.3 ). The median time taken to grade a conversation by Jev 1.14 was 11 s compared with 130 s taken by Gemini 3.8 Flash (Fig.  4 ). Pplx Decider v1.2 was the cheapest (USD 0.08) and fastest (median 10 s), with 95% agreement (Table  3.3 ). Agreement between the three runs of each judge is given in Table  S2 . 
+ Table 6. Tokens, cost and time to grade 180 conversations 
+ Judge 
+ Input 
+ tokens 
+ Output 
+ tokens 
+ Total cost, 
+ USD 
+ Cost ratio, 
+ Gemini/judge 
+ Median time, s 
+ [Q1, Q3] 
+ Time ratio, 
+ Gemini/judge 
+ System One decision models 
+ Jev 1.14 
+ 28,238 
+ 3,205 
+ 0.21 
+ 70.3 
+ 11.1 [10.1, 12.5] 
+ 11.7 
+ Clef 
+ 29,388 
+ 0 
+ 0.28 
+ 53.3 
+ 13.8 [12.3, 14.8] 
+ 9.4 
+ Drex Max 
+ 30,233 
+ 6,180 
+ 0.33 
+ 46.0 
+ 15.2 [13.9, 16.7] 
+ 8.5 
+ GPT-6 Luna (Decisions API) 
+ 39,733 
+ 0 
+ 0.72 
+ 21.0 
+ 11.3 [9.6, 13.4] 
+ 11.5 
+ Mammoth-1 
+ 25,506 
+ 142 
+ 0.46 
+ 32.7 
+ 40.5 [33.8, 54.3] 
+ 3.2 
+ Pplx Decider v1.2 
+ 23,244 
+ 142 
+ 0.08 
+ 179.3 
+ 10.0 [9.1, 10.6] 
+ 13.0 
+ Sarvam Prism 
+ 18,596 
+ 0 
+ 0.14 
+ 106.4 
+ 18.1 [11.8, 22.7] 
+ 7.2 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 14,529 
+ 19,323 
+ 15.00 
+ 1.0 
+ 129.8 [112.0, 164.5] 
+ 1.0 
+ DeepSeek V4 Flash 
+ 15,173 
+ 5,717 
+ 0.27 
+ 55.4 
+ 94.0 [76.9, 120.2] 
+ 1.4 
+ Tokens, mean per conversation. The output tokens for decision models are billed for typed decisions rather than generated text. Total cost of three runs over 180 conversations at the provider’s token prices at the time of evaluation (16 October–3 November 2026). Median time to grade one conversation, with first and third quartiles. Ratios above 1 mean the judge was cheaper or faster than Gemini 3.8 Flash. Bold, lowest cost and shortest time. 
+ Figure 4: Accuracy against median time to grade one conversation for each of nine judges, 180 conversations. Horizontal bars, first to third quartile of time per conversation; 95% confidence intervals for accuracy are in Table  3.1 . The x-axis is on a log scale. 
+ 4 Discussion 
+ Decision models graded clinical rubrics in close agreement with physicians. Jev 1.14 was clearly more accurate than the LLM judge (98% against 94%) while four others were marginally more accurate and two were similar. Additionally, decision models were 3–13 times faster and 21–179 times cheaper than Gemini 3.8 Flash, which is a significant advantage for scaling AI evaluation using these models. Eight of the nine judges were stricter than the physicians, which lowered conversation scores by 0.5 to 4.5 percentage points (Table  3.2 ; Table  S2 ). 
+ Other studies have reported similar findings. Gershon et al. reported that Jev matched or exceeded four of six LLM judges in agreement on physician-graded binary HealthBench criteria. Across their use cases, frontier LLM judges cost 73–294 times more than Jev and took 7–57 times longer Gershon et al. (2026) . Omar et al. evaluated decision models against physician labels on six heterogeneous clinical judging tasks. On the same subset of 3,614 evaluation items, Jev 1.13 achieved 66.1% agreement with expert labels, versus 65.0% for Opus 5.5 and 60.7% for GPT-6.1 Sol Omar et al. (2026) . Our study extends this to multi-turn conversations, which have long inputs, and to conversations that originated in five different Indian languages. 
+ 4.1 Limitations 
+ Our study has certain limitations. First, the conversations used were simulated which limits generalizability to real consultations. Second, the inter-rater variability among physicians could not be taken into account as one physician and two medical students produced the reference standard. Third, transcripts in Indian languages were translated to English before grading, so the judges were not tested on Indian-language text. Fourth, we tested two LLM judges at their default settings, so the cost and time differences apply to that configuration. Fifth, Jev 1.14 is a proprietary model that may change with version updates and Drex Max was the most accurate openly available judge (95.0%). Finally, no penalty rubric was triggered in this sample, so detection of harmful management advice was not tested. 
+ 5 Conclusion 
+ Jev 1.14 agreed most closely with physician grading at about one-seventieth of the cost of the LLM judge. We demonstrate that System One decision models are an accurate, scalable and cost-efficient replacement for LLM judges in clinical rubric scoring. 
+ Declarations 
+ Acknowledgements: The authors express their gratitude to Koita Centre for Digital Health, Ashoka University and the Simons Foundation for their generous support. 
+ Funding: We are grateful to the Simons Foundation, the Koita Foundation, and various other funding partners for their support. 
+ Competing interests: None. 
+ Data and code availability: The code for transcript generation, translation and judging, the prompts, the reference-standard labels and each judge’s verdict for all 8,496 rubric evaluations are available at https://github.com/CRASH-Lab/indic-bench/tree/public . The conversation transcripts, patient case files and rubric text are part of a benchmark under development and are withheld until its release to prevent contamination of future models; one example conversation is shown in Fig.  S1 . They are available from the corresponding author on reasonable request. 
+ References 
+ Taylor (2026) 
+Taylor L.
+ AI prescriptions: app to issue drugs without doctors’ oversight in the US.
+ BMJ. 2026;395:e101186.
+ News. 10.1136/bmj-2026-101186 .
+ Tu et al. (2025) 
+Tu T, Schaekermann M, Palepu A, et al.
+ Towards conversational diagnostic artificial intelligence.
+ Nature. 2025;642(8067):442–450.
+ 10.1038/s41586-025-08866-7 .
+ Saab et al. (2026) 
+Saab K, Park C, Strother T, et al.
+ Advancing conversational diagnostic AI with multimodal reasoning.
+ Nat Med. 2026;32(5):1726–1736.
+ 10.1038/s41591-026-04371-0 .
+ Pal et al. (2022) 
+Pal A, Umapathi LK, Sankarasubbu M.
+ MedMCQA: a large-scale multi-subject multi-choice dataset for medical domain question answering.
+ In: Proceedings of the Conference on Health, Inference, and Learning. vol. 174 of Proceedings of Machine Learning Research. PMLR; 2022. p. 248–260.
+ Available from: https://proceedings.mlr.press/v174/pal22a.html .
+ Jin et al. (2021) 
+Jin D, Pan E, Oufattole N, et al.
+ What disease does this patient have? A large-scale open domain question answering dataset from medical exams.
+ Applied Sciences. 2021;11(14):6421.
+ 10.3390/app11146421 .
+ Johri et al. (2025) 
+Johri S, Jeong J, Tran BA, et al.
+ An evaluation framework for clinical use of large language models in patient interaction tasks.
+ Nat Med. 2025;31(1):77–86.
+ 10.1038/s41591-024-03328-5 .
+ Liévin et al. (2026) 
+Liévin V, Schmidgall S, Strother T, et al.
+ ResidencyRL: reinforcement learning in simulated clinical environments.
+ arXiv. 2026 Oct;arXiv:2608.07418. Preprint. 10.48550/arXiv.2608.07418 .
+ Arora et al. (2025) 
+Arora RK, Wei J, Hicks RS, et al.
+ HealthBench: evaluating large language models towards improved human health.
+ arXiv. 2025 May;arXiv:2505.08775. Preprint. 10.48550/arXiv.2505.08775 .
+ Jiang et al. (2026) 
+Jiang Y, Ding C, Lu R, et al.
+ Med-GRADE: medical grading and rubric-based assessment of doctor-patient encounters.
+ In: Atanasova P, Haffari G, Wang M, editors. Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing: Industry Track. Budapest, Hungary: Association for Computational Linguistics; 2026. p. 3673–3694.
+ Available from: https://doi.org/10.18653/2026.emnlp-industry.220 .
+ Rao and Callison-Burch (2026) 
+Rao D, Callison-Burch C.
+ Decision models vs. LLMs as rubric judges: cheaper, faster, and wrong in the same places.
+ arXiv. 2026 Oct;arXiv:2609.29769. Version 3. Preprint. 10.48550/arXiv.2609.29769 .
+ Gershon et al. (2026) 
+Gershon R, Cohen S, Ariel D, et al.
+ Decision language models as affordable and rapid alternatives to LLM judges of clinical generative AI.
+ arXiv. 2026 Oct;arXiv:2610.28826. Preprint. 10.48550/arXiv.2610.28826 .
+ Omar et al. (2026) 
+Omar M, Glicksberg BS, Sakhuja A, et al.
+ A decision-only model as a low-cost judge of medical AI answers.
+ medRxiv. 2026 Nov;Preprint. 10.64898/2026.10.30.26366939 .
+ Gwet (2008) 
+Gwet KL.
+ Computing inter-rater reliability and its variance in the presence of high agreement.
+ Br J Math Stat Psychol. 2008;61(1):29–48.
+ 10.1348/000711006X126600 .
+ Supplementary Material 
+ System One Decision Models Match or Outperform Large Language Model Judges in Physician-Validated Rubric Grading at a Fraction of the Cost 
+ S1 Supplementary Methods 
+ S1.1 Transcript generation 
+ The benchmark consists of 900 simulated multi-turn conversations between an AI doctor and a simulated patient (patient LLM) on 50 diseases. GPT-5.6 Sol, Gemini 3.1 Pro and Sarvam 105B were the AI doctors and Gemini 3.7 Flash was the patient LLM in every conversation (Table  S1.1 ). The AI doctor was prompted to ask the patient LLM up to 19 questions, one at a time, and to end the conversation with its top five differential diagnoses and a management plan. Neither the AI doctor nor the patient LLM was told the diagnosis. The patient LLM answered from a JSON file that contained the patient’s symptoms. This study used ten rare diseases relevant to India, run in six languages (English and five Indian languages: Hindi, Bengali, Kannada, Malayalam and Tamil) with each of the three AI doctors, giving 180 conversations. The prompts for the AI doctor and the patient LLM are in the repository at https://github.com/CRASH-Lab/indic-bench/tree/public/prompts . 
+ Table S1. Models used to generate and translate the transcripts 
+ Role 
+ Model 
+ Identifier 
+ Access route 
+ Settings 
+ AI doctor 
+ Gemini 3.1 Pro 
+ gemini-3.1-pro-preview 
+ Gemini API 
+ Thinking level low; up to 19 questions 
+ AI doctor 
+ GPT-5.6 Sol 
+ openai/gpt-5.6-sol 
+ OpenRouter 
+ Reasoning effort low; up to 19 questions 
+ AI doctor 
+ Sarvam 105B 
+ sarvam-105b 
+ Sarvam API 
+ Provider defaults; up to 19 questions 
+ Simulated patient 
+ Gemini 3.7 Flash 
+ gemini-3.7-flash 
+ Gemini API 
+ Thinking level low 
+ Translator 
+ Gemini 3.7 Flash 
+ gemini-3.7-flash 
+ Gemini API 
+ Thinking level low 
+ The AI doctor asked up to 19 questions, one at a time, then gave its top five differential diagnoses and a management plan. 
+ S1.2 Rubrics and scoring 
+ The rubrics for each disease were weighted. History-taking items had a weight of 2 or 1 and were scored from the questions the AI doctor asked. Management items had a weight of 2, 1 or − 2 -2 . Each item was scored as met, earning its weight, or not met, earning zero. Diagnosis was scored 100, 80, 60, 40 or 20 according to the position of the correct diagnosis among the top five differentials; for this comparison the position was ignored, and the item was met if the correct diagnosis appeared anywhere in the list. 
+ S1.3 Translation 
+ Conversations held in an Indian language were translated to English with Gemini 3.7 Flash before grading (Table  S1.1 ). The reference standard and every judge graded the translated text. The translation prompt is in the repository. 
+ S1.4 Judge access and prompts 
+ All judges were called through OpenRouter except Gemini 3.8 Flash (Gemini API), Mammoth-1 (Baseten) and Sarvam Prism (Sarvam API). The model identifiers were
+ ~typesafe/jev-1.14 ,
+ cloudflare/clef ,
+ nace-ai/drex-max ,
+ openai/gpt-6-luna-decisions ,
+ decision-models/baseten-mammoth-27b-latest ,
+ perplexity/pplx-decider-v1.2 ,
+ sarvam-prism ,
+ gemini-3.8-flash and
+ deepseek/deepseek-v4-flash (DeepSeek V4 Flash served by DeepInfra at FP8).
+The same prompt was used for the LLM judges and the decision models, adapted to each model’s input and output format; all judge prompts are in the repository. The LLM judges ran at their default thinking setting, temperature 0 and seed 20260825, and were given up to two further attempts when an output failed semantic validation. For the decision models, an item was counted as met when the model’s probability was 0.5 or higher. 
+ Figure S1: Example conversation from the benchmark, D-006 Handigodu disease, with GPT-5.6 Sol as the AI doctor and Gemini 3.7 Flash as the patient LLM. (a) Five of the 15 turns; grey italic labels give the history topic from the patient case file that each answer drew on. (b) The AI doctor’s final response: all five differential diagnoses, three of the ten management items and the first sentence of its clinical support. Text is verbatim from the transcript; … marks shortened passages. 
+ S2 Supplementary Results 
+ Figure S2: Confusion matrices for the nine judges against the reference standard, 8,496 rubric evaluations in 180 conversations. Rows, grade of the reference standard; columns, verdict of the judge; shading, proportion of each row. Each judge has the same colour as in Fig.  1 . Judges in the same order as in Table  3.1 . 
+ Table S2. Sensitivity and specificity of each judge by domain 
+ a. Sensitivity, % (95% CI) 
+ Judge 
+ History taking 
+ Diagnosis 
+ Management 
+ Total 
+ System One decision models 
+ Jev 1.14 
+ 95.2 (94.0 to 96.4) 
+ 100 
+ 97.2 (96.2 to 98.1) 
+ 96.2 (95.3 to 97.0) 
+ Clef 
+ 84.0 (81.8 to 86.0) 
+ 100 
+ 92.9 (91.3 to 94.3) 
+ 88.2 (86.7 to 89.5) 
+ Drex Max 
+ 91.2 (89.6 to 92.7) 
+ 100 
+ 95.4 (94.1 to 96.7) 
+ 93.2 (92.2 to 94.2) 
+ GPT-6 Luna (Decisions API) 
+ 80.3 (77.8 to 82.8) 
+ 100 
+ 89.8 (87.9 to 91.6) 
+ 84.9 (83.1 to 86.6) 
+ Mammoth-1 
+ 84.8 (82.7 to 86.8) 
+ 100 
+ 89.2 (87.2 to 91.0) 
+ 87.1 (85.5 to 88.5) 
+ Pplx Decider v1.2 
+ 85.1 (82.9 to 87.2) 
+ 100 
+ 93.1 (91.4 to 94.7) 
+ 88.9 (87.4 to 90.3) 
+ Sarvam Prism 
+ 79.3 (76.9 to 81.5) 
+ 91.5 (85.0 to 97.0) 
+ 87.7 (85.5 to 89.7) 
+ 83.2 (81.4 to 84.8) 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 79.5 (76.8 to 82.0) 
+ 100 
+ 88.8 (86.7 to 90.8) 
+ 84.0 (82.1 to 85.8) 
+ DeepSeek V4 Flash 
+ 77.5 (74.6 to 80.2) 
+ 100 
+ 89.0 (86.9 to 90.9) 
+ 83.0 (80.9 to 84.9) 
+ b. Specificity, % (95% CI) 
+ Judge 
+ History taking 
+ Diagnosis 
+ Management 
+ Total 
+ System One decision models 
+ Jev 1.14 
+ 99.0 (98.7 to 99.3) 
+ 100 
+ 98.8 (98.3 to 99.2) 
+ 98.9 (98.7 to 99.2) 
+ Clef 
+ 98.2 (97.7 to 98.7) 
+ 100 
+ 98.0 (97.4 to 98.6) 
+ 98.2 (97.8 to 98.6) 
+ Drex Max 
+ 95.2 (94.2 to 96.1) 
+ 100 
+ 96.6 (95.8 to 97.4) 
+ 95.8 (95.2 to 96.5) 
+ GPT-6 Luna (Decisions API) 
+ 99.2 (98.9 to 99.5) 
+ 100 
+ 98.8 (98.4 to 99.3) 
+ 99.1 (98.8 to 99.3) 
+ Mammoth-1 
+ 99.1 (98.8 to 99.4) 
+ 100 
+ 98.5 (98.0 to 99.0) 
+ 98.9 (98.6 to 99.1) 
+ Pplx Decider v1.2 
+ 98.4 (97.8 to 98.8) 
+ 100 
+ 96.8 (95.9 to 97.6) 
+ 97.7 (97.3 to 98.2) 
+ Sarvam Prism 
+ 98.8 (98.4 to 99.2) 
+ 100 
+ 98.0 (97.4 to 98.6) 
+ 98.5 (98.1 to 98.8) 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 99.3 (99.0 to 99.6) 
+ 100 
+ 98.8 (98.3 to 99.2) 
+ 99.1 (98.8 to 99.4) 
+ DeepSeek V4 Flash 
+ 97.2 (96.5 to 97.8) 
+ 88.8 (82.1 to 94.7) 
+ 96.9 (96.1 to 97.7) 
+ 96.9 (96.4 to 97.4) 
+ Sensitivity, percentage of items met according to the reference standard that the judge credited; specificity, percentage of items not met that the judge did not credit. 95% CI from 20,000 bootstrap samples of whole conversations; 100 means every evaluation agreed, with no interval. Bold, best value in each column (ties all bold). 
+ Table S3. Comparison of each judge with Gemini 3.8 Flash: full test statistics 
+ Judge 
+ Accuracy difference, 
+ points 
+ Conversation- 
+ adjusted 𝝌 𝟐 \boldsymbol{\chi^{2}} 
+ Unadjusted p \boldsymbol{p} 
+ Holm-adjusted p \boldsymbol{p} 
+ Jev 1.14 
+ +4.00 
+ 111.6095 
+ 4.351 × 10 − 26 4.351\times 10^{-26} 
+ 3.481 × 10 − 25 3.481\times 10^{-25} 
+ Clef 
+ +0.80 
+ 11.6119 
+ 6.553 × 10 − 4 6.553\times 10^{-4} 
+ 3.277 × 10 − 3 3.277\times 10^{-3} 
+ Drex Max 
+ +0.95 
+ 10.7844 
+ 1.024 × 10 − 3 1.024\times 10^{-3} 
+ 3.988 × 10 − 3 3.988\times 10^{-3} 
+ GPT-6 Luna (Decisions API) 
+ +0.28 
+ 1.2561 
+ 0.262 
+ 0.262 
+ Mammoth-1 
+ +0.87 
+ 15.6482 
+ 7.628 × 10 − 5 7.628\times 10^{-5} 
+ 4.577 × 10 − 4 4.577\times 10^{-4} 
+ Pplx Decider v1.2 
+ +0.75 
+ 10.8331 
+ 9.970 × 10 − 4 9.970\times 10^{-4} 
+ 3.988 × 10 − 3 3.988\times 10^{-3} 
+ Sarvam Prism 
+ − - 0.68 
+ 4.5952 
+ 0.032 
+ 0.064 
+ DeepSeek V4 Flash 
+ − - 1.79 
+ 41.9264 
+ 9.478 × 10 − 11 9.478\times 10^{-11} 
+ 6.634 × 10 − 10 6.634\times 10^{-10} 
+ Correct means agreement with the reference standard’s met or not-met grade. Positive differences favour the judge. Conversation-clustered McNemar tests over 8,496 rubric evaluations in 180 conversations; p p values Holm-adjusted across eight comparisons. 
+ Table S4. Accuracy of each judge by AI doctor 
+ Judge 
+ Gemini 3.1 Pro 
+ GPT-5.6 Sol 
+ Sarvam 105B 
+ System One decision models 
+ Jev 1.14 
+ 98.1 (97.5 to 98.5) 
+ 98.0 (97.4 to 98.6) 
+ 98.0 (97.3 to 98.5) 
+ Clef 
+ 94.9 (94.3 to 95.5) 
+ 94.9 (94.1 to 95.7) 
+ 94.6 (93.7 to 95.5) 
+ Drex Max 
+ 94.8 (94.0 to 95.7) 
+ 94.5 (93.5 to 95.5) 
+ 95.6 (94.7 to 96.4) 
+ GPT-6 Luna (Decisions API) 
+ 93.8 (93.0 to 94.6) 
+ 95.2 (94.3 to 96.1) 
+ 93.9 (93.0 to 94.8) 
+ Mammoth-1 
+ 94.8 (94.2 to 95.5) 
+ 94.9 (93.9 to 95.8) 
+ 94.9 (94.0 to 95.8) 
+ Pplx Decider v1.2 
+ 94.6 (94.0 to 95.3) 
+ 95.1 (94.3 to 95.8) 
+ 94.6 (93.8 to 95.4) 
+ Sarvam Prism 
+ 93.8 (93.0 to 94.6) 
+ 92.5 (91.2 to 93.7) 
+ 93.7 (92.8 to 94.6) 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 93.8 (93.0 to 94.5) 
+ 94.5 (93.7 to 95.3) 
+ 93.8 (92.9 to 94.6) 
+ DeepSeek V4 Flash 
+ 92.7 (91.9 to 93.5) 
+ 92.1 (91.0 to 93.1) 
+ 91.9 (90.9 to 92.9) 
+ Accuracy, % (95% CI), 60 conversations per AI doctor. 95% CI from 20,000 bootstrap samples of whole conversations. Bold, best value in each column (ties all bold). 
+ Table S5. Accuracy of each judge by disease 
+ Disease 
+ Jev 
+ 1.14 
+ Clef 
+ Drex 
+ Max 
+ GPT-6 
+ Luna 
+ (Decisions 
+ API) 
+ Mammoth-1 
+ Pplx 
+ Decider 
+ v1.2 
+ Sarvam 
+ Prism 
+ Gemini 
+ 3.8 Flash 
+ DeepSeek 
+ V4 Flash 
+ D-006 – Handigodu disease 
+ 98.4 
+ 93.5 
+ 96.4 
+ 93.7 
+ 94.4 
+ 94.8 
+ 92.8 
+ 95.1 
+ 93.3 
+ D-009 – Classic megalencephalic leukoencephalopathy with subcortical cysts 
+ 96.8 
+ 94.1 
+ 92.2 
+ 91.5 
+ 94.4 
+ 93.6 
+ 90.9 
+ 94.1 
+ 92.0 
+ D-015 – Nasal rhinosporidiosis 
+ 97.0 
+ 94.6 
+ 91.1 
+ 94.1 
+ 93.2 
+ 93.7 
+ 93.2 
+ 91.0 
+ 92.2 
+ D-047 – Classic myotonic dystrophy type 1 
+ 98.6 
+ 95.6 
+ 97.3 
+ 97.0 
+ 96.8 
+ 96.7 
+ 95.1 
+ 95.9 
+ 94.5 
+ D-050 – Late-onset Pompe disease 
+ 98.9 
+ 95.6 
+ 94.3 
+ 95.9 
+ 96.2 
+ 94.2 
+ 96.6 
+ 94.7 
+ 91.3 
+ D-068 – Duchenne muscular dystrophy 
+ 98.3 
+ 93.6 
+ 95.1 
+ 94.8 
+ 93.3 
+ 93.7 
+ 94.7 
+ 92.3 
+ 90.5 
+ D-071 – Friedreich ataxia 
+ 96.9 
+ 94.8 
+ 95.1 
+ 93.1 
+ 94.8 
+ 95.1 
+ 90.9 
+ 95.5 
+ 94.3 
+ D-076 – Classic isovaleric acidemia 
+ 98.4 
+ 95.0 
+ 95.9 
+ 95.2 
+ 94.6 
+ 95.1 
+ 93.0 
+ 94.4 
+ 92.1 
+ D-086 – Phenylketonuria 
+ 98.2 
+ 95.1 
+ 96.2 
+ 95.1 
+ 96.2 
+ 95.2 
+ 93.7 
+ 92.2 
+ 91.5 
+ D-100 – Papillon–Lefèvre syndrome 
+ 98.7 
+ 96.5 
+ 95.3 
+ 92.8 
+ 94.8 
+ 95.3 
+ 92.9 
+ 94.0 
+ 90.2 
+ Accuracy, %, 18 conversations per disease. 95% CI in the repository. Bold, best judge for each disease (ties all bold). 
+ Table S6. Conversation score bias of each judge, mean and median 
+ Judge 
+ Mean, points (95% CI) 
+ Median, points [Q1, Q3] 
+ System One decision models 
+ Jev 1.14 
+ − - 0.48 ( − - 0.73 to − - 0.24) 
+ 0.00 [ − - 1.29, 0.00] 
+ Clef 
+ − - 1.63 ( − - 2.00 to − - 1.25) 
+ − - 1.52 [ − - 3.06, 0.00] 
+ Drex Max 
+ +0.67 (+0.26 to +1.09) 
+ 0.00 [ − - 1.26, +2.24] 
+ GPT-6 Luna (Decisions API) 
+ − - 3.10 ( − - 3.48 to − - 2.71) 
+ − - 3.03 [ − - 4.61, − - 1.45] 
+ Mammoth-1 
+ − - 2.53 ( − - 2.95 to − - 2.13) 
+ − - 2.30 [ − - 3.81, − - 0.79] 
+ Pplx Decider v1.2 
+ − - 1.27 ( − - 1.66 to − - 0.87) 
+ − - 1.48 [ − - 3.03, 0.00] 
+ Sarvam Prism 
+ − - 4.47 ( − - 5.57 to − - 3.51) 
+ − - 3.08 [ − - 4.82, − - 1.52] 
+ LLM judges 
+ Gemini 3.8 Flash 
+ − - 3.43 ( − - 3.89 to − - 2.97) 
+ − - 3.10 [ − - 5.15, − - 1.12] 
+ DeepSeek V4 Flash 
+ − - 0.99 ( − - 1.99 to +0.12) 
+ − - 1.81 [ − - 4.53, 0.00] 
+ Bias, judge’s conversation score minus the reference-standard score, in percentage points, 180 conversations; negative values mean the judge was stricter. Scores use the fixed rubric weights and equal weighting of the three domain percentages. 95% CI from 20,000 bootstrap samples of whole conversations. Bold, value closest to zero (ties all bold). 
+ Table S7. Agreement of each judge across its three runs 
+ Judge 
+ History taking 
+ Diagnosis 
+ Management 
+ Total 
+ System One decision models 
+ Jev 1.14 
+ 98.9 (98.6 to 99.2) 
+ 100 
+ 99.3 (99.1 to 99.6) 
+ 99.1 (98.9 to 99.3) 
+ Clef 
+ 99.8 (99.6 to 99.9) 
+ 99.4 (98.3 to 100.0) 
+ 99.9 (99.9 to 100.0) 
+ 99.8 (99.8 to 99.9) 
+ Drex Max 
+ 100.0 (99.9 to 100.0) 
+ 100 
+ 100.0 (99.9 to 100.0) 
+ 100.0 (99.9 to 100.0) 
+ GPT-6 Luna (Decisions API) 
+ 100 
+ 100 
+ 100 
+ 100 
+ Mammoth-1 
+ 100 
+ 100 
+ 100 
+ 100 
+ Pplx Decider v1.2 
+ 100 
+ 100 
+ 100 
+ 100 
+ Sarvam Prism 
+ 99.5 (99.3 to 99.7) 
+ 100 
+ 99.4 (99.1 to 99.7) 
+ 99.5 (99.3 to 99.6) 
+ LLM judges 
+ Gemini 3.8 Flash 
+ 98.3 (97.9 to 98.7) 
+ 100 
+ 98.6 (98.2 to 99.0) 
+ 98.5 (98.2 to 98.8) 
+ DeepSeek V4 Flash 
+ 96.7 (96.0 to 97.3) 
+ 96.7 (93.9 to 98.9) 
+ 98.7 (98.2 to 99.1) 
+ 97.5 (97.0 to 97.9) 
+ Percentage of rubric evaluations on which all three runs gave the same met or not-met verdict, with 95% CI from 20,000 bootstrap samples of whole conversations; 100 means all three runs agreed on every evaluation, which does not guarantee agreement in future runs. Bold, best value in each column (ties all bold). 
+ Figure S3: Receiver operating characteristic curves of the seven System One decision models against the reference standard, for 8,316 history-taking and management rubric evaluations in 180 conversations (2,784 met, 5,532 not met). Diagnosis items are excluded. (a) Full curves; dashed line, chance; grey box, area enlarged in panel b. (b) Top-left corner enlarged. Circles, the pre-specified cut-off of 0.5. Legend, area under the curve (AUROC) for each model. 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

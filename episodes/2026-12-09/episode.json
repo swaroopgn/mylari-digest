@@ -1,0 +1,10 @@
+{
+  "slug": "2026-12-09",
+  "number": 11,
+  "title": "Know your crossover (9 Dec 2026)",
+  "date": "2026-12-09T18:00:00+01:00",
+  "summary": "Freiburg finds fine-tuning a small model overtakes prompting at about fifty labels; Di Tella measures when a laptop-trained adapter beats a frontier API, and what happens when labels change; Roblox tests decision models against fixed classifier heads on 85 marketplace tasks; Scale AI and Ashoka show a judge needs something to check against; and Stavanger lets code read what code can read.",
+  "audio": "audio.mp3",
+  "voice": "ElevenLabs Daniel - Steady Broadcaster (eleven_v4)",
+  "spotify_title": "Small Models, Real Systems — 9 Dec 2026"
+}

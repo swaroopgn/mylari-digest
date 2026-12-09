@@ -1,0 +1,51 @@
+{
+  "duration_ms": 316186,
+  "chapters": [
+    {
+      "title": "Introduction",
+      "start_time_ms": 0,
+      "sources": []
+    },
+    {
+      "title": "Freiburg - about fifty labels",
+      "start_time_ms": 23229,
+      "sources": [
+        "https://arxiv.org/abs/2612.05231"
+      ]
+    },
+    {
+      "title": "Di Tella - when your own model pays off",
+      "start_time_ms": 78130,
+      "sources": [
+        "https://arxiv.org/abs/2612.03778"
+      ]
+    },
+    {
+      "title": "Roblox - decision models or fixed heads",
+      "start_time_ms": 131907,
+      "sources": [
+        "https://arxiv.org/abs/2612.08250"
+      ]
+    },
+    {
+      "title": "Scale AI and Ashoka - judges need a reference",
+      "start_time_ms": 186651,
+      "sources": [
+        "https://arxiv.org/abs/2612.12159",
+        "https://arxiv.org/abs/2612.09244"
+      ]
+    },
+    {
+      "title": "Stavanger - let code read what code can read",
+      "start_time_ms": 242022,
+      "sources": [
+        "https://arxiv.org/abs/2612.09022"
+      ]
+    },
+    {
+      "title": "Patterns this week and sign-off",
+      "start_time_ms": 286029,
+      "sources": []
+    }
+  ]
+}

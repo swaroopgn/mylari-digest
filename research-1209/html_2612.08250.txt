@@ -1,0 +1,3890 @@
+ 
+ Many Decisions, One Interface: Evaluating and Adapting Multimodal Decision Models for Industrial Classification 
+ Skip to main content 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Decision Models and Joint Inference 
+ 2.1 Architecture and typed outputs 
+ Choice. 
+ Noul. 
+ Score. 
+ 2.2 Structural efficiency and amortization 
+ 3 Experimental Setup 
+ 3.1 Data 
+ 3.2 Primary metrics 
+ 3.3 Models and adaptation 
+ Adaptation. 
+ 3.4 Baselines 
+ Generative backbones. 
+ Matched-backbone classifiers. 
+ 4 Results 
+ Zero-shot decision models provide useful predictions without task-specific adaptation. 
+ Surface-level multi-task adaptation produces consistent gains. 
+ Adapted decision models outperform adapted backbones. 
+ The remaining weaknesses concentrate in rare labels. 
+ 5 Deployment Studies 
+ Joint inference improves both efficiency and predictive quality. 
+ Predictions remain stable under the tested schema perturbations. 
+ Surface adapters largely preserve off-surface capability. 
+ Fixed heads lower cost when the task set is fixed. 
+ 6 Related Work 
+ Typed decision interfaces and evaluation. 
+ Industrial adaptation and joint inference. 
+ 7 Conclusion 
+ Model and task scope. 
+ What the comparisons identify. 
+ Deployment scope. 
+ Mechanistic scope. 
+ References 
+ A Additional Experimental Details 
+ A.1 Adaptation details 
+ A.2 Cross-surface zero-shot transfer after adaptation 
+ A.3 Metrics, baselines and uncertainty 
+ Probability outputs and AUROC. 
+ A.4 Follow-up experiments 
+ Sample. 
+ Timing. 
+ A.4.1 Why joint inference improves quality 
+ A.4.2 Rare labels and thresholding 
+ A.5 Operational quality–efficiency references 
+ A.6 Generative backbone prompts 
+ System. 
+ User (joint layout). 
+ B Model Selection 
+ C Model Inputs and Example Questions 
+ C.1 Items 
+ C.2 Looks 
+ C.3 Queries 
+ D Per-Question Results 
+ E Supervised Baselines 
+ Shared protocol. 
+ Linear probes. 
+ Fine-tuning. 
+ Simple probe. 
+ License: CC BY 4.0
+arXiv:2612.08250v1 [cs.LG] 04 Dec 2026 
+ Many Decisions, One Interface: Evaluating and Adapting Multimodal Decision Models for Industrial Classification 
+ Zhengxiang Wang
+ † † thanks: Work done during internship at Roblox. 
+ Affiliation:  Stony Brook University
+ Affiliation:  Roblox
+ Shitai Chen
+ Affiliation:  Roblox
+ Mingrui Lyu
+ Affiliation:  Roblox
+ Yi Chen
+ Affiliation:  University of Wisconsin–Madison
+ Chengkai Liu 1 1 footnotemark: 
+ 1 
+ Affiliation:  Roblox
+ Affiliation:  Texas A&M University
+ Zichao Li 1 1 footnotemark: 
+ 1 
+ Affiliation:  Roblox
+ Affiliation:  McGill University Correspondence: zhengxiang.wang@stonybrook.edu 
+ Bin Wang
+ Affiliation:  Roblox
+ Chengyi Nie
+ Affiliation:  Roblox
+ Chen Wang
+ Affiliation:  Roblox
+ Phani Harish Wajjala
+ Affiliation:  Roblox
+ Xiaokai Wei
+ Affiliation:  Roblox
+ Mohammad H. Taghavi
+ Affiliation:  Roblox
+ Foad Dabiri
+ Affiliation:  Roblox
+ Abstract 
+ Decision models offer a general-purpose, unified interface for answering natural-language classification schemas, but their industrial quality and cost remain understudied. We present the first systematic evaluation of three open-weight multimodal decision models on 85 private operational tasks across three marketplace surfaces from a game platform. Zero-shot models provide useful coverage, and surface-level adaptation improves at least 80 of 85 tasks for every model. At matched scale, the adapted decision model outperforms the same backbone used as either a frozen probe or a LoRA-trained fixed-head classifier. On one H200, joint inference improves quality and reduces amortized latency by 7–11 × \times relative to sequential per-question calls. However, fixed-head classifiers remain within 1.6 points at lower serving cost when the task set is fixed. These results establish decision models as a flexible, high-quality option while revealing the quality–cost trade-off between schema-conditioned and fixed-head classification. 
+ Figure 1: Marketplace surfaces and decision-model interface. A state s s , optional media m m , and question
+schema Q Q feed a shared backbone and joint schema head, which return one distribution per Choice ,
+ Noul or Score question (see Section  2.1 for definition). For Noul , τ \tau is the decision threshold; we use
+ τ = 0.5 \tau=0.5 . 
+ 1 Introduction 
+ Industrial systems repeatedly apply many classifications to the same single- or multimodal input. For example, a three-dimensional avatar marketplace must classify image–text items, full-avatar renders and search queries for taxonomy, attributes, safety, quality and intent, among other things (see Figure  1 ). These requirements evolve with policies, catalogs and user behavior, often before enough labels exist to train a specialist. Serving one classifier or model call per task also fragments the system and repeats input processing. A shared fixed-head classifier avoids this repetition but ties its outputs to the tasks seen during training. This setting calls for a shared interface that provides broad task coverage, useful predictions and efficient inference. 
+ A decision model provides such an interface ( Almeida, 2026 ) . For instance, as
+Figure  1 shows, a decision model can receive one marketplace input together
+with natural-language descriptions of multiple decisions required on that surface, and return typed probabilities
+for all of them in one forward pass. Because these decisions share the same input context, the model processes that
+context once. Natural-language task descriptions also allow the same interface to attempt new tasks zero-shot.
+Decision models therefore promise both broad task coverage and efficient joint inference. 
+ Recent studies have evaluated decision models mainly on public academic benchmarks
+ ( Deußer et al., 2026 ; Yu and Yao, 2026 ; Tang and Zheng, 2026 ) . Because benchmark examples may occur in model training data,
+contamination can inflate apparent zero-shot performance
+ ( Sainz et al., 2023 ; Deng et al., 2024 ) . It remains unclear whether these results transfer to
+private industrial workloads with evolving task schemas and operational constraints. 
+ To address this gap, we evaluate three open-weight multimodal decision models on 85 private operational tasks
+spanning marketplace items, avatar renders, and search queries. We compare zero-shot predictions with generative
+backbones and supervised baselines, then study surface-level multi-task adaptation, joint inference, schema
+robustness, and cross-surface transfer. 
+ To our knowledge, this is the first systematic evaluation of multimodal decision models on private industrial tasks. On the one hand, our results support the promise of decision models as a general-purpose classification interface that combines broad task coverage, strong predictive quality, and efficient joint inference. Specifically, zero-shot models provide useful coverage, and adaptation improves at least 80 of 85 tasks for every model. At matched scale, the adapted decision model outperforms the same backbone used as either a frozen probe or a LoRA-trained fixed-head classifier. Joint inference also improves quality while reducing amortized latency by 7–11 × \times . On the other hand, our comparison with fixed-head classifiers exposes a previously underexamined practical limit : when the task set is fixed, they remain within 1.6 points while reducing batch-size-one latency by factors of 2.9–8.6. Together, these results establish decision models as a flexible, high-quality option while identifying when simpler fixed-head classifiers remain attractive. 
+ Surface 
+ Represents 
+ Input 
+ Questions (c / n / s) 
+ Train / val 
+ Test 
+ Items 
+ Individual marketplace items 
+ thumbnail + title 
+ 34 (5 / 28 / 1) 
+ 45,000 / 5,000 
+ 10,000 
+ Looks 
+ Complete avatar outfits 
+ full-avatar render 
+ 7 (3 / 1 / 3) 
+ 23,050 / 5,000 
+ 10,000 
+ Queries 
+ Shopper search queries 
+ query text 
+ 44 (3 / 41 / 0) 
+ 45,000 / 5,000 
+ 10,000 
+ Table 1: The three evaluation surfaces. Question counts are ordered as
+ choice / noul / score . 
+ 2 Decision Models and Joint Inference 
+ This section defines the decision-model interface, contrasts it with fixed-head and generative alternatives, and formalizes how joint inference amortizes shared input processing. 
+ 2.1 Architecture and typed outputs  
+ The decision models studied here augment a generative backbone B ϕ B_{\phi} with a joint schema head G ψ G_{\psi} .
+The model input is x = ( s , m , Q ) x=(s,m,Q) , comprising a state s s , optional media m m , and a schema
+ Q = ( q 1 , … , q J ) Q=(q_{1},\ldots,q_{J}) . Each question q j q_{j} specifies instructions, a type and an option sequence
+ C j = ( c j ​ 1 , … , c j ​ K j ) C_{j}=(c_{j1},\ldots,c_{jK_{j}}) . The backbone encodes the complete input once into shared hidden states
+ 𝐇 = B ϕ ​ ( ser ⁡ ( s , Q ) , m ) \mathbf{H}=B_{\phi}(\operatorname{ser}(s,Q),m) . In a single forward pass, the head returns
+ 𝐳 j = G ψ ​ ( 𝐇 , Q ) j = ( z j ​ 1 , … , z j ​ K j ) \mathbf{z}_{j}=G_{\psi}(\mathbf{H},Q)_{j}=(z_{j1},\ldots,z_{jK_{j}}) , one logit per option, for each question q j q_{j} .
+The logits define a separate normalized answer distribution for each question: 
+ p ⁡ ( y j = c j ​ k ∣ x ) = exp ⁡ z j ​ k ∑ ℓ = 1 K j exp ⁡ z j ​ ℓ . p(y_{j}=c_{jk}\mid x)=\frac{\exp z_{jk}}{\sum_{\ell=1}^{K_{j}}\exp z_{j\ell}}. 
+ (1) 
+ The interface supports three output types: 
+ Choice. 
+ An unordered K j K_{j} -way decision, such as category or language; the prediction is
+ y ^ j = arg ⁡ max k ⁡ p ⁡ ( y j = c j ​ k ∣ x ) \hat{y}_{j}=\arg\max_{k}p(y_{j}=c_{jk}\mid x) . 
+ Noul. 
+ A binary true/false decision. We report p ⁡ ( true ∣ x ) p(\text{true}\mid x) and predict true when
+ p ⁡ ( true ∣ x ) > τ p(\text{true}\mid x)>\tau ; we use τ = 0.5 \tau=0.5 . 
+ Score. 
+ An ordinal decision over levels 0 , … , K j − 1 0,\ldots,K_{j}-1 ; we report its distribution and expected value. 
+ 2.2 Structural efficiency and amortization 
+ A generative backbone can also receive the complete schema in one prompt, but it must decode and parse a serialized
+answer. Let C B ​ ( s , m , Q ) C_{B}(s,m,Q) denote one backbone forward pass, C D ​ ( L ) C_{D}(L) the cost of autoregressively decoding
+ L L tokens, and C H ​ ( Q ) C_{H}(Q) the cost of the decision head. Over N N inputs: 
+ T gen ​ - ​ joint \displaystyle T_{\mathrm{gen\text{-}joint}} 
+ = N ⁡ [ C B ​ ( s , m , Q ) + C D ​ ( L Q ) ] , \displaystyle=N\left[C_{B}(s,m,Q)+C_{D}(L_{Q})\right], 
+ (2) 
+ T decision \displaystyle T_{\mathrm{decision}} 
+ = N ⁡ [ C B ​ ( s , m , Q ) + C H ​ ( Q ) ] . \displaystyle=N\left[C_{B}(s,m,Q)+C_{H}(Q)\right]. 
+ The decision model architecture therefore replaces sequential answer decoding with a non-autoregressive schema head. 
+ Joint inference also amortizes repeated input processing within the decision model. Let C s C_{s} denote the shared
+cost of processing the state and media, C q j C_{q_{j}} the marginal cost of question q j q_{j} , and C I ​ ( Q ) C_{I}(Q) the
+additional interaction cost of answering the schema jointly. Producing all J J answers separately or jointly
+costs 
+ T sep ​ ( Q ) \displaystyle T_{\mathrm{sep}}(Q) 
+ = J ​ C s + ∑ j = 1 J C q j , \displaystyle=JC_{s}+\sum_{j=1}^{J}C_{q_{j}}, 
+ (3) 
+ T joint ​ ( Q ) \displaystyle T_{\mathrm{joint}}(Q) 
+ = C s + ∑ j = 1 J C q j + C I ​ ( Q ) . \displaystyle=C_{s}+\sum_{j=1}^{J}C_{q_{j}}+C_{I}(Q). 
+ Because both strategies return the same J J answers, their total-cost ratio
+ A ⁡ ( Q ) = T sep ​ ( Q ) / T joint ​ ( Q ) A(Q)=T_{\mathrm{sep}}(Q)/T_{\mathrm{joint}}(Q) is also their amortized per-answer ratio. When shared input
+processing dominates and C I ​ ( Q ) C_{I}(Q) is small, A ⁡ ( Q ) A(Q) approaches J J . When question processing dominates,
+it approaches one; a large interaction cost reduces the gain. Section  5 measures this realized
+amortization and tests whether joint inference preserves predictive quality. 
+ 3 Experimental Setup 
+ This section describes our experimental setup. 
+ Figure 2: Median score over the questions of each surface and question type: generative backbone ( × \times ),
+zero-shot decision model ( ∘ \circ ) and LoRA-adapted decision model ( ∙ \bullet ), with the
+matched 9B LoRA fixed-head baseline (Clef-Flash-9B’s Qwen3.5-9B backbone) as a dashed line. Metrics are accuracy for
+ Choice , except macro-F1 for item title action and look warning (included in the Choice 
+medians); QWK for the item Score question (title severity); AUROC for Noul ; and Spearman
+ ρ \rho for look Score . See Appendix Table  11 for per-task results. 
+ 3.1 Data 
+ We evaluate 85 private operational classification tasks across three marketplace surfaces from a game platform:
+image–text items, avatar renders and search queries. The tasks cover taxonomy, attributes, safety, quality and
+intent. Table  1 summarizes their output types and split sizes,
+Figure  1 shows representative inputs, and
+Appendix  C provides the schemas. 
+ Labels come from existing operational annotation datasets and follow task-specific guidelines developed and reviewed
+by domain experts for production use. We include only labels that passed each dataset’s existing quality-control
+process. 
+ For each surface, we construct mutually disjoint training, validation and test sets, with 10,000 examples in each test set. We retain the label distributions encountered in practice rather than rebalance the evaluation data. Among the 70 binary Noul questions, 23 have fewer than 200 positive test examples, reflecting the rare-label conditions that deployment must handle. 
+ 3.2 Primary metrics 
+ We choose the following five task-appropriate metrics to reflect industrial decision requirements rather than apply one metric
+uniformly. (1) Accuracy. We use accuracy for
+nominal Choice questions, except the two imbalanced policy tasks below. (2) Macro-F1. We use macro-F1
+over all schema options for item title action and look warning. (3) Quadratic weighted kappa. We use QWK for
+the ordered levels of item title severity. (4) AUROC. We use AUROC for all binary Noul questions,
+which commonly have imbalanced labels. (5) Spearman correlation. We use Spearman correlation for the three
+ Score questions from the Looks surface, whose targets are mean human ratings. 
+ 3.3 Models and adaptation 
+ We select three open-weight multimodal decision models licensed for commercial use, reflecting the practical
+requirements of industrial deployment: Clef-27B, Clef-Flash-9B and Clef-omni-30B-A3B
+ ( Chen et al., 2026a ; Chen et al., 2026b ; Cloudflare, 2026 ) . Their respective backbones are
+Qwen3.8-27B ( Qwen Team, 2026b ) , Qwen3.5-9B ( Qwen Team, 2026a ) and
+Qwen3-Omni-30B-A3B-Instruct ( Qwen Team, 2025a ) , covering a large dense model, a compact dense model and a
+multimodal mixture-of-experts model. All three provide the state–questions interface and joint schema head described
+in Section  2 . Other decision models are excluded because they fail at least one of four requirements: open weights, commercial-use licensing, image input, and joint-schema inference. We provide the full model screening in Appendix  B . 
+ Adaptation. 
+ For each decision model, we train one LoRA adapter per surface ( Hu et al., 2022 ) , not one adapter per question: every training example presents the
+complete schema (34 item, 7 look or 44 query questions), so one forward pass supervises all available tasks. We
+select the checkpoint with the lowest validation loss. See
+Appendix  A.1 for the training setup. 
+ 3.4 Baselines 
+ We use two complementary baseline families and report broader explorations in
+Appendix  E . They provide interpretable controls: the corresponding generative backbones measure
+the combined value of decision-model post-training and the joint head in the zero-shot setting, while
+matched-backbone classifiers provide a strong supervised comparison without changing backbone architecture or scale. 
+ Generative backbones. 
+ For each decision model, we evaluate its underlying generative backbone without decision-model post-training or the
+joint head. It receives the same state, media and complete question schema, then greedily generates all answers as
+one JSON object (Appendix  A.6 ). This keeps the backbone and model scale fixed while using its
+native generative interface. 
+ Matched-backbone classifiers. 
+ For supervised comparison, we use Qwen3.5-9B, the compact dense backbone of Clef-Flash-9B and the most
+deployment-relevant backbone in our model set. We fit frozen per-question probes on mean-pooled features and train a
+LoRA classifier with fixed per-question heads, using the same labels and splits as decision-model adaptation. Both
+omit the schema, and the fixed-head model returns all answers in one pass. This matched design measures the combined
+contribution of decision-model post-training and the schema-conditioned joint head. 
+ 4 Results 
+ This section evaluates the predictive quality of the decision models we examine. Figure  2 summarizes
+all 85 tasks by surface and question type, while Appendix Table  11 reports per-task results.
+Overall, decision models provide useful zero-shot coverage, improve broadly after surface-level adaptation, and often
+outperform the LoRA fixed-head baseline, with remaining weaknesses concentrated in rare labels. 
+ Figure 3: Questions, of 85, on which zero-shot (left) or adapted (middle) exceeds the matched 9B LoRA fixed-head
+baseline, or adapted exceeds zero-shot (right), based on the primary metric results. 
+ Zero-shot decision models provide useful predictions without task-specific adaptation. 
+ They achieve higher AUROC than their generative backbones on all 70 Noul tasks, partly because decision
+heads return probabilities while backbones return hard labels (Appendix  A.3 ). Zero-shot performance is especially weak on looks: AUROC is only 0.51–0.53 on one binary task (Figure  2 , middle), barely above random ranking.
+Zero-shot predictions therefore provide a useful cold start, but not consistently production-ready quality. 
+ Surface-level multi-task adaptation produces consistent gains. 
+ Training one LoRA adapter across all tasks on each surface improves 82,
+83 and 80 of the 85 tasks for Clef-27B, Clef-Flash-9B and Clef-omni-30B-A3B, respectively (Figure  3 right). Because one adapter learns every task on
+a surface, these gains show that multi-task adaptation can improve broad coverage without maintaining one model per
+decision. 
+ Adapted decision models outperform adapted backbones. 
+ Figure  3 shows that adapted Clef-27B, Clef-Flash-9B and Clef-omni-30B-A3B exceed the 9B LoRA fixed-head
+baseline on 72, 60 and 33 tasks by point estimate, respectively. The comparison is backbone-matched for Clef-Flash-9B:
+both systems use Qwen3.5-9B with the same labels and splits, but the fixed-head model omits the schema. Paired tests
+support the same direction: Clef-Flash-9B is significantly better on 30 tasks and worse only on
+3 (Appendix Table  13 ). This establishes the combined advantage of
+decision-model post-training, schema input and the joint head over LoRA adaptation of the backbone. 
+ The remaining weaknesses concentrate in rare labels. 
+ We perform error analyses on tasks that remain weak after adaptation. Failures cluster in rare positive classes:
+seven of the nine Clef-Flash-9B tasks without a significant adaptation gain contain only 6–41 positives among 10,000
+test examples. Ranking quality often remains high, but adapted models miss every positive look-warning example at
+the default threshold. Validation-set thresholding improves F1 on 22 of 70 fitted tasks, indicating that limited
+positive supervision and calibration account for part of the remaining gap
+(Appendix  A.4.2 ). 
+ 5 Deployment Studies 
+ We next examine how the predictive gains of decision models translate into deployment choices. We selectively conduct four
+follow-up studies on joint inference, schema robustness, adapter transfer and fixed-head alternatives, using a fixed subset of 2000 random examples per surface to save costs. Together, results show that complete-schema inference improves quality and reduces amortized latency, while predictions remain robust to the tested schema changes and retain much of their off-surface capability. However, when the task set is fixed, fine-tuned fixed-head classifiers achieve similar quality at significantly lower latency. 
+ Figure 4: Mean primary score versus amortized batch-size-one p50 latency on one H200 as the maximum number of questions per pass k k grows. ⧫ \blacklozenge / ▼ \blacktriangledown : matched 9B LoRA/fine-tuned 2B fixed-head classifiers,
+which answer all tasks in one pass without the schema. 
+ Joint inference improves both efficiency and predictive quality. 
+ We vary the maximum questions per pass for adapted Clef-27B and Clef-Flash-9B, on two surfaces that have more than 20 questions (excluding Looks), holding everything else fixed. Relative to sequential one-question calls, complete-schema inference reduces amortized latency by 7–11 × \times and increases mean primary score (Figure  4 ). The quality gain is not merely a by-product of shared computation: adding the
+ category question alone recovers 80% of the one-question loss on query asset types (see Appendix  A.4.1 for discussion). Joint inference therefore both amortizes shared input processing and allows related questions to clarify one
+another’s labels. 
+ Surface 
+ Question order 
+ Wording 
+ Items 
+ 99.32 
+ 99.38 
+ Looks 
+ 99.03 
+ 99.65 
+ Queries 
+ 99.01 
+ 100.00 
+ Table 2: Mean answer agreement (%) under question-order and wording perturbations for adapted Clef-Flash-9B on 2,000
+test examples per surface. Order averages all pairs of the production and four random orders; wording uses two
+questions per surface and three paraphrases each. Per-question results are in Appendix
+Table  5 . 
+ Predictions remain stable under the tested schema perturbations. 
+ We evaluate adapted Clef-Flash-9B under the production question order, four random orders and paraphrases of six random
+questions, two per surface. Mean answer agreement remains 99.0–99.3% across orders and 98.5–100% under paraphrasing
+(Table  2 ). The main exception is the 11-way query category task, whose agreement falls to
+90.0% in the worst order pair. These results support a fixed, versioned question order, while suggesting that
+modest wording changes are lower risk (Appendix Table  5 ). 
+ Figure 5: Change in Clef-Flash-9B mean primary score (points) by target question type and adapter surface. Bold cells are
+in-domain. 
+ Surface adapters largely preserve off-surface capability. 
+ We apply each surface-specific adapter to the two surfaces it never observed during adaptation.
+Figure  5 shows that Clef-Flash-9B’s average off-surface changes are modest relative to its
+in-domain gains, although individual task types can degrade sharply. The other decision models show the same
+aggregate pattern (Appendix Table  4 ). Surface adaptation therefore does not broadly erase
+zero-shot capability, but mixed transfer still favors routing each surface to its own adapter. 
+ Fixed heads lower cost when the task set is fixed. 
+ Finally, we compare the adapted decision models with a matched 9B LoRA fixed-head classifier and a fully fine-tuned
+2B classifier on the same examples and hardware; all systems return the complete task set in one pass. Across the two workloads, the strongest fixed-head classifier remains within 1.6 points of the best
+decision model. Relative to adapted Clef-Flash-9B, the fixed-head models reduce batch-size-one latency by
+2.9–8.6 × \times (Figure  4 ; Appendix Table  8 ). Fixed heads process shorter, schema-free inputs, but adding a task requires a new head and retraining. Decision models thus offer greater flexibility, while fixed heads remain the lower-cost choice for a stable task inventory. 
+ 6 Related Work 
+ Typed decision interfaces and evaluation. 
+ Recent work separates classification from text generation through typed decision interfaces, including Jev,
+OpenJev and Clef ( Almeida, 2026 ; OpenJev Project, 2026 ; Chen et al., 2026a ) . Sharing context across questions can
+substantially reduce inference cost ( Yu and Yao, 2026 ) , but early audits find more consistent efficiency gains
+than accuracy gains ( Tang and Zheng, 2026 ) . Existing evaluations rely largely on public benchmarks, where
+contamination is difficult to exclude, and on generative baselines ( Deußer et al., 2026 ; Sainz et al., 2023 ; Deng et al., 2024 ) . We instead evaluate private tasks against
+supervised baselines. 
+ Industrial adaptation and joint inference. 
+ Industrial systems require large-scale repeated classifications, including content moderation, product attributes
+and query understanding ( Wang et al., 2025b ; Zou et al., 2024 ; Yuan et al., 2025 ) . LLM supervision and
+LoRA make domain adaptation more economical ( Hsieh et al., 2023 ; Hu et al., 2022 ; Biderman et al., 2024 ) , while joint prompting amortizes inference but can reduce quality when
+tasks are mixed
+ ( Cheng et al., 2023 ; Son et al., 2024 ; Wang et al., 2025a ) .
+Our experiments test whether a non-generative joint head preserves quality on heterogeneous marketplace decisions. 
+ 7 Conclusion 
+ We presented the first systematic evaluation of multimodal decision models on 85 private industrial decisions across three marketplace surfaces.
+Decision models provide useful zero-shot coverage, become consistently strong after adaptation, and improve both
+quality and efficiency through joint inference. Adapting the decision interface also outperforms adapting its
+backbone alone, although fixed-head classifiers approach the same quality at substantially lower latency. In
+practice, decision models are preferable when task schemas evolve, while fixed-head classifiers are the better
+choice for stable, latency-sensitive workloads. 
+ Limitations 
+ Model and task scope. 
+ Our goal is to evaluate a deployable decision-model interface rather than rank every available model. Requiring open
+weights, commercial use, image input and joint-schema inference leaves three models from the Clef family, but they
+span compact and large dense backbones and a mixture-of-experts backbone, and the main findings are consistent across
+them. The 85 tasks come from one marketplace but cover three distinct surfaces and modalities. The private labels
+reduce benchmark-contamination risk; although the raw data cannot be released, we provide the schemas, prompts,
+hyperparameters and complete aggregate results. 
+ What the comparisons identify. 
+ The matched 9B comparison deliberately holds backbone scale, labels and splits fixed while changing decision-model
+post-training, schema input and output head. It therefore measures the combined value of the deployed decision-model
+interface, which is the claim we make, rather than attributing the gain to any single component. The 2B classifier is
+included as an operational quality–cost reference, not an architecture-isolated control. 
+ Deployment scope. 
+ The joint-inference experiment varies question grouping while holding the checkpoint, examples and hardware fixed,
+so it provides a controlled comparison within the current implementation. Concurrent or dynamically batched
+one-question serving could change the magnitude of the latency gain. The fixed-head comparison describes the
+quality–cost frontier of the tested systems, while generative latency is only an operational reference because it
+uses a different serving stack. The schema and transfer studies cover the available orders, paraphrases and
+surfaces; they support versioned schemas and surface-specific routing rather than a universal robustness guarantee. 
+ Mechanistic scope. 
+ The evidence that related questions clarify one another’s labels comes from Clef-Flash-9B and one query question family
+(Appendix  A.4.1 ). This supports the proposed explanation for the observed quality gain but is not
+required for the controlled joint-inference result; identifying the corresponding delimiting questions for item
+tasks remains open. 
+ Ethics Statement 
+ This study uses existing private marketplace data for offline evaluation and introduces no new user-facing
+experiment. Model predictions are not used to moderate, rank or otherwise affect users or creators. We report only
+aggregate results and do not release raw search queries, item titles or user identifiers. Because operational labels
+may reflect platform policies and annotator judgments, any deployment should separately assess bias and error costs,
+particularly for safety-sensitive tasks. 
+ The policy-oriented title and warning tasks encode platform-specific ranking and moderation judgments rather than
+objective properties of content or communities. In particular, the title_sensitive label denotes routing for additional contextual review; it must not be interpreted as treating political, religious or ethnic identities as inherently harmful. Errors on these tasks could disproportionately affect creators or communities, and the
+aggregate results reported here do not establish subgroup fairness. Any deployment would require policy and
+stakeholder review, subgroup error analysis, calibrated thresholds, human review for consequential actions and
+ongoing monitoring for disparate impact. 
+ References 
+ Akhil (2026) 
+ Akhil 
+ Jev-Omni model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: Table 10 .
+ Almeida (2026) 
+ D. Almeida 
+ Introducing system one models & Jev .
+ Note: TypeSafe AI blog 
+ External Links: Link 
+ Cited by: Table 10 ,
+ Appendix C ,
+ §1 ,
+ §6 .
+ AutoTrust AI (2026) 
+ AutoTrust AI 
+ JEV-27B-VL, JEV-9B, and JEV-35B model cards .
+ Note: Hugging Face, https://huggingface.co/autotrust/JEV-27B-VL ,
+ https://huggingface.co/autotrust/JEV-9B , and
+ https://huggingface.co/autotrust/JEV-35B 
+ Cited by: Table 10 ,
+ Table 10 .
+ Bespoke Labs (2026) 
+ Bespoke Labs 
+ Bespoke-Nimble-9B model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: Table 10 .
+ Biderman et al. (2024) 
+ D. Biderman, J. Portes, J. J. G. Ortiz, M. Paul, P. Greengard, C. Jennings, D. King, S. Havens, V. Chiley, J. Frankle, C. Blakeney, and J. P. Cunningham 
+ LoRA learns less and forgets less .
+ Transactions on Machine Learning Research .
+ External Links: ISSN 2835-8856 ,
+ Link 
+ Cited by: §6 .
+ Cai (2026) 
+ Z. Cai 
+ Open-Jev-9B and Open-Jev-27B-v1.1 model cards .
+ Note: Hugging Face, https://huggingface.co/ZefanCai/Open-Jev-9B 
+and https://huggingface.co/ZefanCai/Open-Jev-27B-v1.1 
+ Cited by: Table 10 .
+ Chen et al. (2026a) 
+ M. Chen, A. Reneau, and K. Flansburg 
+ Introducing Clef: our open-source decision models, and new RL fine-tuning platform .
+ Note: Cloudflare blog 
+ External Links: Link 
+ Cited by: §3.3 ,
+ §6 .
+ Chen et al. (2026b) 
+ M. Chen, A. Reneau, and K. Jain 
+ Introducing Clef-omni with full multimodality, plus a faster Clef and a cheaper Clef-flash .
+ Note: Cloudflare blog 
+ External Links: Link 
+ Cited by: §3.3 .
+ Cheng et al. (2023) 
+ Z. Cheng, J. Kasai, and T. Yu 
+ Batch prompting: efficient inference with large language model apis .
+ In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing: Industry Track ,
+ pp. 792–810 .
+ Cited by: §6 .
+ Cloudflare (2026) 
+ Cloudflare 
+ Clef, Clef-flash, and Clef-omni model cards .
+ Note: Hugging Face, https://huggingface.co/Cloudflare/clef ,
+ https://huggingface.co/Cloudflare/clef-flash , and
+ https://huggingface.co/Cloudflare/clef-omni 
+ Cited by: Table 10 ,
+ Table 10 ,
+ Table 10 ,
+ Appendix C ,
+ §3.3 .
+ Convai Innovations (2026) 
+ Convai Innovations 
+ Laya model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: Table 10 .
+ Deng et al. (2024) 
+ C. Deng, Y. Zhao, X. Tang, M. Gerstein, and A. Cohan 
+ Investigating data contamination in modern benchmarks for large language models .
+ In Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers) ,
+ pp. 8706–8719 .
+ Cited by: §1 ,
+ §6 .
+ Deußer et al. (2026) 
+ T. Deußer, R. Ramamurthy, L. Sparrenberg, and R. Sifa 
+ Evaluating and benchmarking the System One model Jev .
+ External Links: 2609.37647 ,
+ Link 
+ Cited by: §1 ,
+ §6 .
+ Fang et al. (2024) 
+ A. Fang, A. Madappally Jose, A. Jain, L. Schmidt, A. Toshev, and V. Shankar 
+ Data filtering networks .
+ In International Conference on Learning Representations ,
+ Vol. 2024 , pp. 36221–36237 .
+ Cited by: Appendix E .
+ Gemma Team, Google DeepMind (2026) 
+ Gemma Team, Google DeepMind 
+ Gemma 4 technical report .
+ External Links: 2607.02770 ,
+ Link 
+ Cited by: Table 10 .
+ He et al. (2023) 
+ P. He, J. Gao, and W. Chen 
+ DeBERTaV3: improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing .
+ In International Conference on Learning Representations ,
+ External Links: Link 
+ Cited by: Table 10 ,
+ Table 10 .
+ Hsieh et al. (2023) 
+ C. Hsieh, C. Li, C. Yeh, H. Nakhost, Y. Fujii, A. Ratner, R. Krishna, C. Lee, and T. Pfister 
+ Distilling step-by-step! outperforming larger language models with less training data and smaller model sizes .
+ In Findings of the association for computational linguistics: ACL 2023 ,
+ pp. 8003–8017 .
+ Cited by: §6 .
+ Hu et al. (2022) 
+ E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, and W. Chen 
+ LoRA: low-rank adaptation of large language models .
+ In International Conference on Learning Representations ,
+ External Links: Link 
+ Cited by: §3.3 ,
+ §6 .
+ Laurer (2024) 
+ M. Laurer 
+ DeBERTa-v3-large-zeroshot-v2.0 and ModernBERT-large-zeroshot-v2.0 model cards .
+ Note: Hugging Face, https://huggingface.co/MoritzLaurer/deberta-v3-large-zeroshot-v2.0 
+and https://huggingface.co/MoritzLaurer/ModernBERT-large-zeroshot-v2.0 
+ Cited by: Table 10 ,
+ Table 10 .
+ OpenJev Project (2026) 
+ OpenJev Project 
+ OpenJev model card and notice .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: Table 10 ,
+ §6 .
+ Qwen Team (2025a) 
+ Qwen Team 
+ Qwen3-Omni technical report .
+ External Links: 2509.17765 ,
+ Link 
+ Cited by: Table 10 ,
+ §3.3 .
+ Qwen Team (2025b) 
+ Qwen Team 
+ Qwen3-VL technical report .
+ External Links: 2511.21631 ,
+ Link 
+ Cited by: Table 10 .
+ Qwen Team (2026a) 
+ Qwen Team 
+ Qwen3.5: towards native multimodal agents .
+ External Links: Link 
+ Cited by: Table 10 ,
+ Table 10 ,
+ Table 10 ,
+ Table 10 ,
+ §3.3 .
+ Qwen Team (2026b) 
+ Qwen Team 
+ Qwen3.8-27B model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: Table 10 ,
+ Table 10 ,
+ Table 10 ,
+ Table 10 ,
+ §3.3 .
+ Sainz et al. (2023) 
+ O. Sainz, J. Campos, I. García-Ferrero, J. Etxaniz, O. L. de Lacalle, and E. Agirre 
+ NLP evaluation in trouble: on the need to measure llm data contamination for each benchmark .
+ In Findings of the Association for Computational Linguistics: EMNLP 2023 ,
+ pp. 10776–10787 .
+ Cited by: §1 ,
+ §6 .
+ Son et al. (2024) 
+ G. Son, S. Baek, S. Nam, I. Jeong, and S. Kim 
+ Multi-task inference: can large language models follow multiple instructions at once? .
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+ pp. 5606–5627 .
+ Cited by: §6 .
+ Stepanov et al. (2025) 
+ I. Stepanov, M. Shtopko, D. Vodianytskyi, O. Lukashov, A. Yavorskyi, and M. Yaroshenko 
+ GLiClass: generalist lightweight model for sequence classification tasks .
+ External Links: 2508.07662 ,
+ Link 
+ Cited by: Table 10 .
+ Tang and Zheng (2026) 
+ L. Tang and Y. Zheng 
+ Typed decision models: an early evidence audit and evaluation checklist .
+ External Links: 2609.32160 ,
+ Link 
+ Cited by: §1 ,
+ §6 .
+ Wang et al. (2025a) 
+ Z. Wang, J. Kodner, and O. Rambow 
+ Exploring limitations of LLM capabilities with multi-problem evaluation .
+ In The Sixth Workshop on Insights from Negative Results in NLP ,
+ Albuquerque, New Mexico , pp. 121–140 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-240-4 
+ Cited by: §6 .
+ Wang et al. (2025b) 
+ Z. Wang, J. Shi, H. Liang, X. Shen, V. Wen, Z. Chen, Y. Wu, Z. Zhang, and H. Xiong 
+ Filter-and-refine: a mllm based cascade system for industrial-scale video content moderation .
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 6: Industry Track) ,
+ pp. 873–880 .
+ Cited by: §6 .
+ Warner et al. (2025) 
+ B. Warner, A. Chaffin, B. Clavié, O. Weller, O. Hallström, S. Taghadouini, A. Gallagher, R. Biswas, F. Ladhak, T. Aarsen, G. T. Adams, J. Howard, and I. Poli 
+ Smarter, better, faster, longer: a modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference .
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+ Vienna, Austria , pp. 2526–2547 .
+ External Links: Link ,
+ Document 
+ Cited by: Table 10 ,
+ Table 10 ,
+ Table 10 .
+ Yu and Yao (2026) 
+ G. Yu and Y. Yao 
+ Visual Jev: accurate and efficient decisions from shared visual context .
+ External Links: 2609.25845 ,
+ Link 
+ Cited by: Table 10 ,
+ §1 ,
+ §6 .
+ Yuan et al. (2025) 
+ C. Yuan, C. Zhang, Z. Fang, M. Pang, X. Jiang, C. Peng, Z. Lin, and C. Law 
+ A semi-supervised scalable unified framework for e-commerce query classification .
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 6: Industry Track) ,
+ pp. 1263–1271 .
+ Cited by: §6 .
+ Zou et al. (2024) 
+ H. P. Zou, G. H. Yu, Z. Fan, D. Bu, H. Liu, P. Dai, D. Jia, and C. Caragea 
+ Eiven: efficient implicit attribute value extraction using multimodal llm .
+ In Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 6: Industry Track) ,
+ pp. 453–463 .
+ Cited by: §6 .
+ Appendix A Additional Experimental Details 
+ A.1 Adaptation details 
+ Table  3 gives the adaptation settings. 
+ Setting 
+ Value 
+ Trainable modules 
+ LoRA adapters on text-decoder linear layers (Clef-27B, Clef-Flash-9B) or attention projections (Clef-omni-30B-A3B), plus the joint
+head; all other parameters are frozen. 
+ LoRA 
+ Rank 64, alpha 128, dropout 0.05. 
+ Objective 
+ Cross-entropy with 0.05 label smoothing plus a Brier term; missing answers contribute no loss. 
+ Optimizer 
+ AdamW, no weight decay; 10 − 4 10^{-4} (LoRA), 5 × 10 − 5 5\times 10^{-5} (head); 3% linear warm-up, cosine
+decay to zero; gradient-norm clipping 1.0. 
+ Batch 
+ Global batch 32; fixed example order with seed 20261016. 
+ Schedule 
+ One epoch, four validation checkpoints; select the lowest validation loss. 
+ Input limits 
+ 16,384 tokens (Clef-27B: 12,288); release-default image processing. 
+ Table 3: Adaptation hyperparameters. 
+ A.2 Cross-surface zero-shot transfer after adaptation 
+ Table  4 reports unweighted means without confidence intervals; off-surface cells use questions
+and examples unseen by the adapter. 
+ Model 
+ Adapter 
+ Items (34) 
+ Looks (7) 
+ Queries (44) 
+ Clef-27B 
+ none 
+ 0.868 
+ 0.359 
+ 0.851 
+ items 
+ +6.4 
+ +4.2 
+ +0.6 
+ looks 
+ -3.6 
+ +32.4 
+ -1.0 
+ queries 
+ -0.4 
+ +1.4 
+ +9.5 
+ Clef-Flash-9B 
+ none 
+ 0.858 
+ 0.388 
+ 0.842 
+ items 
+ +6.4 
+ -0.0 
+ +1.5 
+ looks 
+ -5.0 
+ +28.7 
+ -2.1 
+ queries 
+ +0.1 
+ +0.3 
+ +10.0 
+ Clef-omni-30B-A3B 
+ none 
+ 0.859 
+ 0.398 
+ 0.843 
+ items 
+ +5.5 
+ +2.5 
+ +0.3 
+ looks 
+ -4.1 
+ +23.4 
+ -2.3 
+ queries 
+ -1.1 
+ +2.0 
+ +9.2 
+ Table 4: Cross-surface transfer after single-surface adaptation. “None” is the unadapted mean score; other rows are point changes. Italic cells are in-domain; others are off-surface. 
+ A.3 Metrics, baselines and uncertainty 
+ Probability outputs and AUROC. 
+ Decision models and the supervised baselines expose p ⁡ ( true ∣ x ) p(\mathrm{true}\mid x) , so their AUROC uses a continuous
+score. Generative backbones instead return a true/false label, which we map to 1/0; their AUROC therefore cannot rank
+examples assigned the same answer. AUROC differences therefore include the value of probability outputs; hard-answer
+metrics do not have this asymmetry. 
+ A.4 Follow-up experiments 
+ Sample. 
+ Each follow-up uses the same weighted 2,000-example test sample per surface; threshold selection
+uses a separate sample of the same size. We top up rare classes to 30 examples when possible, fill the sample by
+stratifying on item category, look style gender or query category, and weight each row by its sampling rate. Paired
+intervals use 1,000 bootstrap resamples. 
+ Timing. 
+ Question-count and operational-reference runs use one H200; order, wording and threshold runs
+use A100-80GB GPUs. PyTorch forward time is CUDA-synchronized and includes collation. Batch size is 8 for item
+models and Clef-27B queries, and 16 for Clef-Flash-9B queries; batch-size-one latency includes input encoding after five
+warm-up examples. 
+ Question order 
+ Rerun 
+ Orders 
+ Min 
+ Range 
+ Sig. 
+ Items 
+ 100.0 
+ 99.32 
+ 94.8 
+ 1.2 
+ 15/136 
+ Looks 
+ 100.0 
+ 99.03 
+ 96.3 
+ 0.7 
+ 0/28 
+ Queries 
+ 100.0 
+ 99.01 
+ 90.0 
+ 3.3 
+ 47/176 
+ Wording 
+ Question 
+ Agree 
+ | Δ ​ F1 | |\Delta\mathrm{F1}| 
+ Sig. 
+ Others 
+ Items 
+ material: fabric 
+ 98.5–99.2 
+ 0.004 
+ 0/3 
+ 99.9 
+ style: realistic 
+ 99.7–99.9 
+ 0.033 
+ 0/3 
+ 99.9 
+ Looks 
+ style gender 
+ 99.7–99.9 
+ 0.013 
+ 0/3 
+ 99.7 
+ filter reason 
+ 99.0–100.0 
+ 0.006 
+ 0/3 
+ 99.6 
+ Queries 
+ price constraint 
+ 100.0 
+ 0.000 
+ 0/3 
+ 99.8 
+ at: full masks 
+ 100.0 
+ 0.009 
+ 0/3 
+ 99.8 
+ Table 5: Schema perturbations for adapted Clef-Flash-9B. Rerun / Orders / Min : answer agreement; Range : largest score range; Sig. : significant changes. Wording rows give target agreement, maximum absolute F1 change and minimum agreement of other questions. 
+ A.4.1 Why joint inference improves quality 
+ Questions can delimit one another’s labels: for example, the query category question assigns each asset
+type to a category, resolving boundaries left implicit when an asset-type question is asked alone. 
+ Adapted 
+ Zero-shot 
+ Companions 
+ k k 
+ Δ \Delta 
+ − - / + + 
+ Δ \Delta 
+ − - / + + 
+ none (alone) 
+ 1 
+ − 1.63 -1.63 
+ 22/0 
+ − 4.59 -4.59 
+ 17/2 
+ search_intent 
+ 2 
+ − 0.92 -0.92 
+ 16/0 
+ − 2.63 -2.63 
+ 15/1 
+ category 
+ 2 
+ − 0.33 -0.33 
+ 9/0 
+ − 1.68 -1.68 
+ 11/1 
+ 10 asset siblings 
+ 11 
+ − 1.31 -1.31 
+ 22/0 
+ — 
+ — 
+ 10 siblings + category 
+ 12 
+ − 0.27 -0.27 
+ 6/0 
+ — 
+ — 
+ 10 non-asset 
+ 11 
+ − 0.87 -0.87 
+ 17/0 
+ — 
+ — 
+ all 33 asset types 
+ 33 
+ − 0.72 -0.72 
+ 14/0 
+ − 1.02 -1.02 
+ 11/2 
+ all 33 + category 
+ 34 
+ − 0.08 -0.08 
+ 2/2 
+ + 0.23 +0.23 
+ 4/5 
+ all but category 
+ 43 
+ − 0.18 -0.18 
+ 6/0 
+ − 0.18 -0.18 
+ 7/7 
+ Table 6: Clef-Flash-9B on 33 query asset-type questions with different companions. k k : questions per pass; Δ \Delta : mean score change from the complete schema; − - / + + : significant losses/gains. Siblings are a random third of asset types; non-asset excludes category ; —: not scored. 
+ Pairing each of the 33 asset-type questions with category recovers
+80% of the adapted model’s one-question loss and
+63% zero-shot; unrelated companions do not (Table  6 ). Applying the
+joint head separately to each field changes the mean score by at most 0.02 points, showing that the
+gain arises in backbone states rather than cross-field head attention. These tests cover Clef-Flash-9B and one delimiting
+question family; grouped schemas should include their delimiting questions before the fields they delimit. 
+ A.4.2 Rare labels and thresholding 
+ Surface 
+ Fitted 
+ F1@0.5 
+ Tuned 
+ + + / − - 
+ Revived 
+ Items 
+ 28/28 
+ 0.659 
+ 0.691 
+ 8/1 
+ — 
+ Looks 
+ 2/2 
+ 0.265 
+ 0.323 
+ 1/0 
+ warning 
+ Queries 
+ 40/41 
+ 0.533 
+ 0.599 
+ 13/0 
+ at_full_masks 
+ Table 7: Validation-tuned thresholds for adapted Clef-Flash-9B true/false questions and the binary look warning. + + / − - : significant F1 gains/losses; Revived : no positives at 0.5 but some after tuning. 
+ Table  9 gives per-class results for the three policy tasks. Validation-set thresholding
+improves F1 significantly on 22 of 70 fitted questions, with one loss, and raises at: full masks from no
+positive predictions to F1 0.274 (Table  7 ). The evaluation does not separate limited positive
+supervision from intrinsically difficult distinctions. 
+ A.5 Operational quality–efficiency references 
+ Table  8 reports every timed system on the shared sample. Decision and fixed-head rows
+use PyTorch; generative rows use vLLM, so their latency is only an operational reference and GPU throughput is not
+compared across stacks. The 9B baseline is timed with merged LoRA weights; the 2B training run did not save weights,
+so its dense forward cost is timed with the base checkpoint and untrained heads. 
+ System 
+ Score 
+ p50 
+ (ms) 
+ GPU ms 
+ / answer 
+ Items (34 questions) 
+ Clef-27B, adapted 
+ 93.7 
+ 601 
+ 21.6 
+ Clef-Flash-9B, adapted 
+ 92.6 
+ 241 
+ 7.40 
+ Qwen3.5-9B LoRA, fixed heads † 
+ 92.1 
+ 84 
+ 0.41 
+ Qwen3-VL-2B, fine-tuned † 
+ 92.0 
+ 56 
+ 0.28 
+ Clef-Flash-9B, zero-shot 
+ 86.1 
+ – 
+ – 
+ Qwen3.8-27B, generative ‡ 
+ 77.3 
+ 5,619 
+ n.c. 
+ Qwen3.5-9B, generative ‡ 
+ 71.7 
+ 1,963 
+ n.c. 
+ Queries (44 questions) 
+ Clef-27B, adapted 
+ 94.1 
+ 649 
+ 17.2 
+ Clef-Flash-9B, adapted 
+ 93.8 
+ 242 
+ 6.61 
+ Qwen3.5-9B LoRA, fixed heads † 
+ 93.8 
+ 54 
+ 0.16 
+ Qwen3-VL-2B, fine-tuned † 
+ 93.6 
+ 28 
+ 0.091 
+ Clef-Flash-9B, zero-shot 
+ 83.2 
+ – 
+ – 
+ Qwen3.8-27B, generative ‡ 
+ 65.5 
+ 6,506 
+ n.c. 
+ Qwen3.5-9B, generative ‡ 
+ 63.7 
+ 2,327 
+ n.c. 
+ Table 8: Quality–efficiency references on the shared 2,000-example sample, one H200 per system. Score : mean primary score; p50 : batch-size-one end-to-end latency at concurrency 1; GPU ms / answer : batched PyTorch forward cost. n.c.: not comparable across serving stacks. † Fixed heads without the schema; ‡ autoregressive joint-schema generation; –: not timed. 
+ Clef-Flash-9B Z 
+ Clef-Flash-9B + 
+ 9B LoRA 
+ 2B fine-tuned 
+ Task 
+ Class 
+ Support 
+ P 
+ R 
+ F1 
+ P 
+ R 
+ F1 
+ P 
+ R 
+ F1 
+ P 
+ R 
+ F1 
+ title action 
+ allow 
+ 9,925 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ downrank 
+ 74 
+ 0.60 
+ 0.55 
+ 0.58 
+ 0.69 
+ 0.82 
+ 0.75 
+ 0.68 
+ 0.85 
+ 0.76 
+ 0.72 
+ 0.78 
+ 0.75 
+ filter 
+ 0 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ needs review 
+ 1 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ macro-F1 
+ 0.39 
+ 0.44 
+ 0.44 
+ 0.44 
+ title severity 
+ none 
+ 9,899 
+ 1.00 
+ 0.99 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ low 
+ 27 
+ 0.41 
+ 0.26 
+ 0.32 
+ 0.59 
+ 0.37 
+ 0.45 
+ 0.47 
+ 0.26 
+ 0.33 
+ 0.56 
+ 0.37 
+ 0.44 
+ medium 
+ 73 
+ 0.47 
+ 0.68 
+ 0.56 
+ 0.66 
+ 0.81 
+ 0.72 
+ 0.66 
+ 0.85 
+ 0.74 
+ 0.68 
+ 0.78 
+ 0.73 
+ high 
+ 0 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ QWK 
+ 0.58 
+ 0.73 
+ 0.75 
+ 0.74 
+ look warning 
+ drinking / smoking 
+ 1 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ gore 
+ 1 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ horror 
+ 35 
+ 0.02 
+ 0.83 
+ 0.04 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.56 
+ 0.14 
+ 0.23 
+ none 
+ 9,949 
+ 1.00 
+ 0.83 
+ 0.90 
+ 0.99 
+ 1.00 
+ 1.00 
+ 0.99 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ 1.00 
+ romance 
+ 1 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ unclear 
+ 13 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ 0.00 
+ macro-F1 
+ 0.16 
+ 0.17 
+ 0.17 
+ 0.20 
+ Table 9: Per-class policy-task results. Support : class count; P / R / F1 : argmax precision/recall/F1. Z/+: Clef-Flash-9B zero-shot/adapted; 9B LoRA and 2B fine-tuned are fixed-head baselines. 
+ A.6 Generative backbone prompts 
+ Joint-schema backbones use greedy decoding with the templates below. Invalid or out-of-schema JSON is dropped, so
+some questions have fewer parsed examples. 
+ System. 
+ You are a deterministic industrial classification system. Use only the supplied state and image. Follow the requested answer types and allowed option IDs exactly. Return valid JSON only, with no explanation.
+ User (joint layout). 
+ Answer every classification question below for the supplied state.
+ Return exactly one JSON object. Each key must be a question ID from the schema, in the same order. For a ‘choice’ question, return exactly one key from its ‘criteria’ object. For a ‘noul’ question, return ‘true’ or ‘false’. For a ‘score’ question, return one allowed numeric score. Do not omit questions or add keys.
+ State:
+ {state}
+ Question schema:
+ {questions_json}
+ Appendix B Model Selection 
+ We screened models available on 2026-10-18 for open weights, image input, joint inference and commercial use.
+Only the Clef family met all four requirements; the screen is not an accuracy ranking (Table  10 ). 
+ Model 
+ Backbone 
+ Image 
+ Joint pass 
+ License 
+ Cloudflare/clef 
+ Qwen3.8-27B ( Cloudflare, 2026 ; Qwen Team, 2026b ) 
+ ✓ 
+ ✓ 
+ Apache-2.0 
+ Cloudflare/clef-flash 
+ Qwen3.5-9B ( Cloudflare, 2026 ; Qwen Team, 2026a ) 
+ ✓ 
+ ✓ 
+ Apache-2.0 
+ Cloudflare/clef-omni 
+ Qwen3-Omni-30B-A3B-Instruct (Thinker) ( Cloudflare, 2026 ; Qwen Team, 2025a ) 
+ ✓ 
+ ✓ 
+ Apache-2.0 
+ autotrust/JEV-27B-VL 
+ Qwen3.8-27B ( AutoTrust AI, 2026 ; Qwen Team, 2026b ) 
+ ✓ 
+ – 
+ Apache-2.0 
+ akhilaaa3/Jev-Omni 
+ Gemma 4 12B IT ( Akhil, 2026 ; Gemma Team, Google DeepMind, 2026 ) 
+ ✓ 
+ – 
+ Apache-2.0 
+ guanxuyu/visual-jev-4b-answer-sft 
+ Qwen3-VL-4B-Instruct ( Yu and Yao, 2026 ; Qwen Team, 2025b ) 
+ ✓ 
+ – 
+ Apache-2.0 
+ openjev/openjev 
+ Qwen3.8-27B ( OpenJev Project, 2026 ; Qwen Team, 2026b ) 
+ ✓ 
+ – 
+ CC BY-NC 4.0 
+ TypeSafe Jev 
+ Undisclosed ( Almeida, 2026 ) 
+ – 
+ ? 
+ closed service 
+ bespokelabs/Bespoke-Nimble-9B 
+ Qwen3.5-9B (LoRA) ( Bespoke Labs, 2026 ; Qwen Team, 2026a ) 
+ – 
+ – 
+ Apache-2.0 
+ autotrust/JEV-9B ; autotrust/JEV-35B 
+ Qwen3.5-9B; Qwen3.5-35B-A3B ( AutoTrust AI, 2026 ; Qwen Team, 2026a ) 
+ ✓ 
+ – 
+ Apache-2.0 
+ ZefanCai/Open-Jev-9B ; ZefanCai/Open-Jev-27B-v1.1 
+ Qwen3.5-9B; Qwen3.8-27B ( Cai, 2026 ; Qwen Team, 2026a ; Qwen Team, 2026b ) 
+ – 
+ – 
+ Apache-2.0 
+ convaiinnovations/laya 
+ ModernBERT-large ( Convai Innovations, 2026 ; Warner et al., 2025 ) 
+ – 
+ ✓ 
+ Apache-2.0 
+ MoritzLaurer/deberta-v3-large-zeroshot-v2.0 
+ DeBERTa-v3-large ( Laurer, 2024 ; He et al., 2023 ) 
+ – 
+ – 
+ MIT 
+ MoritzLaurer/ModernBERT-large-zeroshot-v2.0 
+ ModernBERT-large ( Laurer, 2024 ; Warner et al., 2025 ) 
+ – 
+ – 
+ Apache-2.0 
+ GLiClass family 
+ DeBERTa-v3 or ModernBERT, depending on checkpoint
+ ( Stepanov et al., 2025 ; He et al., 2023 ; Warner et al., 2025 ) 
+ – 
+ – 
+ varies 
+ Table 10: Decision-model screen. ✓: supported; –: unsupported; ?: undisclosed. Green rows meet all four
+requirements; gray rows do not. 
+ Appendix C Model Inputs and Example Questions 
+ We illustrate the schema format ( Almeida, 2026 ; Cloudflare, 2026 ) with two questions from each
+surface. For reasons of commercial confidentiality, we do not publish the full operational question sets or
+annotation rubrics. Appendix  D reports results for all 85 tasks, not just the examples below. 
+ C.1 Items 
+ Given the title and thumbnail: 
+ • 
+ main_color ( Choice ): What is the item’s dominant colour, ignoring the background? 
+ • 
+ material_metal ( Noul ): Does the item have metal or metallic parts? 
+ C.2 Looks 
+ Given the outfit render, rate each question from 1 to 5: 
+ • 
+ creativity ( Score ): How creative is the outfit compared with a default avatar? 
+ • 
+ consistency ( Score ): How well do the outfit’s elements fit a common theme? 
+ C.3 Queries 
+ Given the search text: 
+ • 
+ category ( Choice ): Which top-level category is requested (e.g., clothing or accessories)? 
+ • 
+ at_sweaters ( Noul ): Is the query looking for sweaters or hoodies? 
+ Appendix D Per-Question Results 
+ Table  11 reports every question behind Figure  2 ; item results use the uniform
+10,000-example test set. 
+ Baselines 
+ Clef-27B (C) 
+ Clef-Flash-9B (F) 
+ Clef-omni-30B-A3B (O) 
+ Surf. 
+ Question 
+ Met. 
+ 9B 
+ 2B 
+ B 
+ Z 
+ + 
+ B 
+ Z 
+ + 
+ B 
+ Z 
+ + 
+ Item 
+ shopping category (18-way) 
+ Acc. 
+ 0.865 
+ 0.873 
+ 0.668 
+ 0.695 
+ 0.884 
+ 0.643 
+ 0.689 
+ 0.880 
+ 0.665 
+ 0.688 
+ 0.870 
+ Item 
+ body region (17-way) 
+ Acc. 
+ 0.840 
+ 0.849 
+ 0.631 
+ 0.636 
+ 0.857 
+ 0.660 
+ 0.664 
+ 0.852 
+ 0.634 
+ 0.564 
+ 0.842 
+ Item 
+ functional category (10-way) 
+ Acc. 
+ 0.820 
+ 0.820 
+ 0.630 
+ 0.707 
+ 0.832 
+ 0.501 
+ 0.673 
+ 0.828 
+ 0.655 
+ 0.576 
+ 0.820 
+ Item 
+ dominant color (11-way) 
+ Acc. 
+ 0.847 
+ 0.846 
+ 0.809 
+ 0.806 
+ 0.853 
+ 0.799 
+ 0.804 
+ 0.852 
+ 0.762 
+ 0.795 
+ 0.843 
+ Item 
+ theme: cute / kawaii 
+ AUROC 
+ 0.957 
+ 0.958 
+ 0.863 
+ 0.937 
+ 0.961 
+ 0.846 
+ 0.925 
+ 0.960 
+ 0.845 
+ 0.937 
+ 0.958 
+ Item 
+ theme: anime 
+ AUROC 
+ 0.951 
+ 0.950 
+ 0.844 
+ 0.918 
+ 0.956 
+ 0.826 
+ 0.914 
+ 0.953 
+ 0.828 
+ 0.900 
+ 0.951 
+ Item 
+ theme: casual 
+ AUROC 
+ 0.926 
+ 0.930 
+ 0.786 
+ 0.902 
+ 0.937 
+ 0.670 
+ 0.844 
+ 0.933 
+ 0.695 
+ 0.873 
+ 0.930 
+ Item 
+ theme: fantasy 
+ AUROC 
+ 0.943 
+ 0.942 
+ 0.806 
+ 0.917 
+ 0.946 
+ 0.644 
+ 0.912 
+ 0.945 
+ 0.750 
+ 0.909 
+ 0.941 
+ Item 
+ theme: alternative 
+ AUROC 
+ 0.930 
+ 0.935 
+ 0.818 
+ 0.901 
+ 0.936 
+ 0.716 
+ 0.896 
+ 0.934 
+ 0.784 
+ 0.898 
+ 0.929 
+ Item 
+ theme: streetwear 
+ AUROC 
+ 0.943 
+ 0.947 
+ 0.748 
+ 0.926 
+ 0.952 
+ 0.555 
+ 0.916 
+ 0.948 
+ 0.652 
+ 0.911 
+ 0.945 
+ Item 
+ theme: Y2K / retro 
+ AUROC 
+ 0.870 
+ 0.876 
+ 0.658 
+ 0.825 
+ 0.881 
+ 0.607 
+ 0.834 
+ 0.875 
+ 0.653 
+ 0.814 
+ 0.869 
+ Item 
+ theme: gothic 
+ AUROC 
+ 0.939 
+ 0.939 
+ 0.840 
+ 0.916 
+ 0.947 
+ 0.716 
+ 0.908 
+ 0.943 
+ 0.822 
+ 0.926 
+ 0.940 
+ Item 
+ theme: pastel 
+ AUROC 
+ 0.963 
+ 0.966 
+ 0.876 
+ 0.941 
+ 0.967 
+ 0.811 
+ 0.938 
+ 0.968 
+ 0.786 
+ 0.936 
+ 0.966 
+ Item 
+ theme: animal 
+ AUROC 
+ 0.982 
+ 0.981 
+ 0.923 
+ 0.964 
+ 0.983 
+ 0.896 
+ 0.968 
+ 0.984 
+ 0.916 
+ 0.969 
+ 0.981 
+ Item 
+ style: cartoonish 
+ AUROC 
+ 0.884 
+ 0.888 
+ 0.729 
+ 0.782 
+ 0.899 
+ 0.651 
+ 0.741 
+ 0.897 
+ 0.727 
+ 0.774 
+ 0.888 
+ Item 
+ style: minimalist 
+ AUROC 
+ 0.903 
+ 0.905 
+ 0.799 
+ 0.856 
+ 0.913 
+ 0.726 
+ 0.870 
+ 0.910 
+ 0.678 
+ 0.862 
+ 0.900 
+ Item 
+ style: realistic 
+ AUROC 
+ 0.876 
+ 0.875 
+ 0.688 
+ 0.793 
+ 0.883 
+ 0.554 
+ 0.779 
+ 0.881 
+ 0.523 
+ 0.805 
+ 0.872 
+ Item 
+ style: blocky / low-poly 
+ AUROC 
+ 0.918 
+ 0.917 
+ 0.761 
+ 0.830 
+ 0.931 
+ 0.713 
+ 0.828 
+ 0.929 
+ 0.747 
+ 0.758 
+ 0.918 
+ Item 
+ style: ornate 
+ AUROC 
+ 0.943 
+ 0.943 
+ 0.828 
+ 0.909 
+ 0.947 
+ 0.711 
+ 0.898 
+ 0.950 
+ 0.820 
+ 0.914 
+ 0.942 
+ Item 
+ material: fabric 
+ AUROC 
+ 0.976 
+ 0.976 
+ 0.883 
+ 0.964 
+ 0.980 
+ 0.787 
+ 0.936 
+ 0.980 
+ 0.859 
+ 0.954 
+ 0.977 
+ Item 
+ material: metal 
+ AUROC 
+ 0.966 
+ 0.967 
+ 0.856 
+ 0.955 
+ 0.971 
+ 0.771 
+ 0.940 
+ 0.969 
+ 0.802 
+ 0.950 
+ 0.968 
+ Item 
+ material: fur / plush 
+ AUROC 
+ 0.972 
+ 0.972 
+ 0.857 
+ 0.945 
+ 0.978 
+ 0.730 
+ 0.897 
+ 0.977 
+ 0.733 
+ 0.947 
+ 0.975 
+ Item 
+ material: leather 
+ AUROC 
+ 0.955 
+ 0.963 
+ 0.717 
+ 0.940 
+ 0.969 
+ 0.671 
+ 0.921 
+ 0.967 
+ 0.613 
+ 0.929 
+ 0.965 
+ Item 
+ material: glass / crystal 
+ AUROC 
+ 0.950 
+ 0.960 
+ 0.725 
+ 0.943 
+ 0.963 
+ 0.644 
+ 0.926 
+ 0.965 
+ 0.635 
+ 0.931 
+ 0.958 
+ Item 
+ title sensitive 
+ AUROC 
+ 0.971 
+ 0.978 
+ 0.681 
+ 0.951 
+ 0.984 
+ 0.727 
+ 0.946 
+ 0.979 
+ 0.777 
+ 0.942 
+ 0.966 
+ Item 
+ title severity (4 levels) 
+ QWK 
+ 0.750 
+ 0.740 
+ 0.516 
+ 0.647 
+ 0.779 
+ 0.414 
+ 0.579 
+ 0.733 
+ 0.485 
+ 0.476 
+ 0.682 
+ Item 
+ title action (4-way) 
+ M-F1 
+ 0.439 
+ 0.438 
+ 0.374 
+ 0.397 
+ 0.687 
+ 0.342 
+ 0.394 
+ 0.438 
+ 0.357 
+ 0.624 
+ 0.429 
+ Item 
+ title: politics 
+ AUROC 
+ 0.961 
+ 0.968 
+ 0.556 
+ 0.913 
+ 0.963 
+ 0.651 
+ 0.936 
+ 0.960 
+ 0.583 
+ 0.877 
+ 0.962 
+ Item 
+ title: geopolitical 
+ AUROC 
+ 1.000 
+ 1.000 
+ 0.846 
+ 0.939 
+ 1.000 
+ 0.846 
+ 0.922 
+ 1.000 
+ 0.845 
+ 0.963 
+ 0.958 
+ Item 
+ title: religion/ethnicity 
+ AUROC 
+ 0.968 
+ 0.998 
+ 0.683 
+ 0.993 
+ 0.999 
+ 0.778 
+ 0.986 
+ 0.991 
+ 0.791 
+ 0.964 
+ 0.993 
+ Item 
+ title: military/law 
+ AUROC 
+ 1.000 
+ 1.000 
+ 0.959 
+ 0.998 
+ 1.000 
+ 0.992 
+ 0.996 
+ 1.000 
+ 0.989 
+ 0.996 
+ 1.000 
+ Item 
+ title: country or flag 
+ AUROC 
+ 1.000 
+ 1.000 
+ 0.996 
+ 1.000 
+ 1.000 
+ 0.994 
+ 1.000 
+ 1.000 
+ 0.997 
+ 0.999 
+ 1.000 
+ Item 
+ title: benign cultural 
+ AUROC 
+ 0.943 
+ 0.967 
+ 0.723 
+ 0.779 
+ 0.969 
+ 0.667 
+ 0.804 
+ 0.963 
+ 0.660 
+ 0.847 
+ 0.945 
+ Item 
+ title: benign sports 
+ AUROC 
+ 0.996 
+ 0.998 
+ 0.979 
+ 0.997 
+ 0.999 
+ 0.828 
+ 0.996 
+ 0.999 
+ 0.945 
+ 0.996 
+ 0.999 
+ Look 
+ style gender (3-way) 
+ Acc. 
+ 0.967 
+ 0.969 
+ 0.891 
+ 0.641 
+ 0.964 
+ 0.857 
+ 0.768 
+ 0.966 
+ 0.660 
+ 0.830 
+ 0.966 
+ Look 
+ keep out of curated lists 
+ AUROC 
+ 0.877 
+ 0.908 
+ 0.517 
+ 0.532 
+ 0.888 
+ 0.500 
+ 0.508 
+ 0.883 
+ 0.500 
+ 0.510 
+ 0.857 
+ Look 
+ filter reason (6-way) 
+ Acc. 
+ 0.875 
+ 0.889 
+ 0.777 
+ 0.672 
+ 0.879 
+ 0.807 
+ 0.734 
+ 0.874 
+ 0.831 
+ 0.679 
+ 0.865 
+ Look 
+ warning (6-way) 
+ M-F1 
+ 0.166 
+ 0.204 
+ 0.178 
+ 0.180 
+ 0.166 
+ 0.163 
+ 0.157 
+ 0.166 
+ 0.157 
+ 0.159 
+ 0.166 
+ Look 
+ creativity (1–5) 
+ ρ \rho 
+ 0.619 
+ 0.704 
+ 0.145 
+ 0.136 
+ 0.630 
+ 0.169 
+ 0.132 
+ 0.609 
+ 0.047 
+ 0.174 
+ 0.538 
+ Look 
+ visual appeal (1–5) 
+ ρ \rho 
+ 0.624 
+ 0.725 
+ 0.164 
+ 0.195 
+ 0.637 
+ 0.165 
+ 0.231 
+ 0.625 
+ 0.145 
+ 0.266 
+ 0.529 
+ Look 
+ consistency (1–5) 
+ ρ \rho 
+ 0.604 
+ 0.714 
+ 0.121 
+ 0.160 
+ 0.622 
+ 0.118 
+ 0.189 
+ 0.604 
+ 0.047 
+ 0.170 
+ 0.505 
+ Table 11: All 85 questions. 9B : matched LoRA fixed-head baseline; 2B : fully fine-tuned Qwen3-VL-2B. C / F / O : Clef-27B/Clef-Flash-9B/Clef-omni-30B-A3B; B / Z / + : backbone/zero-shot/adapted. Acc. : accuracy; M-F1 : macro-F1; QWK : quadratic weighted kappa. Best is bold ; second is underlined . 
+ Baselines 
+ Clef-27B (C) 
+ Clef-Flash-9B (F) 
+ Clef-omni-30B-A3B (O) 
+ Question 
+ Met. 
+ 9B 
+ 2B 
+ B 
+ Z 
+ + 
+ B 
+ Z 
+ + 
+ B 
+ Z 
+ + 
+ Core query decisions 
+ search intent (3-way) 
+ Acc. 
+ 0.801 
+ 0.784 
+ 0.572 
+ 0.585 
+ 0.806 
+ 0.580 
+ 0.420 
+ 0.796 
+ 0.511 
+ 0.375 
+ 0.799 
+ top category (11-way) 
+ Acc. 
+ 0.731 
+ 0.726 
+ 0.585 
+ 0.577 
+ 0.742 
+ 0.514 
+ 0.285 
+ 0.738 
+ 0.517 
+ 0.457 
+ 0.721 
+ language (12-way) 
+ Acc. 
+ 0.974 
+ 0.967 
+ 0.933 
+ 0.938 
+ 0.977 
+ 0.923 
+ 0.874 
+ 0.974 
+ 0.934 
+ 0.852 
+ 0.975 
+ Target asset types 
+ hair accessories 
+ AUROC 
+ 0.920 
+ 0.914 
+ 0.663 
+ 0.825 
+ 0.923 
+ 0.650 
+ 0.809 
+ 0.921 
+ 0.679 
+ 0.825 
+ 0.909 
+ classic heads 
+ AUROC 
+ 0.982 
+ 0.978 
+ 0.802 
+ 0.965 
+ 0.989 
+ 0.802 
+ 0.978 
+ 0.972 
+ 0.886 
+ 0.986 
+ 0.967 
+ classic faces 
+ AUROC 
+ 0.984 
+ 0.975 
+ 0.775 
+ 0.956 
+ 0.969 
+ 0.607 
+ 0.955 
+ 0.976 
+ 0.698 
+ 0.949 
+ 0.985 
+ full bodies 
+ AUROC 
+ 0.947 
+ 0.940 
+ 0.702 
+ 0.906 
+ 0.947 
+ 0.588 
+ 0.867 
+ 0.939 
+ 0.574 
+ 0.876 
+ 0.933 
+ full masks 
+ AUROC 
+ 0.890 
+ 0.892 
+ 0.549 
+ 0.770 
+ 0.911 
+ 0.543 
+ 0.752 
+ 0.903 
+ 0.536 
+ 0.736 
+ 0.891 
+ dynamic heads 
+ AUROC 
+ 0.947 
+ 0.948 
+ 0.529 
+ 0.846 
+ 0.954 
+ 0.540 
+ 0.788 
+ 0.950 
+ 0.516 
+ 0.811 
+ 0.947 
+ T-shirts 
+ AUROC 
+ 0.976 
+ 0.978 
+ 0.565 
+ 0.865 
+ 0.981 
+ 0.529 
+ 0.812 
+ 0.977 
+ 0.546 
+ 0.784 
+ 0.973 
+ shirts 
+ AUROC 
+ 0.972 
+ 0.974 
+ 0.710 
+ 0.888 
+ 0.976 
+ 0.744 
+ 0.807 
+ 0.973 
+ 0.708 
+ 0.861 
+ 0.971 
+ sweaters 
+ AUROC 
+ 0.973 
+ 0.979 
+ 0.583 
+ 0.772 
+ 0.980 
+ 0.572 
+ 0.843 
+ 0.980 
+ 0.581 
+ 0.830 
+ 0.976 
+ jackets 
+ AUROC 
+ 0.948 
+ 0.950 
+ 0.563 
+ 0.790 
+ 0.953 
+ 0.544 
+ 0.776 
+ 0.957 
+ 0.553 
+ 0.767 
+ 0.950 
+ pants 
+ AUROC 
+ 0.970 
+ 0.969 
+ 0.697 
+ 0.893 
+ 0.966 
+ 0.653 
+ 0.848 
+ 0.966 
+ 0.635 
+ 0.873 
+ 0.965 
+ dresses / skirts 
+ AUROC 
+ 0.971 
+ 0.976 
+ 0.690 
+ 0.924 
+ 0.975 
+ 0.666 
+ 0.903 
+ 0.973 
+ 0.659 
+ 0.900 
+ 0.970 
+ shorts 
+ AUROC 
+ 0.975 
+ 0.980 
+ 0.605 
+ 0.866 
+ 0.979 
+ 0.589 
+ 0.890 
+ 0.978 
+ 0.589 
+ 0.805 
+ 0.972 
+ classic shirts 
+ AUROC 
+ 0.960 
+ 0.988 
+ 0.548 
+ 0.953 
+ 0.978 
+ 0.548 
+ 0.947 
+ 0.978 
+ 0.500 
+ 0.954 
+ 0.981 
+ classic T-shirts 
+ AUROC 
+ 0.982 
+ 0.985 
+ 0.500 
+ 0.891 
+ 0.981 
+ 0.514 
+ 0.929 
+ 0.963 
+ 0.500 
+ 0.929 
+ 0.973 
+ classic pants 
+ AUROC 
+ 0.957 
+ 0.991 
+ 0.548 
+ 0.830 
+ 0.963 
+ 0.524 
+ 0.884 
+ 0.943 
+ 0.500 
+ 0.897 
+ 0.934 
+ shoes 
+ AUROC 
+ 0.981 
+ 0.980 
+ 0.868 
+ 0.952 
+ 0.976 
+ 0.847 
+ 0.914 
+ 0.976 
+ 0.823 
+ 0.912 
+ 0.968 
+ bodysuits 
+ AUROC 
+ 0.955 
+ 0.965 
+ 0.604 
+ 0.833 
+ 0.967 
+ 0.510 
+ 0.840 
+ 0.965 
+ 0.530 
+ 0.874 
+ 0.961 
+ head accessories 
+ AUROC 
+ 0.876 
+ 0.867 
+ 0.552 
+ 0.771 
+ 0.883 
+ 0.550 
+ 0.768 
+ 0.876 
+ 0.572 
+ 0.744 
+ 0.865 
+ face accessories 
+ AUROC 
+ 0.879 
+ 0.871 
+ 0.524 
+ 0.751 
+ 0.885 
+ 0.523 
+ 0.779 
+ 0.879 
+ 0.522 
+ 0.752 
+ 0.867 
+ neck accessories 
+ AUROC 
+ 0.883 
+ 0.866 
+ 0.580 
+ 0.725 
+ 0.886 
+ 0.564 
+ 0.742 
+ 0.883 
+ 0.572 
+ 0.758 
+ 0.864 
+ shoulder accessories 
+ AUROC 
+ 0.865 
+ 0.860 
+ 0.503 
+ 0.720 
+ 0.876 
+ 0.504 
+ 0.733 
+ 0.870 
+ 0.504 
+ 0.725 
+ 0.856 
+ front accessories 
+ AUROC 
+ 0.859 
+ 0.854 
+ 0.507 
+ 0.729 
+ 0.865 
+ 0.501 
+ 0.738 
+ 0.856 
+ 0.501 
+ 0.736 
+ 0.839 
+ back accessories 
+ AUROC 
+ 0.881 
+ 0.869 
+ 0.527 
+ 0.746 
+ 0.887 
+ 0.516 
+ 0.791 
+ 0.881 
+ 0.519 
+ 0.772 
+ 0.871 
+ waist accessories 
+ AUROC 
+ 0.879 
+ 0.872 
+ 0.522 
+ 0.699 
+ 0.888 
+ 0.516 
+ 0.762 
+ 0.879 
+ 0.530 
+ 0.763 
+ 0.870 
+ gear 
+ AUROC 
+ 0.973 
+ 0.965 
+ 0.799 
+ 0.930 
+ 0.976 
+ 0.683 
+ 0.920 
+ 0.972 
+ 0.728 
+ 0.924 
+ 0.975 
+ emotes 
+ AUROC 
+ 0.943 
+ 0.942 
+ 0.636 
+ 0.893 
+ 0.949 
+ 0.611 
+ 0.885 
+ 0.951 
+ 0.608 
+ 0.889 
+ 0.937 
+ eye makeup 
+ AUROC 
+ 0.995 
+ 0.984 
+ 0.645 
+ 0.934 
+ 0.990 
+ 0.777 
+ 0.957 
+ 0.988 
+ 0.704 
+ 0.932 
+ 0.951 
+ face makeup 
+ AUROC 
+ 0.974 
+ 0.978 
+ 0.693 
+ 0.935 
+ 0.982 
+ 0.638 
+ 0.949 
+ 0.982 
+ 0.686 
+ 0.939 
+ 0.968 
+ lip makeup 
+ AUROC 
+ 0.997 
+ 0.989 
+ 0.629 
+ 0.850 
+ 0.997 
+ 0.759 
+ 0.962 
+ 0.997 
+ 0.796 
+ 0.962 
+ 0.971 
+ eyelashes 
+ AUROC 
+ 0.988 
+ 0.995 
+ 0.833 
+ 0.975 
+ 0.966 
+ 0.848 
+ 0.982 
+ 0.973 
+ 0.878 
+ 0.980 
+ 0.976 
+ eyebrows 
+ AUROC 
+ 0.995 
+ 0.997 
+ 0.678 
+ 0.756 
+ 1.000 
+ 0.714 
+ 0.984 
+ 0.999 
+ 0.821 
+ 0.997 
+ 0.999 
+ animation bundles 
+ AUROC 
+ 0.978 
+ 0.981 
+ 0.597 
+ 0.938 
+ 0.975 
+ 0.553 
+ 0.924 
+ 0.971 
+ 0.561 
+ 0.919 
+ 0.977 
+ Query attributes 
+ character flag 
+ AUROC 
+ 0.973 
+ 0.968 
+ 0.838 
+ 0.948 
+ 0.979 
+ 0.789 
+ 0.931 
+ 0.975 
+ 0.814 
+ 0.945 
+ 0.973 
+ creator-query flag 
+ AUROC 
+ 0.907 
+ 0.897 
+ 0.565 
+ 0.844 
+ 0.906 
+ 0.601 
+ 0.818 
+ 0.899 
+ 0.540 
+ 0.825 
+ 0.895 
+ price-constraint flag 
+ AUROC 
+ 0.999 
+ 0.999 
+ 0.968 
+ 0.996 
+ 1.000 
+ 0.967 
+ 0.997 
+ 0.998 
+ 0.939 
+ 0.997 
+ 0.999 
+ color flag 
+ AUROC 
+ 0.955 
+ 0.943 
+ 0.722 
+ 0.803 
+ 0.962 
+ 0.698 
+ 0.747 
+ 0.957 
+ 0.717 
+ 0.735 
+ 0.953 
+ style flag 
+ AUROC 
+ 0.920 
+ 0.908 
+ 0.639 
+ 0.822 
+ 0.928 
+ 0.573 
+ 0.791 
+ 0.924 
+ 0.577 
+ 0.776 
+ 0.921 
+ negative-constraint flag 
+ AUROC 
+ 0.996 
+ 0.998 
+ 0.907 
+ 0.996 
+ 0.987 
+ 0.817 
+ 0.977 
+ 0.997 
+ 0.817 
+ 0.993 
+ 0.970 
+ misspelling flag 
+ AUROC 
+ 0.946 
+ 0.930 
+ 0.734 
+ 0.878 
+ 0.956 
+ 0.589 
+ 0.825 
+ 0.949 
+ 0.592 
+ 0.816 
+ 0.945 
+ free-intent flag 
+ AUROC 
+ 0.982 
+ 0.985 
+ 0.958 
+ 0.977 
+ 0.988 
+ 0.951 
+ 0.981 
+ 0.988 
+ 0.958 
+ 0.974 
+ 0.978 
+ Table 12: Query results continuing Table  11 ; bands group question families. 
+ Appendix E Supervised Baselines 
+ The matched baselines use Clef-Flash-9B’s Qwen3.5-9B backbone as a frozen probe or a LoRA fixed-head classifier; the 2B
+fully fine-tuned classifier is a cross-size reference. Table  13 summarizes all baselines,
+and Table  14 and its continuation report every question. 
+ Shared protocol. 
+ Each baseline uses the decision models’ train, validation and test splits and one seed. Inputs contain the state and,
+for items and looks, the image composited on white, but not the question schema. 
+ Linear probes. 
+ Frozen features come from Qwen3-VL-Embedding-2B ,
+ Qwen3-Embedding-0.6B for text, or mean-pooled final states of
+Qwen3.5-0.8B, Qwen3-VL-2B and Qwen3.5-9B. Each question gets a standardized
+ L 2 L_{2} logistic regression; validation selects C ∈ { 10 − 4 , 10 − 3 , … , 10 } C\in\{10^{-4},10^{-3},\ldots,10\} and class weighting. Look
+scores use expected rounded levels. 
+ Fine-tuning. 
+ Fine-tuned baselines add one head per question to masked-mean final states and train all surface questions jointly.
+Full fine-tuning updates Qwen3.5-0.8B or Qwen3-VL-2B using summed cross-entropy and lowest validation loss. AdamW
+uses model learning rate 2 × 10 − 5 2\times 10^{-5} or 10 − 5 10^{-5} , respectively, head rate 10 − 3 10^{-3} , 5% warm-up,
+cosine decay, batch 32 (64 for queries), and two epochs (three for looks). The Qwen3.5-9B LoRA baseline otherwise
+matches Clef-Flash-9B’s recipe (Table  3 ) but replaces the schema and joint head with random
+fixed heads. Their learning rate is 10 − 3 10^{-3} ; 9B ∗ uses Clef-Flash-9B’s 5 × 10 − 5 5\times 10^{-5} . 
+ Simple probe. 
+ A simple probe ( Sim. ) combines frozen dfn2b/ViT-B-16 image embeddings ( Fang et al., 2024 ) with
+a 256-dimensional title hash for items or a 2,048-dimensional query hash. It fits balanced L 2 L_{2} logistic
+regression with validation-selected C ∈ { 10 − 4 , 10 − 2 , 1 , 10 2 , 10 4 } C\in\{10^{-4},10^{-2},1,10^{2},10^{4}\} ; feature maps use training data
+only. Its saved outputs do not support the three policy metrics. 
+ Median 
+ Questions 
+ Paired vs. F+ 
+ Method 
+ n n 
+ Item 
+ Look 
+ Qry. 
+ > > F Z 
+ ≥ \geq F+ − - 0.01 
+ > > F+ 
+ Better 
+ Worse 
+ Probe, Qwen3.5-9B 
+ 85 
+ 0.925 
+ 0.552 
+ 0.958 
+ 75 
+ 25 
+ 8 
+ 1 
+ 64 
+ LoRA, Qwen3.5-9B, head LR 10 − 3 10^{-3} 
+ 85 
+ 0.943 
+ 0.624 
+ 0.965 
+ 84 
+ 75 
+ 24 
+ 3 
+ 30 
+ Simple probe (ViT / hash) 
+ 82 
+ 0.909 
+ 0.550 
+ 0.768 
+ 34 
+ 3 
+ 0 
+ — 
+ — 
+ Probe, Qwen3-Embedding-0.6B 
+ 78 
+ 0.875 
+ — 
+ 0.921 
+ 50 
+ 11 
+ 5 
+ — 
+ — 
+ Probe, Qwen3-VL-Embedding-2B 
+ 85 
+ 0.940 
+ 0.519 
+ 0.952 
+ 81 
+ 24 
+ 7 
+ 1 
+ 61 
+ Probe, Qwen3.5-0.8B 
+ 85 
+ 0.903 
+ 0.501 
+ 0.911 
+ 57 
+ 7 
+ 1 
+ — 
+ — 
+ Probe, Qwen3-VL-2B 
+ 85 
+ 0.914 
+ 0.534 
+ 0.936 
+ 68 
+ 10 
+ 4 
+ — 
+ — 
+ Full fine-tuning, Qwen3.5-0.8B 
+ 85 
+ 0.947 
+ 0.692 
+ 0.953 
+ 80 
+ 56 
+ 17 
+ 7 
+ 42 
+ Full fine-tuning, Qwen3-VL-2B 
+ 85 
+ 0.948 
+ 0.725 
+ 0.967 
+ 85 
+ 76 
+ 29 
+ 9 
+ 32 
+ LoRA, Qwen3.5-9B, head LR 5 × 10 − 5 5{\times}10^{-5} 
+ 85 
+ 0.943 
+ 0.636 
+ 0.955 
+ 81 
+ 68 
+ 17 
+ 4 
+ 40 
+ Clef-Flash-9B + LoRA 
+ 85 
+ 0.951 
+ 0.625 
+ 0.965 
+ — 
+ — 
+ — 
+ — 
+ — 
+ Clef-Flash-9B zero-shot 
+ 85 
+ 0.910 
+ 0.231 
+ 0.857 
+ — 
+ — 
+ — 
+ — 
+ — 
+ Table 13: Supervised baselines over 85 questions. Medians are by surface; n n is available questions. Questions counts point estimates relative to Clef-Flash-9B zero-shot (F Z) or adapted (F+); Paired counts significant differences from F+. —: unavailable or not tested. 
+ Linear probing 
+ Full 
+ fine-tuning 
+ LoRA 
+ Ref. 
+ Surf. 
+ Question 
+ Met. 
+ Sim. 
+ TE 
+ VE 
+ 0.8B 
+ 2B 
+ 9B 
+ 0.8B 
+ 2B 
+ 9B 
+ 9B ∗ 
+ F+ 
+ Item 
+ shopping category (18-way) 
+ Acc. 
+ 0.781 
+ 0.749 
+ 0.845 
+ 0.751 
+ 0.793 
+ 0.800 
+ 0.874 
+ 0.873 
+ 0.865 
+ 0.860 
+ 0.880 
+ Item 
+ body region (17-way) 
+ Acc. 
+ 0.746 
+ 0.744 
+ 0.818 
+ 0.744 
+ 0.776 
+ 0.779 
+ 0.847 
+ 0.849 
+ 0.840 
+ 0.837 
+ 0.852 
+ Item 
+ functional category (10-way) 
+ Acc. 
+ 0.716 
+ 0.763 
+ 0.804 
+ 0.770 
+ 0.786 
+ 0.789 
+ 0.816 
+ 0.820 
+ 0.820 
+ 0.816 
+ 0.828 
+ Item 
+ dominant color (11-way) 
+ Acc. 
+ 0.784 
+ 0.583 
+ 0.813 
+ 0.774 
+ 0.785 
+ 0.796 
+ 0.850 
+ 0.846 
+ 0.847 
+ 0.846 
+ 0.852 
+ Item 
+ theme: cute / kawaii 
+ AUROC 
+ 0.936 
+ 0.908 
+ 0.952 
+ 0.930 
+ 0.940 
+ 0.944 
+ 0.957 
+ 0.958 
+ 0.957 
+ 0.957 
+ 0.960 
+ Item 
+ theme: anime 
+ AUROC 
+ 0.922 
+ 0.908 
+ 0.944 
+ 0.918 
+ 0.924 
+ 0.933 
+ 0.951 
+ 0.950 
+ 0.951 
+ 0.952 
+ 0.953 
+ Item 
+ theme: casual 
+ AUROC 
+ 0.888 
+ 0.862 
+ 0.917 
+ 0.895 
+ 0.905 
+ 0.908 
+ 0.926 
+ 0.930 
+ 0.926 
+ 0.928 
+ 0.933 
+ Item 
+ theme: fantasy 
+ AUROC 
+ 0.901 
+ 0.871 
+ 0.933 
+ 0.897 
+ 0.918 
+ 0.920 
+ 0.940 
+ 0.942 
+ 0.943 
+ 0.942 
+ 0.945 
+ Item 
+ theme: alternative 
+ AUROC 
+ 0.891 
+ 0.859 
+ 0.922 
+ 0.887 
+ 0.903 
+ 0.905 
+ 0.930 
+ 0.935 
+ 0.930 
+ 0.932 
+ 0.934 
+ Item 
+ theme: streetwear 
+ AUROC 
+ 0.907 
+ 0.888 
+ 0.935 
+ 0.905 
+ 0.925 
+ 0.928 
+ 0.943 
+ 0.947 
+ 0.943 
+ 0.944 
+ 0.948 
+ Item 
+ theme: Y2K / retro 
+ AUROC 
+ 0.829 
+ 0.816 
+ 0.854 
+ 0.806 
+ 0.827 
+ 0.839 
+ 0.870 
+ 0.876 
+ 0.870 
+ 0.873 
+ 0.875 
+ Item 
+ theme: gothic 
+ AUROC 
+ 0.911 
+ 0.860 
+ 0.935 
+ 0.909 
+ 0.920 
+ 0.922 
+ 0.940 
+ 0.939 
+ 0.939 
+ 0.940 
+ 0.943 
+ Item 
+ theme: pastel 
+ AUROC 
+ 0.957 
+ 0.915 
+ 0.964 
+ 0.954 
+ 0.958 
+ 0.960 
+ 0.965 
+ 0.966 
+ 0.963 
+ 0.964 
+ 0.968 
+ Item 
+ theme: animal 
+ AUROC 
+ 0.962 
+ 0.946 
+ 0.976 
+ 0.955 
+ 0.966 
+ 0.967 
+ 0.981 
+ 0.981 
+ 0.982 
+ 0.981 
+ 0.984 
+ Item 
+ style: cartoonish 
+ AUROC 
+ 0.864 
+ 0.816 
+ 0.880 
+ 0.867 
+ 0.879 
+ 0.876 
+ 0.887 
+ 0.888 
+ 0.884 
+ 0.888 
+ 0.897 
+ Item 
+ style: minimalist 
+ AUROC 
+ 0.895 
+ 0.781 
+ 0.895 
+ 0.893 
+ 0.899 
+ 0.901 
+ 0.905 
+ 0.905 
+ 0.903 
+ 0.904 
+ 0.910 
+ Item 
+ style: realistic 
+ AUROC 
+ 0.837 
+ 0.779 
+ 0.857 
+ 0.854 
+ 0.861 
+ 0.866 
+ 0.872 
+ 0.875 
+ 0.876 
+ 0.874 
+ 0.881 
+ Item 
+ style: blocky / low-poly 
+ AUROC 
+ 0.896 
+ 0.797 
+ 0.909 
+ 0.901 
+ 0.910 
+ 0.914 
+ 0.912 
+ 0.917 
+ 0.918 
+ 0.921 
+ 0.929 
+ Item 
+ style: ornate 
+ AUROC 
+ 0.911 
+ 0.858 
+ 0.939 
+ 0.933 
+ 0.939 
+ 0.940 
+ 0.940 
+ 0.943 
+ 0.943 
+ 0.939 
+ 0.950 
+ Item 
+ material: fabric 
+ AUROC 
+ 0.958 
+ 0.929 
+ 0.972 
+ 0.957 
+ 0.968 
+ 0.969 
+ 0.974 
+ 0.976 
+ 0.976 
+ 0.977 
+ 0.980 
+ Item 
+ material: metal 
+ AUROC 
+ 0.942 
+ 0.878 
+ 0.957 
+ 0.948 
+ 0.959 
+ 0.958 
+ 0.964 
+ 0.967 
+ 0.966 
+ 0.966 
+ 0.969 
+ Item 
+ material: fur / plush 
+ AUROC 
+ 0.945 
+ 0.915 
+ 0.962 
+ 0.943 
+ 0.954 
+ 0.961 
+ 0.970 
+ 0.972 
+ 0.972 
+ 0.973 
+ 0.977 
+ Item 
+ material: leather 
+ AUROC 
+ 0.933 
+ 0.884 
+ 0.947 
+ 0.938 
+ 0.950 
+ 0.951 
+ 0.958 
+ 0.963 
+ 0.955 
+ 0.958 
+ 0.967 
+ Item 
+ material: glass / crystal 
+ AUROC 
+ 0.917 
+ 0.864 
+ 0.941 
+ 0.936 
+ 0.944 
+ 0.951 
+ 0.957 
+ 0.960 
+ 0.950 
+ 0.954 
+ 0.965 
+ Item 
+ title sensitive 
+ AUROC 
+ 0.932 
+ 0.966 
+ 0.986 
+ 0.899 
+ 0.910 
+ 0.936 
+ 0.989 
+ 0.978 
+ 0.971 
+ 0.985 
+ 0.979 
+ Item 
+ title severity (4 levels) 
+ QWK 
+ — 
+ 0.602 
+ 0.697 
+ 0.500 
+ 0.521 
+ 0.598 
+ 0.739 
+ 0.740 
+ 0.750 
+ 0.701 
+ 0.733 
+ Item 
+ title action (4-way) 
+ M-F1 
+ — 
+ 0.495 
+ 0.422 
+ 0.385 
+ 0.392 
+ 0.398 
+ 0.432 
+ 0.438 
+ 0.439 
+ 0.433 
+ 0.438 
+ Item 
+ title: politics 
+ AUROC 
+ 0.844 
+ 0.956 
+ 0.964 
+ 0.891 
+ 0.898 
+ 0.944 
+ 0.990 
+ 0.968 
+ 0.961 
+ 0.953 
+ 0.960 
+ Item 
+ title: geopolitical 
+ AUROC 
+ 0.991 
+ 0.997 
+ 0.999 
+ 0.904 
+ 0.869 
+ 0.914 
+ 1.000 
+ 1.000 
+ 1.000 
+ 0.998 
+ 1.000 
+ Item 
+ title: religion/ethnicity 
+ AUROC 
+ 0.972 
+ 0.993 
+ 0.991 
+ 0.947 
+ 0.952 
+ 0.977 
+ 0.994 
+ 0.998 
+ 0.968 
+ 0.993 
+ 0.991 
+ Item 
+ title: military/law 
+ AUROC 
+ 0.998 
+ 0.999 
+ 0.999 
+ 0.996 
+ 0.995 
+ 0.996 
+ 0.998 
+ 1.000 
+ 1.000 
+ 0.999 
+ 1.000 
+ Item 
+ title: country or flag 
+ AUROC 
+ 0.999 
+ 1.000 
+ 1.000 
+ 0.999 
+ 0.999 
+ 0.998 
+ 1.000 
+ 1.000 
+ 1.000 
+ 1.000 
+ 1.000 
+ Item 
+ title: benign cultural 
+ AUROC 
+ 0.842 
+ 0.930 
+ 0.943 
+ 0.822 
+ 0.840 
+ 0.861 
+ 0.965 
+ 0.967 
+ 0.943 
+ 0.941 
+ 0.963 
+ Item 
+ title: benign sports 
+ AUROC 
+ 0.880 
+ 0.988 
+ 0.992 
+ 0.933 
+ 0.942 
+ 0.942 
+ 0.988 
+ 0.998 
+ 0.996 
+ 0.985 
+ 0.999 
+ Look 
+ style gender (3-way) 
+ Acc. 
+ 0.923 
+ — 
+ 0.964 
+ 0.957 
+ 0.964 
+ 0.963 
+ 0.964 
+ 0.969 
+ 0.967 
+ 0.967 
+ 0.966 
+ Look 
+ keep out of curated lists 
+ AUROC 
+ 0.792 
+ — 
+ 0.809 
+ 0.812 
+ 0.836 
+ 0.837 
+ 0.895 
+ 0.908 
+ 0.877 
+ 0.881 
+ 0.883 
+ Look 
+ filter reason (6-way) 
+ Acc. 
+ 0.647 
+ — 
+ 0.843 
+ 0.842 
+ 0.855 
+ 0.854 
+ 0.881 
+ 0.889 
+ 0.875 
+ 0.878 
+ 0.874 
+ Look 
+ warning (6-way) 
+ M-F1 
+ — 
+ — 
+ 0.246 
+ 0.240 
+ 0.241 
+ 0.262 
+ 0.166 
+ 0.204 
+ 0.166 
+ 0.166 
+ 0.166 
+ Look 
+ creativity (1–5) 
+ ρ \rho 
+ 0.453 
+ — 
+ 0.519 
+ 0.501 
+ 0.534 
+ 0.552 
+ 0.673 
+ 0.704 
+ 0.619 
+ 0.633 
+ 0.609 
+ Look 
+ visual appeal (1–5) 
+ ρ \rho 
+ 0.443 
+ — 
+ 0.498 
+ 0.483 
+ 0.531 
+ 0.546 
+ 0.692 
+ 0.725 
+ 0.624 
+ 0.636 
+ 0.625 
+ Look 
+ consistency (1–5) 
+ ρ \rho 
+ 0.399 
+ — 
+ 0.484 
+ 0.454 
+ 0.510 
+ 0.519 
+ 0.672 
+ 0.714 
+ 0.604 
+ 0.622 
+ 0.604 
+ Table 14: Every supervised baseline on every item and look question. Sim. / TE / VE : simple, text-embedding and vision-language-embedding probes; 9B ∗ : LoRA with head LR 5 × 10 − 5 5{\times}10^{-5} ; F+ : adapted Clef-Flash-9B. Best is bold , second underlined . 
+ Linear probing 
+ Full 
+ fine-tuning 
+ LoRA 
+ Ref. 
+ Question 
+ Met. 
+ Sim. 
+ TE 
+ VE 
+ 0.8B 
+ 2B 
+ 9B 
+ 0.8B 
+ 2B 
+ 9B 
+ 9B ∗ 
+ F+ 
+ search intent (3-way) 
+ Acc. 
+ 0.577 
+ 0.723 
+ 0.743 
+ 0.744 
+ 0.749 
+ 0.772 
+ 0.775 
+ 0.784 
+ 0.801 
+ 0.800 
+ 0.796 
+ top category (11-way) 
+ Acc. 
+ 0.446 
+ 0.658 
+ 0.679 
+ 0.653 
+ 0.662 
+ 0.697 
+ 0.708 
+ 0.726 
+ 0.731 
+ 0.734 
+ 0.738 
+ language (12-way) 
+ Acc. 
+ 0.442 
+ 0.930 
+ 0.952 
+ 0.944 
+ 0.953 
+ 0.964 
+ 0.961 
+ 0.967 
+ 0.974 
+ 0.973 
+ 0.974 
+ hair accessories 
+ AUROC 
+ 0.786 
+ 0.853 
+ 0.879 
+ 0.843 
+ 0.860 
+ 0.894 
+ 0.905 
+ 0.914 
+ 0.920 
+ 0.917 
+ 0.921 
+ classic heads 
+ AUROC 
+ 0.682 
+ 0.944 
+ 0.975 
+ 0.950 
+ 0.958 
+ 0.974 
+ 0.979 
+ 0.978 
+ 0.982 
+ 0.979 
+ 0.972 
+ classic faces 
+ AUROC 
+ 0.715 
+ 0.961 
+ 0.959 
+ 0.945 
+ 0.954 
+ 0.981 
+ 0.962 
+ 0.975 
+ 0.984 
+ 0.960 
+ 0.976 
+ full bodies 
+ AUROC 
+ 0.836 
+ 0.911 
+ 0.926 
+ 0.907 
+ 0.914 
+ 0.932 
+ 0.934 
+ 0.940 
+ 0.947 
+ 0.943 
+ 0.939 
+ full masks 
+ AUROC 
+ 0.677 
+ 0.834 
+ 0.867 
+ 0.833 
+ 0.852 
+ 0.887 
+ 0.887 
+ 0.892 
+ 0.890 
+ 0.886 
+ 0.903 
+ dynamic heads 
+ AUROC 
+ 0.825 
+ 0.907 
+ 0.932 
+ 0.909 
+ 0.913 
+ 0.937 
+ 0.944 
+ 0.948 
+ 0.947 
+ 0.943 
+ 0.950 
+ T-shirts 
+ AUROC 
+ 0.877 
+ 0.948 
+ 0.959 
+ 0.937 
+ 0.946 
+ 0.967 
+ 0.973 
+ 0.978 
+ 0.976 
+ 0.971 
+ 0.977 
+ shirts 
+ AUROC 
+ 0.862 
+ 0.933 
+ 0.952 
+ 0.933 
+ 0.939 
+ 0.959 
+ 0.969 
+ 0.974 
+ 0.972 
+ 0.970 
+ 0.973 
+ sweaters 
+ AUROC 
+ 0.877 
+ 0.944 
+ 0.960 
+ 0.939 
+ 0.958 
+ 0.968 
+ 0.971 
+ 0.979 
+ 0.973 
+ 0.972 
+ 0.980 
+ jackets 
+ AUROC 
+ 0.843 
+ 0.910 
+ 0.926 
+ 0.899 
+ 0.913 
+ 0.941 
+ 0.943 
+ 0.950 
+ 0.948 
+ 0.938 
+ 0.957 
+ pants 
+ AUROC 
+ 0.855 
+ 0.931 
+ 0.952 
+ 0.925 
+ 0.939 
+ 0.957 
+ 0.962 
+ 0.969 
+ 0.970 
+ 0.968 
+ 0.966 
+ dresses / skirts 
+ AUROC 
+ 0.864 
+ 0.947 
+ 0.958 
+ 0.933 
+ 0.946 
+ 0.964 
+ 0.966 
+ 0.976 
+ 0.971 
+ 0.972 
+ 0.973 
+ shorts 
+ AUROC 
+ 0.884 
+ 0.948 
+ 0.967 
+ 0.948 
+ 0.957 
+ 0.965 
+ 0.973 
+ 0.980 
+ 0.975 
+ 0.972 
+ 0.978 
+ classic shirts 
+ AUROC 
+ 0.799 
+ 0.923 
+ 0.973 
+ 0.945 
+ 0.963 
+ 0.980 
+ 0.978 
+ 0.988 
+ 0.960 
+ 0.970 
+ 0.978 
+ classic T-shirts 
+ AUROC 
+ 0.739 
+ 0.933 
+ 0.952 
+ 0.929 
+ 0.961 
+ 0.979 
+ 0.978 
+ 0.985 
+ 0.982 
+ 0.975 
+ 0.963 
+ classic pants 
+ AUROC 
+ 0.798 
+ 0.971 
+ 0.985 
+ 0.942 
+ 0.937 
+ 0.978 
+ 0.987 
+ 0.991 
+ 0.957 
+ 0.931 
+ 0.943 
+ shoes 
+ AUROC 
+ 0.860 
+ 0.946 
+ 0.969 
+ 0.951 
+ 0.948 
+ 0.963 
+ 0.973 
+ 0.980 
+ 0.981 
+ 0.978 
+ 0.976 
+ bodysuits 
+ AUROC 
+ 0.767 
+ 0.902 
+ 0.935 
+ 0.910 
+ 0.910 
+ 0.952 
+ 0.958 
+ 0.965 
+ 0.955 
+ 0.946 
+ 0.965 
+ head accessories 
+ AUROC 
+ 0.708 
+ 0.788 
+ 0.826 
+ 0.794 
+ 0.804 
+ 0.842 
+ 0.851 
+ 0.867 
+ 0.876 
+ 0.875 
+ 0.876 
+ face accessories 
+ AUROC 
+ 0.701 
+ 0.793 
+ 0.830 
+ 0.791 
+ 0.812 
+ 0.845 
+ 0.854 
+ 0.871 
+ 0.879 
+ 0.877 
+ 0.879 
+ neck accessories 
+ AUROC 
+ 0.700 
+ 0.793 
+ 0.832 
+ 0.776 
+ 0.803 
+ 0.848 
+ 0.843 
+ 0.866 
+ 0.883 
+ 0.872 
+ 0.883 
+ shoulder accessories 
+ AUROC 
+ 0.695 
+ 0.790 
+ 0.821 
+ 0.785 
+ 0.794 
+ 0.835 
+ 0.843 
+ 0.860 
+ 0.865 
+ 0.861 
+ 0.870 
+ front accessories 
+ AUROC 
+ 0.692 
+ 0.775 
+ 0.810 
+ 0.749 
+ 0.777 
+ 0.816 
+ 0.828 
+ 0.854 
+ 0.859 
+ 0.853 
+ 0.856 
+ back accessories 
+ AUROC 
+ 0.703 
+ 0.806 
+ 0.834 
+ 0.796 
+ 0.807 
+ 0.848 
+ 0.851 
+ 0.869 
+ 0.881 
+ 0.879 
+ 0.881 
+ waist accessories 
+ AUROC 
+ 0.707 
+ 0.796 
+ 0.836 
+ 0.781 
+ 0.806 
+ 0.844 
+ 0.860 
+ 0.872 
+ 0.879 
+ 0.875 
+ 0.879 
+ gear 
+ AUROC 
+ 0.794 
+ 0.919 
+ 0.962 
+ 0.912 
+ 0.948 
+ 0.956 
+ 0.967 
+ 0.965 
+ 0.973 
+ 0.970 
+ 0.972 
+ emotes 
+ AUROC 
+ 0.770 
+ 0.900 
+ 0.917 
+ 0.889 
+ 0.901 
+ 0.915 
+ 0.929 
+ 0.942 
+ 0.943 
+ 0.943 
+ 0.951 
+ eye makeup 
+ AUROC 
+ 0.829 
+ 0.960 
+ 0.970 
+ 0.901 
+ 0.935 
+ 0.986 
+ 0.954 
+ 0.984 
+ 0.995 
+ 0.989 
+ 0.988 
+ face makeup 
+ AUROC 
+ 0.821 
+ 0.957 
+ 0.963 
+ 0.925 
+ 0.956 
+ 0.973 
+ 0.951 
+ 0.978 
+ 0.974 
+ 0.984 
+ 0.982 
+ lip makeup 
+ AUROC 
+ 0.735 
+ 0.966 
+ 0.985 
+ 0.927 
+ 0.966 
+ 0.988 
+ 0.933 
+ 0.989 
+ 0.997 
+ 0.992 
+ 0.997 
+ eyelashes 
+ AUROC 
+ 0.864 
+ 0.986 
+ 0.993 
+ 0.969 
+ 0.992 
+ 0.971 
+ 0.987 
+ 0.995 
+ 0.988 
+ 0.987 
+ 0.973 
+ eyebrows 
+ AUROC 
+ 0.748 
+ 0.968 
+ 0.972 
+ 0.859 
+ 0.978 
+ 0.988 
+ 0.979 
+ 0.997 
+ 0.995 
+ 0.968 
+ 0.999 
+ animation bundles 
+ AUROC 
+ 0.763 
+ 0.948 
+ 0.964 
+ 0.946 
+ 0.932 
+ 0.973 
+ 0.960 
+ 0.981 
+ 0.978 
+ 0.956 
+ 0.971 
+ character flag 
+ AUROC 
+ 0.760 
+ 0.907 
+ 0.944 
+ 0.917 
+ 0.937 
+ 0.962 
+ 0.953 
+ 0.968 
+ 0.973 
+ 0.972 
+ 0.975 
+ creator-query flag 
+ AUROC 
+ 0.627 
+ 0.817 
+ 0.840 
+ 0.837 
+ 0.859 
+ 0.883 
+ 0.879 
+ 0.897 
+ 0.907 
+ 0.898 
+ 0.899 
+ price-constraint flag 
+ AUROC 
+ 0.939 
+ 0.996 
+ 0.996 
+ 0.995 
+ 0.999 
+ 0.999 
+ 0.996 
+ 0.999 
+ 0.999 
+ 0.999 
+ 0.998 
+ color flag 
+ AUROC 
+ 0.782 
+ 0.888 
+ 0.918 
+ 0.896 
+ 0.902 
+ 0.934 
+ 0.932 
+ 0.943 
+ 0.955 
+ 0.953 
+ 0.957 
+ style flag 
+ AUROC 
+ 0.717 
+ 0.826 
+ 0.863 
+ 0.841 
+ 0.860 
+ 0.893 
+ 0.889 
+ 0.908 
+ 0.920 
+ 0.917 
+ 0.924 
+ negative-constraint flag 
+ AUROC 
+ 0.946 
+ 0.997 
+ 0.996 
+ 0.928 
+ 0.998 
+ 0.989 
+ 0.998 
+ 0.998 
+ 0.996 
+ 0.844 
+ 0.997 
+ misspelling flag 
+ AUROC 
+ 0.606 
+ 0.804 
+ 0.851 
+ 0.881 
+ 0.891 
+ 0.930 
+ 0.914 
+ 0.930 
+ 0.946 
+ 0.948 
+ 0.949 
+ free-intent flag 
+ AUROC 
+ 0.922 
+ 0.980 
+ 0.984 
+ 0.978 
+ 0.974 
+ 0.983 
+ 0.987 
+ 0.985 
+ 0.982 
+ 0.979 
+ 0.988 
+ Table 15: Query results continuing Table  14 ; columns as there. 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

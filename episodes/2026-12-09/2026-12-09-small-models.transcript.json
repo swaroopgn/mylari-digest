@@ -1,0 +1,157 @@
+{
+ "version": 1,
+ "episodeId": "2026-12-09-small-models",
+ "title": "Small Models, Real Systems — 9 Dec",
+ "blocks": [
+  {
+   "id": "introduction",
+   "role": "heading",
+   "text": "Introduction",
+   "startTimeMs": 0
+  },
+  {
+   "id": "introduction-1",
+   "text": "Hi, and welcome to Small Models, Real Systems, the weekly research digest by Mylari. This is edition eleven, for Wednesday the ninth of December, 2026. This week is about crossover points: when fine-tuning beats prompting, when your own model beats a rented one, and when plain code beats a model.",
+   "startTimeMs": 279,
+   "endTimeMs": 22248
+  },
+  {
+   "id": "freiburg-about-fifty-labels",
+   "role": "heading",
+   "text": "Freiburg - about fifty labels",
+   "startTimeMs": 23229
+  },
+  {
+   "id": "freiburg-about-fifty-labels-1",
+   "text": "First, Urs Spiegelhalter, Jörg Franke and Frank Hutter, from the University of Freiburg, the ELLIS Institute Tübingen and Prior Labs, posted on the third. They adapted small Qwen three models, up to four billion parameters, on seventeen narrow tasks with five to two hundred labels.",
+   "startTimeMs": 23479,
+   "endTimeMs": 43506
+  },
+  {
+   "id": "freiburg-about-fifty-labels-2",
+   "text": "Options: examples in the prompt, automatic prompt optimization, or low-rank adaptation, LoRA for short. Examples in the prompt stopped helping after twenty-five to fifty. Fine-tuning kept improving, and on average overtook every prompting strategy at about fifty labels, though on the four billion model only reliably from one hundred.",
+   "startTimeMs": 43925,
+   "endTimeMs": 67041
+  },
+  {
+   "id": "freiburg-about-fifty-labels-3",
+   "text": "Fine-tuning won big on rewriting text, while format following favoured prompting. Cost was set by how many labels you had, not by traffic.",
+   "startTimeMs": 67540,
+   "endTimeMs": 77137
+  },
+  {
+   "id": "di-tella-when-your-own-model-pays-off",
+   "role": "heading",
+   "text": "Di Tella - when your own model pays off",
+   "startTimeMs": 78130
+  },
+  {
+   "id": "di-tella-when-your-own-model-pays-off-1",
+   "text": "Second, Gaston Besanson at Universidad Torcuato Di Tella, posted on the second, asked when a self-hosted model gets cheaper than a frontier one. A LoRA adapter on the eight billion parameter Llama three point one, trained on a laptop in about six hours, got eight hundred fourteen of nine hundred forty-nine classification items right.",
+   "startTimeMs": 78380,
+   "endTimeMs": 100391
+  },
+  {
+   "id": "di-tella-when-your-own-model-pays-off-2",
+   "text": "Claude Sonnet five point five, given a reference manual, got eight hundred five, a gap within the noise. The laptop paid for itself after about four thousand two hundred queries. A sixteen times longer manual gave no gain at seven point six times the cost.",
+   "startTimeMs": 100999,
+   "endTimeMs": 118671
+  },
+  {
+   "id": "di-tella-when-your-own-model-pays-off-3",
+   "text": "The catch: when two labels swapped meaning, the adapter kept the old answer on eighty-three to eighty-eight percent of changed records. The frontier model just read the updated manual.",
+   "startTimeMs": 119240,
+   "endTimeMs": 130902
+  },
+  {
+   "id": "roblox-decision-models-or-fixed-heads",
+   "role": "heading",
+   "text": "Roblox - decision models or fixed heads",
+   "startTimeMs": 131907
+  },
+  {
+   "id": "roblox-decision-models-or-fixed-heads-1",
+   "text": "Third, Roblox, with Stony Brook and other universities, posted on the fourth. They tested three open multimodal decision models, models that return a probability for each answer, on eighty-five real classification tasks from their avatar marketplace, from taxonomy and attributes to safety and search intent.",
+   "startTimeMs": 132157,
+   "endTimeMs": 153537
+  },
+  {
+   "id": "roblox-decision-models-or-fixed-heads-2",
+   "text": "LoRA adaptation improved at least eighty of the eighty-five tasks for every model. Asking every question about an item in one pass cut latency per question seven to eleven times and raised quality. At matched size, the adapted decision model beat the same backbone with a fixed classifier head.",
+   "startTimeMs": 153984,
+   "endTimeMs": 174419
+  },
+  {
+   "id": "roblox-decision-models-or-fixed-heads-3",
+   "text": "But that fixed head stayed within one point six points, and answered up to eight point six times faster. If your task list doesn't change, the simple head is still cheaper.",
+   "startTimeMs": 174794,
+   "endTimeMs": 185642
+  },
+  {
+   "id": "scale-ai-and-ashoka-judges-need-a",
+   "role": "heading",
+   "text": "Scale AI and Ashoka - judges need a reference",
+   "startTimeMs": 186651
+  },
+  {
+   "id": "scale-ai-and-ashoka-judges-need-a-1",
+   "text": "Fourth, judges. A Scale AI team posted on the seventh that decision models make lenient judges. On ninety-seven questions every closed model answered correctly as multiple choice, the Jev decision model rejected only sixty-three point four percent of wrong answers when judging them.",
+   "startTimeMs": 186901,
+   "endTimeMs": 205968
+  },
+  {
+   "id": "scale-ai-and-ashoka-judges-need-a-2",
+   "text": "GPT-6 Luna with reasoning rejected ninety-three point seven. Rewording the prompt didn't help. Giving the judge a trusted reference answer did: then all four judges rejected over ninety percent.",
+   "startTimeMs": 206447,
+   "endTimeMs": 220361
+  },
+  {
+   "id": "scale-ai-and-ashoka-judges-need-a-3",
+   "text": "A study from Ashoka University, posted on the fifth, points the same way. Grading simulated doctor conversations against physician checklists, Jev agreed with physicians on ninety-eight percent of items, against ninety-four for Gemini three point eight Flash, at twenty-one cents instead of fifteen dollars.",
+   "startTimeMs": 220881,
+   "endTimeMs": 241027
+  },
+  {
+   "id": "stavanger-let-code-read-what-code-can",
+   "role": "heading",
+   "text": "Stavanger - let code read what code can read",
+   "startTimeMs": 242022
+  },
+  {
+   "id": "stavanger-let-code-read-what-code-can-1",
+   "text": "Fifth, Hamed Sahebi and Dan Sui at the University of Stavanger, posted on the fifth, turned public drilling reports into a database with small open models on a laptop. Fixed tables and printed codes are read by code, charts by parsing the drawing, and only free text and messy layouts go to Qwen.",
+   "startTimeMs": 242272,
+   "endTimeMs": 261933
+  },
+  {
+   "id": "stavanger-let-code-read-what-code-can-2",
+   "text": "On reports a drilling engineer labeled blind, ninety-two point nine percent of fields were right. Parsing a chart matched the sensor records on ninety-eight point five percent of values; a seven billion parameter vision model managed forty-seven point two. And all fifty-three values that failed a check were written by the model, none by code.",
+   "startTimeMs": 261933,
+   "endTimeMs": 285050
+  },
+  {
+   "id": "patterns-this-week-and-sign-off",
+   "role": "heading",
+   "text": "Patterns this week and sign-off",
+   "startTimeMs": 286029
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-1",
+   "text": "The pattern this week: know your crossover. Around fifty labels, fine-tuning a small model beats prompting it. After a few thousand queries, your own model pays for itself, unless labels keep changing.",
+   "startTimeMs": 286279,
+   "endTimeMs": 300160
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-2",
+   "text": "A fixed task list favours a simple classifier head. A judge needs something to check against. And if code can read it, let code read it.",
+   "startTimeMs": 300594,
+   "endTimeMs": 308297
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-3",
+   "text": "Links and numbers are in the show notes. Thanks for listening, and see you next Wednesday.",
+   "startTimeMs": 308640,
+   "endTimeMs": 314972
+  }
+ ]
+}

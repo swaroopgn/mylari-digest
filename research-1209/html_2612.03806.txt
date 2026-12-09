@@ -1,0 +1,1131 @@
+ 
+ REAL: A Rubric- and Evidence-driven Agentic Labeling Framework for Search Relevance 
+ Skip to main content 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ I Introduction 
+ II Related Work 
+ II-A LLM-Based Search Relevance Assessment 
+ II-B Annotation Guidelines and Rubric Refinement 
+ III Task Definition 
+ IV Methodology 
+ IV-A REAL Overview 
+ IV-B Knowledge Base 
+ IV-C Knowledge-Augmented Collaborative Judgment 
+ IV-D Selective Counterfactual Verification 
+ IV-E Error-Feedback Rubric Evolution 
+ V Experiments 
+ V-A Experimental Setup 
+ V-A 1 Datasets 
+ V-A 2 Baselines 
+ V-A 3 Metrics 
+ V-A 4 Implementation Details 
+ V-B Annotation Quality (RQ1) 
+ V-C Component Contributions (RQ2) 
+ V-D Rubric Evolution (RQ3) 
+ V-E Industrial Utility (RQ4) 
+ VI Conclusion 
+ References 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2612.03806v1 [cs.IR] 02 Dec 2026 
+ REAL: A Rubric- and Evidence-driven Agentic Labeling Framework for Search Relevance 
+ Yuansu Hao * 
+ † † thanks: * This work was done during an internship at Kuaishou Technology.
+ † \dagger Corresponding author. 
+ Affiliation:  Harbin Institute of Technology
+ Harbin, China
+ 24s136079@stu.hit.edu.cn
+ Yi Lu
+ Affiliation:  Kuaishou Technology
+ Beijing, China
+ luyi05@kuaishou.com
+ Li Wang † \dagger 
+ Affiliation:  Kuaishou Technology
+ Beijing, China
+ wangli18@kuaishou.com
+ Affiliation:  [ ]
+ Xialong Liu
+ Affiliation:  Kuaishou Technology
+ Beijing, China
+ zhaolei16@kuaishou.com
+ Peng Jiang
+ Affiliation:  Kuaishou Technology
+ Beijing, China
+ jiangpeng@kuaishou.com
+ Abstract 
+ High-quality annotations are essential for training relevance models in industrial search advertising, but large-scale manual annotation is costly and subject to inter-annotator disagreement. Although large language models (LLMs) show promise for relevance annotation, existing methods focus on individual stages, lacking holistic modeling and coordinated optimization of the human annotation workflow. 
+ We propose REAL, a Rubric- and Evidence-driven Agentic Labeling framework that integrates evidence gathering, judgment, review, and rubric updating into a collaborative system. For evidence gathering and judgment, Judge Agent uses augmented knowledge obtained from Analyzers to make relevance judgments. For low-confidence samples, Review Agent examines alternative labels through selective counterfactual verification to reassess the initial judgment. For rubric updating, Feedback Agent diagnoses annotation errors to identify error patterns and gaps in the rubric. Rubric Agent proposes revisions, and REAL incorporates those that pass evaluation into the rubric for subsequent batches. 
+ Experiments on four datasets show consistent improvements over baselines, with accuracy gains of up to 10.7 percentage points over the strongest baseline. An online A/B test on Kuaishou’s search advertising platform achieves a 1.11% revenue increase and a 3 percentage-point reduction in the human-assessed top-8 bad-case rate. 
+ Index Terms:  Relevance Annotation, Search Advertising, LLM Agents
+ I Introduction 
+ In search advertising systems, relevance is a fundamental requirement for a positive user experience: ads shown to users should match their search needs. Most research on search relevance has focused on improving relevance models  [ 1 ] . Regardless of how model architectures evolve, however, their performance depends heavily on both the quantity of training data and the quality of its annotations [ 2 , 3 ] .
+Training data with broad coverage of search intents and ad content help relevance models generalize across scenarios. As search traffic and ad creatives evolve, training data need regular updates to reflect new search patterns and ad formats. Incorrect or inconsistent labels introduce noise into the training signal and make it harder for models to learn the intended relevance criteria. 
+ Relevance labels are primarily produced by human annotators, who judge how well a candidate item matches a query and thereby provide supervision for training relevance models. Obtaining large-scale, high-quality annotations in practice poses two challenges. First, relevance assessment involves a degree of subjectivity  [ 4 , 5 ] . For examples near category boundaries, annotators may interpret the same scoring guidelines differently and assign inconsistent labels. Second, annotating each example requires an understanding of the query, the item, and the applicable scoring guidelines. To understand an item’s content accurately, annotators typically need to watch the full video. For some difficult queries, they also consult search results to infer the likely search intent. These steps make manual annotation costly and time-consuming. Annotation volume and turnaround time are consequently constrained by available human resources, making it difficult to build large, frequently updated training datasets. 
+ To address these challenges, automatic annotation methods based on large language models (LLMs) offer a promising approach to relevance annotation. These methods can generate labels at scale and have shown potential for relevance assessment  [ 6 ] . Existing studies have explored different ways to improve annotation quality. Some judge query–item relevance directly in a single step. Others augment the judgment process by dividing it into multiple stages  [ 7 ] or by incorporating supplementary information such as query-specific guidance and retrieved examples  [ 8 , 2 ] . A third line of work improves judgment reliability by aggregating judgments across prompts or models, coordinating multiple agents, or reviewing initial judgments  [ 9 , 10 , 11 ] . Although these methods improve relevance assessment from different perspectives, most focus on only part of the annotation process and lack holistic modeling and coordinated optimization of the human annotation workflow. In particular, existing LLM-based annotation methods face three challenges. 
+ First, evidence for relevance judgment is often insufficient. 
+On the query side, search queries are often short, making it difficult for LLMs to infer the user’s search target or intended use from the wording alone. Content search spans many domains. Even when a query is clearly worded, models may misinterpret its terms or attributes when they lack relevant domain knowledge. On the item side, inference costs typically limit the visual input to sampled video frames. These frames may omit objects, attributes, or context that determine whether the video satisfies the query. Prior work supports relevance judgment by retrieving labeled examples, generating query-specific criteria, or using specialized analyses of queries and candidate items  [ 2 , 8 , 10 ] . In search relevance annotation, the challenge is to clarify the query intent, recover relevant details about the candidate video, and use both together with the applicable industry rubric before making a relevance judgment. 
+ Second, borderline cases lack targeted review. 
+Relevance labels comprise multiple categories, and examples near category boundaries are susceptible to errors caused by insufficient evidence or judgment bias. For example, when an item matches the product category specified in a query but differs in brand or a key attribute, assigning it to a relevance category requires further examination of the evidence and scoring rubric. In human annotation, such difficult examples typically undergo secondary review or adjudication, during which the basis for different categories is reconsidered. Existing methods improve judgment reliability by aggregating multiple judgments or having agents discuss disagreements. Even when these methods reach agreement, the evidence for individual alternative labels may remain unexamined. The challenge is to identify which cases warrant review and determine whether the available evidence and applicable rubric support each alternative label, thereby improving annotation reliability. 
+ Third, rubrics for relevance annotation lack mechanisms for adaptation and refinement. 
+As annotation covers more scenarios, rubrics need to fill gaps in decision criteria and clarify ambiguous boundaries between relevance grades. Existing methods for LLM-based search relevance annotation devote limited attention to constructing and updating rubrics. Some primarily describe the task and scoring requirements in prompts, making it difficult to cover the specific decision criteria needed across scenarios. In practice, agents can use human-written rubrics directly, but such rubrics may leave implicit criteria that human annotators apply from experience  [ 12 ] . Direct use of these rubrics offers limited gains in judgment accuracy. When gaps in the rubric persist, similar errors can recur in subsequent batches. Therefore, constructing rubrics suited to agent-based annotation and continuously refining them using annotation feedback remains an important challenge in LLM-based search relevance annotation. 
+ To address these challenges, we propose REAL (Rubric- and Evidence-driven Agentic Labeling), a multi-agent annotation framework driven by rubrics and evidence. REAL integrates evidence gathering, judgment, review, and rubric updates from the human annotation process into a collaborative system. REAL not only improves the accuracy and reliability of individual relevance judgments but also uses feedback from annotation errors to improve annotation quality in subsequent batches. REAL comprises three interconnected designs. 
+ 1. 
+ Knowledge-Augmented Collaborative Judgment. Analyzers use external knowledge from the knowledge base to identify Query Intent and Item Context and retrieve the applicable rubric. Judge Agent combines this augmented knowledge with the original input to make an initial relevance judgment, producing a relevance label, a rationale, and a confidence score. 
+ 2. 
+ Selective Counterfactual Verification. For each low-confidence judgment, Review Agent examines the evidence and rubric rules supporting each alternative label. Final Judge uses these findings to reassess the initial judgment and decide whether to keep or revise the initial label. 
+ 3. 
+ Error-Feedback Rubric Evolution. Between annotation batches, Feedback Agent diagnoses annotation errors to identify error patterns and gaps in the rubric. Rubric Agent proposes revisions to address these gaps. Revisions that pass evaluation are incorporated into the rubric for subsequent batches. 
+ We evaluate REAL on one industrial dataset (KVAS) and three public datasets (MSRD, ESCI, and WANDS). REAL achieves the highest accuracy, macro-F1, and Cohen’s κ \kappa on all four datasets. The largest accuracy gain occurs on MSRD, where REAL improves on the strongest baseline, LLM-Blender, by 10.7 percentage points (86.1% vs. 75.4%). We run REAL on two servers equipped with eight V100 GPUs each. REAL produces approximately 50,000 labels per day, ten times the human annotation team’s daily output. Supplementing human labels with REAL-generated labels improves the downstream model’s accuracy by 3.18 percentage points at the same human annotation cost. In an online A/B test on Kuaishou’s search advertising platform, revenue increases by 1.11%, and the human-assessed top-8 bad-case rate decreases by 3 percentage points. 
+ Our contributions are summarized as follows: 
+ • 
+ We propose REAL, a rubric- and evidence-driven agentic annotation framework. Inspired by the human annotation process, REAL integrates evidence gathering, judgment, review, and rubric updates into a collaborative system, providing an automatic annotation solution for industrial search relevance. 
+ • 
+ To the best of our knowledge, REAL is the first to formulate rubric updating for search relevance annotation as an iterative optimization problem. Using feedback from annotation errors, REAL refines the rubric and applies the evolved version in subsequent annotation batches. 
+ • 
+ Experiments on four real-world datasets show consistent improvements. In an online A/B test on Kuaishou’s search advertising platform, deploying REAL increased revenue by 1.11% and reduced the human-assessed top-8 bad-case rate by 3 percentage points. 
+ II Related Work 
+ II-A LLM-Based Search Relevance Assessment 
+ Search relevance assessment assigns a grade to a candidate item according to how well it satisfies a query. Prior studies have examined how closely LLM judgments agree with human preferences and product relevance annotations  [ 13 , 14 ] . UMBRELA uses an LLM to assign relevance grades to retrieved passages under a common set of instructions  [ 15 ] . Other approaches augment the judgment process by dividing it into stages. Rahmani et al. first ask whether a result is relevant and then assign a finer grade to relevant results  [ 9 ] . Schnabel et al. study how to combine binary and graded judgments across stages, including whether to use the same model for both decisions  [ 7 ] . In a graded setting, this decomposition separates two questions an annotator faces: whether an item satisfies the query at all and how fully it satisfies the request. 
+ The evidence available to the judge also shapes the assessment. Sachdev et al. retrieve labeled examples using maximal marginal relevance, balancing similarity to the current example with diversity among the retrieved examples  [ 2 , 16 ] . Other work incorporates additional information about the query and candidate into the judgment  [ 17 ] . EXAM takes a question-based approach, assessing passage content through the questions it can answer  [ 18 ] . HIERA coordinates three specialized agents to analyze the query intent, the candidate item, and their relationship. HIERA combines their analyses with external knowledge to support a relevance decision  [ 10 ] . REAL also separates query and item analysis and retrieves the applicable rubric so that the judge can connect its evidence to a specific grade. 
+ A further line of work examines how to handle uncertain or conflicting judgments. Studies of LLM judges have documented position bias in pairwise comparisons  [ 19 , 20 ] . JudgeBlender aggregates relevance judgments from different prompts or models  [ 9 ] , while multi-agent debate and CollabEval allow evaluators to exchange reasons before a final decision  [ 21 , 22 ] . For binary relevance assessment, DREAM assigns agents opposing positions and refers persistent disagreements to human annotators  [ 11 ] . Takehi et al. use model probabilities to select cases for review and calibrate judgments on the remaining cases  [ 23 ] . REAL uses the initial judge’s confidence to select cases for review. For each selected case, the reviewer examines the evidence for alternative grades under the applicable rubric, and the final judge uses this assessment to decide whether to retain or revise the initial label. 
+ II-B Annotation Guidelines and Rubric Refinement 
+ A rubric specifies the criteria that distinguish one grade from another. G-Eval derives evaluation steps from a task description and its criteria  [ 24 ] , while Prometheus 2 evaluates responses against a supplied rubric  [ 25 ] . In search relevance assessment, the criteria must describe what counts as satisfying a particular query  [ 26 ] . Prior work has explored how to construct such guidance for product search. Soviero et al. use labeled examples to generate product relevance guidelines and apply them to subsequent judgments  [ 27 ] . Hosseini et al. derive query-specific guidance and incorporate product attributes and visual descriptions into multimodal relevance assessment  [ 8 ] . These approaches illustrate two sources of guidance for a judge: criteria shared across examples and requirements derived from the current query. 
+ Feedback can also guide revisions to the instructions used across examples. Self-Refine and Reflexion use feedback to improve a response or inform subsequent attempts  [ 28 , 29 ] . At the task level, APE and OPRO generate and evaluate candidate instructions  [ 30 , 31 ] , and Pryzant et al. use errors on a batch of examples to generate feedback and revise a prompt  [ 32 ] . For automatic grading, GradeOpt uses grading errors to refine scoring guidance  [ 33 ] , and Harada et al. use discrepancies in essay scores to guide revision  [ 34 ] . Related work revises biomedical annotation guidelines for reuse across examples  [ 12 ] and refines class descriptions using misclassified instances  [ 35 ] . Across these tasks, an error on one example can reveal an ambiguity in the instructions that affects subsequent judgments. 
+ The closest work to our rubric update procedure uses recurring grading errors to identify criteria that need revision. CARO uses a confusion matrix to locate pairs of grades that are frequently confused and generates targeted rubric patches for those pairs  [ 36 ] . RICP groups errors by cause and retrieves the resulting guidance at inference time  [ 37 ] . In search advertising, the same pair of grades can be confused for different reasons across industries. REAL therefore groups errors by industry and by the pair of reference and predicted grades, then examines individual cases within a selected group to identify error patterns. Each proposed revision draws on examples exhibiting the error and on similar examples that the current rubric grades correctly. REAL evaluates revisions individually and in combination on an industry-specific validation set, and adopts changes that improve accuracy for use in subsequent annotation batches. 
+ III Task Definition 
+ Relevance annotation assesses the degree of relevance between a user query and a search result, assigning a relevance label to each query–item pair  [ 38 ] . The resulting labels can be used to train and evaluate downstream relevance models. Graded judgments also distinguish different degrees of usefulness in ranking evaluation  [ 39 ] . 
+ Formally, given a query q ∈ 𝒬 q\in\mathcal{Q} expressing a user’s information need and a candidate search result i ∈ ℐ i\in\mathcal{I} with associated metadata M ⁡ ( i ) M(i) , a relevance annotation system predicts their relevance label y ^ ∈ 𝒴 \hat{y}\in\mathcal{Y} . The system uses a rubric ℛ \mathcal{R} to guide annotation. 
+ y ^ = ℱ ⁡ ( q , M ⁡ ( i ) , ℛ ) , y ^ ∈ 𝒴 , \hat{y}=\mathcal{F}(q,M(i);\mathcal{R}),\qquad\hat{y}\in\mathcal{Y}, 
+ (1) 
+ where ℱ \mathcal{F} is a large language model (LLM)-based system for relevance annotation and 𝒴 \mathcal{Y} is the relevance-label set. In our industrial application, 𝒴 = { 0 , 1 , 2 , 3 } \mathcal{Y}=\{0,1,2,3\} represents four relevance labels. M ⁡ ( i ) M(i) denotes the available metadata for the candidate result; in this setting, it includes the video title text and sampled video frames. ℛ \mathcal{R} provides the scoring criteria for relevance judgments. 
+ The objective of automated relevance annotation is to produce labels that agree as closely as possible with human reference labels. For a query–item instance with a human reference label y ∗ y^{*} , the annotation can be assessed by comparing the predicted label y ^ \hat{y} with y ∗ y^{*} . The specific evaluation metrics used in this work are presented in the experimental section. 
+ A scoring rubric ℛ \mathcal{R} provides criteria for annotation judgments and can be updated using observed annotation errors. Let ℛ t \mathcal{R}_{t} denote the rubric used in round t t , and let 𝒟 tr \mathcal{D}_{\mathrm{tr}} be a set of instances with human reference labels. For an instance x = ( q , M ⁡ ( i ) ) x=(q,M(i)) , the predicted label under the current rubric is y ^ ​ ( x , ℛ t ) \hat{y}(x;\mathcal{R}_{t}) . Comparing predictions with human reference labels yields the error set: 
+ ℰ t = { ( x , y ∗ ) ∈ 𝒟 tr | y ^ ​ ( x , ℛ t ) ≠ y ∗ } . \mathcal{E}_{t}=\left\{(x,y^{*})\in\mathcal{D}_{\mathrm{tr}}\;\middle|\;\hat{y}(x;\mathcal{R}_{t})\neq y^{*}\right\}. 
+ (2) 
+ Given the current rubric and the error set, rubric updating is formulated as: 
+ ℛ t + 1 = 𝒰 ⁡ ( ℛ t , ℰ t , 𝒟 val ) , \mathcal{R}_{t+1}=\mathcal{U}(\mathcal{R}_{t},\mathcal{E}_{t};\mathcal{D}_{\mathrm{val}}), 
+ (3) 
+ where 𝒟 val \mathcal{D}_{\mathrm{val}} is a validation set with human reference labels, disjoint from 𝒟 tr \mathcal{D}_{\mathrm{tr}} , and 𝒰 \mathcal{U} denotes the process of proposing candidate revisions from errors and selecting the next version based on validation results. Rubric updating aims to correct annotation errors while avoiding new errors. The rubric-update mechanism is described in Section 4. 
+ IV Methodology 
+ Fig. 1: Overview of the REAL framework. (a) The Judge Agent uses query intent, item context, and the applicable rubric to make an initial relevance judgment. (b) Selective counterfactual verification reviews low-confidence judgments by checking evidence for alternative labels. (c) Feedback from annotation errors guides rubric revisions, which REAL evaluates before adopting them for subsequent batches. Annotation results are used for training the downstream relevance model. 
+ IV-A REAL Overview 
+ As shown in Fig.  1 , REAL organizes relevance annotation into three connected stages: evidence gathering and judgment, review, and rubric updating. Within an annotation round, knowledge-augmented collaborative judgment and selective counterfactual verification assess the relevance of each query–item pair. Between annotation batches, error-feedback rubric evolution uses errors identified through human spot checks to improve the rubric for subsequent batches. 
+ Within an annotation round, given a query q q , metadata M ⁡ ( i ) M(i) for a candidate result, and the current rubric ℛ \mathcal{R} , the Analyzers use external knowledge from the knowledge base to analyze the query’s search intent and the candidate item’s full content. They then obtain the applicable rubric based on the industry identified in the item analysis, producing Query Intent, Item Context, and the applicable rubric. The Judge Agent combines the original inputs with the gathered evidence to produce an initial relevance label, rationale, and confidence score. For low-confidence instances, the Review Agent examines the evidence supporting alternative labels, and the Final Judge decides whether to keep or change the initial judgment based on the initial and alternative assessments. The resulting annotations are used to train downstream relevance models. 
+ The rubric evolves between annotation batches. The Feedback Agent analyzes error cases under the current rubric and induces common error patterns. The Rubric Agent then proposes candidate revisions based on these patterns. Candidate rubrics are evaluated and selected to form the next version for subsequent annotation. We describe the three components below. 
+ IV-B Knowledge Base 
+ REAL’s knowledge base 𝒦 = ( ℋ , 𝒟 , ℛ ) \mathcal{K}=(\mathcal{H},\mathcal{D},\mathcal{R}) contains query history clicks ℋ \mathcal{H} , item dense captions 𝒟 \mathcal{D} , and a versioned rubric ℛ \mathcal{R} . 
+ Query History Clicks ℋ \mathcal{H} . For each query, the knowledge base stores the five videos with the highest historical click counts, excluding videos that were clicked only once. During evidence gathering, the Query Analyzer uses these video descriptions to infer the likely search intent. 
+ Item Dense Caption 𝒟 \mathcal{D} . The knowledge base stores dense captions for candidate videos, which describe the video’s main content and visual details across segments  [ 40 ] . As the input of the Item Analyzer, 𝒟 \mathcal{D} supplements information that the title and sampled frames may miss. 
+ Rubric ℛ \mathcal{R} . 
+We construct the initial REAL rubric by converting human annotation guidelines into structured rules. ℛ \mathcal{R} consists of a common rubric, industry-specific rubrics and an industry routing configuration. The common rubric defines criteria shared across industries, while each industry-specific rubric defines criteria specific to that industry. This organization excludes unrelated industry rules from each judgment and allows industry-specific revisions to be proposed and validated separately.
+Each rule has a stable ID and specifies its applicability conditions, exclusions, and assigned relevance label. Fig.  2 (C) illustrates a candidate rule proposed during rubric evolution.
+During evidence gathering, the industry category assigned by the Item Analyzer is used to retrieve the common rubric and the corresponding industry rubric. These rules guide the Judge Agent’s relevance assessment and the Review Agent’s verification of alternative labels. Between annotation batches, revisions that pass validation are incorporated into the rubric for subsequent use. 
+ IV-C Knowledge-Augmented Collaborative Judgment 
+ As shown in Fig.  1 (a), REAL combines the original inputs with knowledge-augmented Query Intent, Item Context, and an applicable rubric to make an initial relevance judgment. Query and item analysis are performed independently. 
+ Query Analyzer. By combining the original query with the user’s historical Top-5 clicked-video records, this module identifies the user’s search intent. This is particularly useful when the query is short, relies on background knowledge, or carries a platform-specific meaning that is not apparent from its wording alone. It produces structured Query Intent containing the intent category, the core entity, relevant entities and their associated attributes, and confidence scores. Before the structured Query Intent is passed to the Judge Agent, low-confidence results are filtered out, and the source of the retained information is made explicit in the input. When click history is unavailable, the analyzer relies on the query alone. The analysis is performed independently of the candidate item, so the candidate cannot influence how the query is interpreted. 
+ Item Analyzer. To characterize the candidate video, this module draws on its title and available sampled frames, supplemented by a dense caption from the knowledge base when available. The title is a concise collection of salient keywords extracted from longer textual signals and therefore lacks the linguistic context and detail needed to resolve some fine-grained relevance cases. The dense caption offers a fuller description, yet may misrepresent the video content because it is model-generated. The module therefore checks the caption against the available video frames as the primary evidence, using the title as an additional cue, and incorporates caption information only when it is consistent with the observed content. It produces a structured context containing the video category, core entity, key attributes, an indication of whether the caption is usable, and an overall confidence score. If frames or a dense caption are unavailable, it proceeds with the remaining inputs. The candidate is analyzed independently of the query, preventing inferred search intent from shaping its content description. 
+ Rubric Retriever. To obtain the applicable rubric for the Judge Agent, the Rubric Retriever takes the video category assigned by the Item Analyzer as the index and retrieves the common rubric together with the industry rubric of that category. 
+ Judge Agent. The Judge Agent assesses how well the candidate item satisfies the search need. It takes the original query and item metadata, the Query Intent and Item Context produced by the two analyzers, and the applicable rubric as input. A rule applies when its conditions hold and its exclusions do not. If several rules apply, the Judge decides which one fits the case best and adopts its label. The rationale is written from that rule’s reason template together with the supporting facts. If no rule applies, the Judge reaches a judgment without citing any rule. The output consists of three parts: the relevance label, the rationale, and a four-level confidence score, which determines whether the sample needs to be reviewed. 
+ REAL analyzes query intent and candidate content separately, retrieves the applicable rubric, and augments the original inputs with these analyses and the rubric to make a relevance judgment. The annotations for instances with higher confidence are final and can be used to train downstream relevance models. 
+ IV-D Selective Counterfactual Verification 
+ REAL selects judgments in the two lowest confidence levels for verification. The Review Agent holds the query and item fixed and examines whether the available evidence and the applicable rubric rules support each alternative label. If one or more alternatives have sufficient support, the Final Judge compares them with the initial judgment and decides whether to keep or revise the label. If none has sufficient support, REAL retains the initial label. 
+ Instance selection. Only judgments in the two lowest confidence levels undergo counterfactual verification. The Review Agent checks each alternative label. Review is thus concentrated where the model is least certain, which raises overall annotation reliability at a limited additional inference cost. Let x = ( q , M ⁡ ( i ) ) x=(q,M(i)) denote an instance. 
+ Review Agent. For each alternative label y ∈ 𝒴 y\in\mathcal{Y} other than y 0 y_{0} , the Review Agent uses the original query, item metadata, and applicable rules for label y y to assess whether the original inputs provide sufficient support for that label. The verification process is represented by 
+ v y = Review ⁡ ( x , y , ℛ ⁡ ( i , y ) ) . v_{y}=\mathrm{Review}\bigl(x,y;\mathcal{R}(i,y)\bigr). 
+ (4) 
+ Here, ℛ ⁡ ( i , y ) \mathcal{R}(i,y) denotes the rules in ℛ ⁡ ( i ) \mathcal{R}(i) that support label y y . The result v y v_{y} records the support status, identifiable facts, a rationale, and an optional rule citation. When a rule is cited, the system checks whether it belongs to the applicable rubric and corresponds to the alternative label. It also checks whether the applicability conditions are met and whether any exclusion condition is triggered. The Review Agent may abstain when evidence is insufficient. When verification finds sufficient factual support for an alternative label, the label and its verification result enter the Final Judge’s candidate set. 
+ Final Judge. The Final Judge receives the Review Agent’s verification results and compares the alternative labels with the original judgment. Let 𝒜 \mathcal{A} be the set of all verified alternative labels and their verification results. If 𝒜 \mathcal{A} is empty, the Review Agent found insufficient evidence for any alternative, so y 0 y_{0} is retained as the final label. Otherwise, the Final Judge uses the original instance x x and the applicable rubric ℛ ⁡ ( i ) \mathcal{R}(i) to compare the original judgment j j with all alternatives in 𝒜 \mathcal{A} . The adjudication process is given by 
+ j f = J f ​ ( x , j , 𝒜 , ℛ ⁡ ( i ) ) . j_{f}=J_{f}\bigl(x,j,\mathcal{A};\mathcal{R}(i)\bigr). 
+ (5) 
+ The adjudication result j f j_{f} is represented as the tuple ( a f , y f , c f , r f ) (a_{f},y_{f},c_{f},r_{f}) , which records the action, the adjudicated label, the self-reported confidence, and the rationale, respectively. When a f = keep a_{f}=\texttt{keep} , y f = y 0 y_{f}=y_{0} . When a f = change a_{f}=\texttt{change} , y f y_{f} is one of the verified alternative labels and r f r_{f} identifies the evidence supporting it. If the proposed change meets the acceptance conditions, the final label is y f y_{f} . Otherwise, the original label y 0 y_{0} is retained. 
+ By focusing review on instances with low confidence, REAL aims to make their annotations more reliable and improve overall annotation quality while limiting additional inference costs. The reviewed instances and the high-confidence instances annotated directly in Section 4.3 are used together to train the downstream relevance model. 
+ IV-E Error-Feedback Rubric Evolution 
+ Algorithm  1 summarizes one round of error-feedback rubric evolution. For each industry with eligible errors, REAL selects the highest-scoring eligible confusion cell, and Feedback Agent diagnoses its errors to identify error patterns. Rubric Agent uses the supporting errors and similar correctly labeled cases to propose additions or revisions to industry-specific rules. REAL evaluates the proposed changes individually and in combination on the validation set. It adopts the best-performing set of changes if it improves accuracy over the current rubric. 
+ Fig. 2: Example of error-feedback rubric evolution for the gaming industry in round 1. REAL selects the 2 → 3 2\to 3 confusion cell (A), diagnoses why gameplay videos are overgraded (B), proposes a targeted rule (C), and adopts it after evaluation (D). 
+ Error selection. Human spot checks confirm errors after automatic annotation, and these errors accumulate across batches. Let x x denote the original input, ρ \rho the annotation rationale, y ^ \hat{y} the predicted label, and y y the human reference label. Each error is recorded as z = ( x , ρ , y ^ , y ) z=(x,\rho,\hat{y},y) . In round t t , REAL uses the current rubric ℛ t \mathcal{R}_{t} and groups errors by industry. It assigns each error to an off-diagonal cell ( y , y ^ ) (y,\hat{y}) in that industry’s confusion matrix. Rows represent reference labels, and columns represent predictions. An instance labeled 3 by a human and 2 by the model belongs to cell 3 → 2 3\to 2 . 
+ Let 𝒢 t \mathcal{G}_{t} denote the industries with eligible confusion cells in round t t , and let G t = | 𝒢 t | G_{t}=|\mathcal{G}_{t}| . For cell y → y ^ y\to\hat{y} in industry g g , let n g , y → y ^ n_{g,y\to\hat{y}} be its error count. The confusion score is 
+ w g , y → y ^ = n g , y → y ^ ​ | y − y ^ | . w_{g,y\to\hat{y}}=n_{g,y\to\hat{y}}\,|y-\hat{y}|. 
+ (6) 
+ The score measures the aggregate label discrepancy in each cell. Among cells with equal error counts, larger discrepancies receive higher priority. REAL selects the highest-scoring eligible cell in each industry, yielding G t G_{t} cells, and passes their errors to the Feedback Agent. 
+ Algorithm 1 One Round of Rubric Evolution 
+ Input: Current rubric ℛ t \mathcal{R}_{t} , annotation error set ℰ t \mathcal{E}_{t} ,
+validation set 𝒟 val \mathcal{D}_{\mathrm{val}} 
+ Output: Updated rubric ℛ t + 1 \mathcal{R}_{t+1} and excluded cells ℬ t + 1 \mathcal{B}_{t+1} 
+ 1 
+ ( ℛ t + 1 , ℬ t + 1 ) ← ( ℛ t , ℬ t ) (\mathcal{R}_{t+1},\mathcal{B}_{t+1})\leftarrow(\mathcal{R}_{t},\mathcal{B}_{t}) 
+ 2 
+ for industry g ∈ 𝒢 t g\in\mathcal{G}_{t} do 
+ 3 
+ Step 1: Error selection 
+ 4 
+ ℰ t , g ← \mathcal{E}_{t,g}\leftarrow errors in ℰ t \mathcal{E}_{t} from industry g g 
+ 5 
+ for reference label y ∈ 𝒴 y\in\mathcal{Y} do 
+ 6 
+ for predicted label y ^ ∈ 𝒴 ∖ { y } \hat{y}\in\mathcal{Y}\setminus\{y\} do 
+ 7 
+ U g , y → y ^ ← U_{g,y\to\hat{y}}\leftarrow cases in ℰ t , g \mathcal{E}_{t,g} with labels ( y , y ^ ) (y,\hat{y}) 
+ 8 
+ w g , y → y ^ ← | U g , y → y ^ | ​ | y − y ^ | w_{g,y\to\hat{y}}\leftarrow|U_{g,y\to\hat{y}}|\,|y-\hat{y}| 
+ 9 
+ U ← U\leftarrow highest-scoring nonempty cell outside ℬ t \mathcal{B}_{t} 
+ 10 
+ Step 2: Feedback Agent 
+ 11 
+ for k = 1 k=1 to | U | |U| do 
+ 12 
+ d k ← Diagnose ⁡ ( z k , ℛ t , g ) d_{k}\leftarrow\operatorname{Diagnose}(z_{k},\mathcal{R}_{t,g}) 
+ 13 
+ 𝒫 0 ← ∅ \mathcal{P}_{0}\leftarrow\varnothing 
+ 14 
+ for k = 1 k=1 to | U | |U| do 
+ 15 
+ ℳ ← { m ∈ 𝒫 k − 1 : m ​  matches  ​ d k } \mathcal{M}\leftarrow\{m\in\mathcal{P}_{k-1}:m\text{ matches }d_{k}\} 
+ 16 
+ if ℳ ≠ ∅ \mathcal{M}\neq\varnothing then 
+ 17 
+ Add z k z_{k} to the matching pattern, merging matches as needed 
+ 18 
+ else 
+ 19 
+ Create a pattern from ( z k , d k ) (z_{k},d_{k}) 
+ 20 
+ Record the updated pattern set as 𝒫 k \mathcal{P}_{k} 
+ 21 
+ Step 3: Rubric Agent 
+ 22 
+ 𝒬 ← ∅ \mathcal{Q}\leftarrow\varnothing 
+ 23 
+ for m m in the top three patterns of 𝒫 | U | \mathcal{P}_{|U|} by support count do 
+ 24 
+ Retrieve ℰ m \mathcal{E}_{m} and 𝒞 m + \mathcal{C}_{m}^{+} 
+ 25 
+ p m ← A rub ​ ( m , ℰ m , ℛ t , g , 𝒞 m + ) p_{m}\leftarrow A_{\mathrm{rub}}(m,\mathcal{E}_{m},\mathcal{R}_{t,g},\mathcal{C}_{m}^{+}) 
+ 26 
+ if p m p_{m} passes static checks then 𝒬 ← 𝒬 ∪ { p m } \mathcal{Q}\leftarrow\mathcal{Q}\cup\{p_{m}\} 
+ 27 
+ Step 4: Candidate Evaluation and Version Selection 
+ 28 
+ a g ​ ( S ) = Acc ⁡ ( ℛ t ⊕ S , 𝒟 val , g ) a_{g}(S)=\operatorname{Acc}(\mathcal{R}_{t}\oplus S,\mathcal{D}_{\mathrm{val},g}) 
+ 29 
+ 𝒬 + ← { p ∈ 𝒬 : a g ​ ( { p } ) ≥ a g ​ ( ∅ ) } \mathcal{Q}^{+}\leftarrow\{p\in\mathcal{Q}:a_{g}(\{p\})\geq a_{g}(\varnothing)\} 
+ 30 
+ Find S ⋆ ⊆ 𝒬 + S^{\star}\subseteq\mathcal{Q}^{+} maximizing a g ​ ( S ) a_{g}(S) 
+ 31 
+ Break ties in favor of fewer rule changes 
+ 32 
+ if a g ​ ( S ⋆ ) > a g ​ ( ∅ ) a_{g}(S^{\star})>a_{g}(\varnothing) then 
+ 33 
+ Apply S ⋆ S^{\star} to the rules for g g in ℛ t + 1 \mathcal{R}_{t+1} 
+ 34 
+ else 
+ 35 
+ ℬ t + 1 ← ℬ t + 1 ∪ { U } \mathcal{B}_{t+1}\leftarrow\mathcal{B}_{t+1}\cup\{U\} 
+ 36 
+ return ℛ t + 1 , ℬ t + 1 \mathcal{R}_{t+1},\mathcal{B}_{t+1} 
+ Feedback Agent. The agent identifies recurring error patterns in the selected errors. It first diagnoses each error in the selected confusion cell using the original instance, the Judge’s predicted label and rationale, the human reference label, and the applicable rubric. For each case, it analyzes (1) the key facts about the query and item, (2) why the original judgment was wrong, (3) what supports the human reference label, (4) the decision boundary between the predicted and reference labels, and (5) which existing rules are most relevant and whether key evidence is missing. It outputs a structured diagnosis d k d_{k} for each case, recording the cause of the error, the basis for the reference label, and the decision boundary. These diagnoses support subsequent error pattern grouping and help identify problems that rubric revisions can address. 
+ The agent then groups errors into recurring patterns. It uses the case-level diagnoses to group errors with similar causes and decision boundaries within the same confusion cell and industry. 
+ The agent updates the pattern set one case at a time. For case k k , it receives the diagnosis d k d_{k} and the existing pattern set 𝒫 k − 1 \mathcal{P}_{k-1} and chooses one of three actions. It (1) assigns the case to an existing pattern if the cause matches, (2) creates a pattern if none explains the cause, or (3) merges existing patterns and adds the current case if the diagnosis shows that they share a decision boundary. Let 𝒫 k \mathcal{P}_{k} denote the pattern set after the first k k diagnoses. The update is 
+ 𝒫 0 = ∅ , 𝒫 k = F group ​ ( 𝒫 k − 1 , d k ) . \mathcal{P}_{0}=\varnothing,\qquad\mathcal{P}_{k}=F_{\mathrm{group}}(\mathcal{P}_{k-1},d_{k}). 
+ (7) 
+ Each pattern records its ID, description, common cause, correct decision boundary, and the IDs and count of its supporting cases. To limit patch generation and validation costs, REAL ranks patterns by support count in the selected confusion cell for each industry and passes up to three to the Rubric Agent for patch proposals. 
+ Rubric Agent. The agent receives up to three selected error patterns from each industry, their supporting cases, and the current industry rubric. It generates one proposal per pattern. For each selected pattern m m in industry g g , the agent uses its supporting errors ℰ m \mathcal{E}_{m} and the current industry rubric ℛ t , g \mathcal{R}_{t,g} to propose a revision. It uses similar, correctly judged cases from the same industry, denoted by 𝒞 m + \mathcal{C}_{m}^{+} , as references for defining the scope of the revision. It checks whether the existing rules cover the desired decision boundary and chooses one of two operations. (1) Modify. If an existing rule targets the appropriate label but its conditions are too broad, too narrow, or missing a relevant exclusion, the agent revises those conditions. (2) Add. If the boundary is uncovered, the agent adds a rule. When distinct conditions warrant different labels, it can add a separate rule for a nonoverlapping condition and assign the corresponding label to it. 
+ The agent generates one candidate patch for each pattern, as expressed below. 
+ p m = A rub ​ ( m , ℰ m , ℛ t , g , 𝒞 m + ) . p_{m}=A_{\mathrm{rub}}\bigl(m,\mathcal{E}_{m},\mathcal{R}_{t,g},\mathcal{C}_{m}^{+}\bigr). 
+ (8) 
+ A patch is represented as the tuple p m = ( op m , rule m , reason m , cases m ) p_{m}=(\mathrm{op}_{m},\mathrm{rule}_{m},\mathrm{reason}_{m},\mathrm{cases}_{m}) . The operation op m \mathrm{op}_{m} specifies an addition or modification. The field rule m \mathrm{rule}_{m} contains the proposed rule. The field reason m \mathrm{reason}_{m} explains how the revision addresses the error pattern, and cases m \mathrm{cases}_{m} records supporting cases. The system checks the patch structure, industry scope, and rule ID before evaluation. 
+ Candidate Evaluation and Version Selection. Let ℛ t \mathcal{R}_{t} denote the current rubric and Δ ​ ℛ g \Delta\mathcal{R}_{g} a set of candidate rule additions or modifications for industry g g . We evaluate up to three candidate patches per industry. First, we apply each patch individually to ℛ t \mathcal{R}_{t} to obtain a candidate rubric ℛ t ⊕ Δ ​ ℛ g \mathcal{R}_{t}\oplus\Delta\mathcal{R}_{g} . With the Judge configuration fixed, we compare the candidate and current rubrics on the same industry validation set 𝒟 val , g \mathcal{D}_{\mathrm{val},g} . Patches that reduce accuracy are discarded. Patches that maintain or improve accuracy advance to the next step. 
+ Multiple rules can apply to the same instance, so individual patch gains cannot simply be added. Within each industry, REAL compares three options: (1) keeping the current rubric, (2) applying each patch with a nonnegative gain individually, and (3) combining multiple patches with nonnegative individual gains. Each combination is evaluated on the same validation set. REAL selects the option with the largest measured accuracy gain, breaking ties in favor of fewer changes. 
+ REAL merges the selected changes with positive gains across industries to form ℛ t + 1 \mathcal{R}_{t+1} for subsequent annotation. Industries without a positive gain retain their existing rules. If a confusion cell yields no option with a positive gain, it is marked as attempted and excluded from cell selection in the next round. Once the rubric is updated, REAL proceeds to the next iteration. Fig.  2 illustrates this process with a round 1 example from the gaming industry, where REAL addresses a 2 → 3 2\to 3 confusion by adding a rule for game download queries. 
+ V Experiments 
+ We evaluate REAL framework in terms of annotation quality, the contributions of its main components, and the utility of its labels in downstream training and online deployment. The experiments address four research questions: 
+ • 
+ RQ1 (Annotation Quality): How accurately does REAL reproduce human relevance judgments across industrial and public datasets? 
+ • 
+ RQ2 (Component Contributions): How do evidence analysis, rubric guidance, and selective verification contribute to annotation quality? 
+ • 
+ RQ3 (Rubric Evolution): How do rubric representation, organization, and error-feedback refinement affect annotation quality? 
+ • 
+ RQ4 (Industrial Utility): Do REAL-generated labels improve downstream relevance models at a fixed human labeling budget and does their use in the relevance pipeline improve online performance? 
+ To this end, we perform extensive comparisons and detailed ablation studies on real-world datasets and evaluate how REAL-generated annotations affect downstream model performance. The results collectively demonstrate that REAL establishes a new state of the art in agentic search relevance annotation. 
+ V-A Experimental Setup 
+ V-A 1 Datasets 
+ We evaluate REAL across four real-world search relevance datasets spanning video content search (KVAS and MSRD) and product search (ESCI and WANDS). The basic information of the four datasets is summarized in Table  I . KVAS is a proprietary industrial search advertising dataset, while the others are publicly available. 
+ TABLE I: Evaluation datasets. Size denotes the number of evaluated query–candidate pairs. 
+ Dataset 
+ Type 
+ Size 
+ Classes 
+ Visual Input 
+ KVAS 
+ Video 
+ 6,000 
+ 4 
+ ✓ \checkmark 
+ MSRD 
+ Video 
+ 1,000 
+ 2 
+ × \times 
+ ESCI 
+ Product 
+ 1,000 
+ 4 
+ × \times 
+ WANDS 
+ Product 
+ 1,000 
+ 3 
+ × \times 
+ For each public dataset, we use random seed 42 to construct an evaluation subset of 1,000 query–candidate pairs, with approximately equal numbers of samples across relevance classes. 
+ • 
+ KVAS Dataset: KVAS is a proprietary dataset sampled from live traffic on Kuaishou’s search advertising platform. The evaluation set contains 6,000 query–short-video ad pairs with four-level relevance labels. To reduce inter-annotator disagreement, each pair is independently labeled by two annotators and then checked by a quality reviewer who can access both annotations. Item inputs include the video title and sampled frames. 
+ • 
+ MSRD Dataset: MSRD is a movie search relevance dataset  [ 41 ] with binary relevance labels. Each sample pairs a query with a candidate movie. Queries cover aspects such as actors, directors, genres, themes, and cultural context. 
+ • 
+ ESCI Dataset: The Amazon Shopping Queries Dataset  [ 42 ] spans multiple retail categories. Each query–product pair is labeled Exact, Substitute, Complement, or Irrelevant. Product information includes the title, description, bullet points, brand, and color. 
+ • 
+ WANDS Dataset: The Wayfair Annotation Dataset  [ 43 ] covers furniture and home goods. Query–product pairs receive one of three relevance grades: Exact, Partial, or Irrelevant. 
+ V-A 2 Baselines 
+ We evaluate the performance of our proposed REAL system against the following 12 baselines across three categories.
+ Direct judgment. Zero-Shot  [ 44 ] prompts the model to judge relevance without examples. Multi-Criteria  [ 14 ] evaluates relevance along several dimensions using structured prompts. DNA-Prompt  [ 13 ] structures the judgment around descriptions, narratives, and aspects.
+ Augmented judgment. Binary-Graded  [ 9 ] first makes a binary decision and then assigns a finer relevance grade. Multi-Stage  [ 7 ] refines relevance judgments across successive stages. Self-Instruct  [ 27 ] generates fixed annotation guidelines from labeled examples and applies them to new pairs. RAG-MMR  [ 2 ] retrieves relevant and diverse examples to guide judgment. RAER  [ 8 ] generates query-specific criteria and applies them to relevance judgment.
+ Ensemble or multi-agent judgment. Prompt-Blender  [ 9 ] aggregates judgments from multiple prompt formulations. LLM-Blender  [ 9 ] aggregates judgments from multiple LLMs. CollabEval  [ 22 ] uses discussion among agents to build consensus. HIERA  [ 10 ] coordinates specialized agents hierarchically to analyze the query, the candidate, and their relationship. 
+ V-A 3 Metrics 
+ We evaluate relevance annotation using three metrics. Accuracy (Acc) means the proportion of correctly classified query–result pairs. Macro-F1 (F1) averages the F1 scores computed separately for each relevance class, giving all classes equal weight  [ 45 ] . Cohen’s kappa ( κ \kappa )  [ 46 ] assesses agreement between predicted and ground-truth labels while accounting for chance agreement.
+For Acc, we use a two-sided exact paired McNemar test  [ 47 ] . For macro-F1 and Cohen’s κ \kappa , we use a query-clustered paired bootstrap (5,000 resamples). We apply Bonferroni correction  [ 48 ] across baselines for each dataset and metric. 
+ V-A 4 Implementation Details 
+ We use Qwen3.5-9B  [ 49 ] as the default model for relevance judgment. The standard judgment prompt contains the original query–item pair and brief definitions of the relevance grades. We preserve the core mechanisms of each baseline and adapt its implementation to the available data and computational resources under a common evaluation protocol. Self-Instruct generates a guideline for each dataset from 200 labeled training examples held out from evaluation. For each evaluation pair, RAG-MMR retrieves the 50 most similar examples from a deduplicated training pool, selects eight using MMR, and adds their queries, titles, and labels to the prompt. RAER generates a query-specific guideline from the current query and the relevance grade definitions. Prompt-Blender reuses the prompts from Zero-Shot, Multi-Criteria, and DNA-Prompt to make separate relevance judgments and selects the final label by majority vote. On KVAS, both HIERA and REAL use query click histories and dense captions. LLM-Blender aggregates predictions from Qwen3.5-9B, Qwen3.6-27B, and MiniCPM-V-2.6  [ 50 ] . CollabEval uses Qwen3.5-9B, MiniCPM-V-2.6, and Qwen3-VL-8B-Instruct  [ 51 ] as evaluators and Qwen3.6-27B as the final judge. REAL uses Qwen3.6-27B  [ 52 ] for counterfactual verification and rubric evolution.
+Given that query history clicks and dense captions are unavailable for the public datasets, so REAL uses additional dataset-provided item metadata as supplementary evidence. Beyond item titles, we use movie synopses, genres, directors, release years, and cast information for MSRD. For ESCI, we use product descriptions, bullet points, brands, and colors. For WANDS, we use product descriptions, categories, and attributes. We initialize a separate rubric for each dataset based on its relevance criteria.
+For rubric evolution on KVAS, we run four rounds, each using about 10,000 human-reviewed annotations as feedback. On the public datasets, we use the ground-truth labels to identify annotation errors in place of human review. For each, we run one round of rubric evolution, using a development set of 6,000 query–item pairs to identify errors and a validation set of 3,000 pairs to evaluate candidate revisions. The development, validation, and test sets are disjoint at the item level. 
+ TABLE II: Overall performance comparison on different datasets. Bold : best, underline : second best, *: p < 0.05 p<0.05 . 
+ KVAS 
+ MSRD 
+ ESCI 
+ WANDS 
+ Method 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Zero-Shot 
+ 0.592 * 
+ 0.343 * 
+ 0.278 * 
+ 0.679 * 
+ 0.649 * 
+ 0.358 * 
+ 0.483 * 
+ 0.476 * 
+ 0.311 * 
+ 0.610 * 
+ 0.605 * 
+ 0.415 * 
+ Multi-Criteria 
+ 0.612 * 
+ 0.408 * 
+ 0.350 * 
+ 0.652 * 
+ 0.610 * 
+ 0.304 * 
+ 0.494 * 
+ 0.486 * 
+ 0.325 * 
+ 0.623 * 
+ 0.615 * 
+ 0.435 * 
+ DNA-Prompt 
+ 0.594 * 
+ 0.371 * 
+ 0.297 * 
+ 0.651 * 
+ 0.609 * 
+ 0.302 * 
+ 0.493 * 
+ 0.486 * 
+ 0.324 * 
+ 0.615 * 
+ 0.608 * 
+ 0.423 * 
+ Binary-Graded 
+ 0.593 * 
+ 0.386 * 
+ 0.343 * 
+ – 
+ – 
+ – 
+ 0.495 * 
+ 0.493 * 
+ 0.327 * 
+ 0.558 * 
+ 0.551 * 
+ 0.337 * 
+ Multi-Stage 
+ 0.566 * 
+ 0.335 * 
+ 0.251 * 
+ – 
+ – 
+ – 
+ 0.484 * 
+ 0.444 * 
+ 0.312 * 
+ 0.581 * 
+ 0.565 * 
+ 0.371 * 
+ Self-Instruct 
+ 0.593 * 
+ 0.395 * 
+ 0.322 * 
+ 0.669 * 
+ 0.633 * 
+ 0.338 * 
+ 0.518 * 
+ 0.516 * 
+ 0.357 * 
+ 0.629 * 
+ 0.607 * 
+ 0.444 * 
+ RAG-MMR 
+ 0.638 * 
+ 0.441 * 
+ 0.418 * 
+ 0.702 * 
+ 0.678 * 
+ 0.404 * 
+ 0.517 * 
+ 0.517 * 
+ 0.356 * 
+ 0.624 * 
+ 0.616 * 
+ 0.436 * 
+ RAER 
+ 0.591 * 
+ 0.354 * 
+ 0.290 * 
+ 0.659 * 
+ 0.622 * 
+ 0.318 * 
+ 0.521 * 
+ 0.520 * 
+ 0.361 * 
+ 0.664 * 
+ 0.664 * 
+ 0.496 * 
+ Prompt-Blender 
+ 0.603 * 
+ 0.393 * 
+ 0.326 * 
+ 0.662 * 
+ 0.626 * 
+ 0.324 * 
+ 0.520 * 
+ 0.516 * 
+ 0.360 * 
+ 0.644 * 
+ 0.644 * 
+ 0.466 * 
+ LLM-Blender 
+ 0.632 * 
+ 0.414 * 
+ 0.384 * 
+ 0.754 * 
+ 0.742 * 
+ 0.508 * 
+ 0.497 * 
+ 0.490 * 
+ 0.329 * 
+ 0.632 * 
+ 0.632 * 
+ 0.448 * 
+ CollabEval 
+ 0.656 * 
+ 0.500 * 
+ 0.468 * 
+ 0.737 * 
+ 0.722 * 
+ 0.474 * 
+ 0.485 * 
+ 0.473 * 
+ 0.313 * 
+ 0.621 * 
+ 0.619 * 
+ 0.432 * 
+ HIERA 
+ 0.658 * 
+ 0.522 * 
+ 0.498 * 
+ 0.729 * 
+ 0.715 * 
+ 0.458 * 
+ 0.519 * 
+ 0.518 * 
+ 0.359 * 
+ 0.617 * 
+ 0.616 * 
+ 0.426 * 
+ REAL (Ours) 
+ 0.754 
+ 0.630 
+ 0.609 
+ 0.861 
+ 0.861 
+ 0.722 
+ 0.581 
+ 0.566 
+ 0.441 
+ 0.707 
+ 0.708 
+ 0.561 
+ V-B Annotation Quality (RQ1) 
+ We evaluate how closely REAL’s relevance labels agree with human judgments across industrial and public search datasets. Table  II reports accuracy, macro-F1, and Cohen’s κ \kappa for REAL and the baselines on two video search datasets (KVAS and MSRD) and two product search datasets (ESCI and WANDS). KVAS evaluates agreement with the four-level judgments used in industrial search advertising, while the public datasets extend the comparison to movie and product search under their respective labeling criteria. Asterisks indicate significant differences from REAL for the corresponding metric (Bonferroni-adjusted p < 0.05 p<0.05 ). MSRD uses binary relevance labels, so Binary-Graded and Multi-Stage were not run on this dataset because their full pipelines are designed for multilevel grading. 
+ REAL achieves the highest accuracy, macro-F1, and Cohen’s κ \kappa on all four datasets, with the largest accuracy gains on video search. On the industrial KVAS dataset, REAL assigns the same relevance grade as human annotators to 75.4% of query–ad pairs, compared with 65.8% for HIERA, a gain of 9.6 percentage points. The largest accuracy gain occurs on MSRD, where REAL outperforms LLM-Blender, the strongest baseline, by 10.7 percentage points. These consistent improvements over the baselines across all four datasets show that REAL produces higher-quality relevance labels that more accurately reproduce human judgments. 
+ The strongest baseline changes with the search domain. On the product datasets, information-augmented judgment leads, with RAER the strongest baseline on both WANDS and ESCI, though on ESCI the leading four baselines fall within half a point of each other. On the video datasets the leaders are instead methods that ensemble judgments or coordinate multiple agents: LLM-Blender on MSRD and HIERA on KVAS. These results illustrate the limitation of improving individual stages of annotation: the strategy that works best in one setting does not consistently lead in others. REAL models the human annotation workflow as a whole and, with the same architecture, surpasses the strongest baseline in every setting. This consistency highlights the advantage of REAL’s integrated architecture across search domains. 
+ V-C Component Contributions (RQ2) 
+ All experiments in this subsection use KVAS. We also use 1,000 WANDS pairs for component ablation and 1,000 MSRD pairs for the selective counterfactual verification (SCV) study. We first evaluate the contributions of REAL’s main components to annotation quality. We then examine the respective contributions of augmented evidence and multi-agent collaboration, the sensitivity of REAL’s judgment to the choice of LLM, and SCV’s review coverage and effect. 
+ Component ablation. Table  III examines how REAL’s main components (evidence analysis, rubric guidance, and SCV) contribute to annotation quality. On KVAS and WANDS, we start from Judge Only and add these components individually and in combination. Each component improves accuracy when added on its own. Adding either analyzer improves accuracy on both datasets, and using both gives the best result among the analyzer configurations, reaching 66.6% on KVAS. This suggests that query intent and item content provide complementary evidence for judgment. On KVAS, adding the rubric to both analyzers raises accuracy to 74.5%, compared with 67.9% for the rubric alone. This suggests that the analyzers’ findings help the Judge identify and apply the relevant rubric rules. On WANDS, combining the rubric with SCV yields 68.7% accuracy, exceeding either component alone (66.5% for the rubric and 64.1% for SCV). This gain is consistent with the rubric’s role in guiding the review agent to assess whether the evidence supports an alternative label. The full configuration achieves the highest accuracy on both datasets, highlighting the distinct and complementary roles of evidence analysis, rubric guidance, and selective counterfactual verification in REAL’s annotation workflow. 
+ TABLE III: Comparison and ablation results on KVAS and WANDS. 
+ KVAS 
+ WANDS 
+ Variant 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Judge Only 
+ 0.592 
+ 0.343 
+ 0.278 
+ 0.610 
+ 0.605 
+ 0.415 
+ Judge + Query Analyzer 
+ 0.603 
+ 0.394 
+ 0.295 
+ 0.617 
+ 0.616 
+ 0.426 
+ Judge + Item Analyzer 
+ 0.647 
+ 0.482 
+ 0.461 
+ 0.627 
+ 0.625 
+ 0.441 
+ Judge + Both Analyzers 
+ 0.666 
+ 0.497 
+ 0.466 
+ 0.649 
+ 0.644 
+ 0.474 
+ Judge + Rubric 
+ 0.679 
+ 0.488 
+ 0.469 
+ 0.665 
+ 0.671 
+ 0.498 
+ Judge + Rubric + 
+ Both Analyzers 
+ 0.745 
+ 0.609 
+ 0.592 
+ 0.675 
+ 0.674 
+ 0.513 
+ Judge + SCV 
+ 0.604 
+ 0.398 
+ 0.330 
+ 0.641 
+ 0.636 
+ 0.461 
+ Judge + SCV + Rubric 
+ 0.687 
+ 0.525 
+ 0.491 
+ 0.687 
+ 0.684 
+ 0.530 
+ REAL (full system) 
+ 0.754 
+ 0.630 
+ 0.609 
+ 0.707 
+ 0.708 
+ 0.561 
+ Contributions to evidence analysis gains. Table  IV examines how augmented evidence and multi-agent collaboration contribute to annotation accuracy. On KVAS, we compare single-agent and multi-agent judgment, each with and without augmented evidence. Relative to a single Judge without augmented evidence, adding multi-agent collaboration or augmented evidence separately improves accuracy by 4.2 and 2.3 percentage points, respectively. Both designs therefore contribute to the gains from evidence analysis. Combining them yields the largest gain of 7.4 points. This pattern supports analyzing query intent and item content separately before judgment and suggests that specialized analyzers help the Judge make better use of augmented evidence. 
+ TABLE IV: Effects of augmented evidence and multi agent collaboration on KVAS. 
+ Multi Agent 
+ Augmented Evidence 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ – 
+ – 
+ 0.592 
+ 0.343 
+ 0.278 
+ – 
+ ✓ \checkmark 
+ 0.615 
+ 0.457 
+ 0.398 
+ ✓ \checkmark 
+ – 
+ 0.634 
+ 0.473 
+ 0.423 
+ ✓ \checkmark 
+ ✓ \checkmark 
+ 0.666 
+ 0.497 
+ 0.466 
+ Sensitivity to the Judge model. Table  V examines how the choice of LLM for the Judge affects annotation quality on KVAS. To limit inference cost, we uniformly sample 2,000 pairs from the 6,000-pair evaluation set. We evaluate all three models on the same pairs in a single-agent setting, providing identical augmented evidence so that the stronger models can make full use of their reasoning capabilities. Qwen3.6-27B and Claude Opus 5 improve all three metrics over the default Qwen3.5-9B, with accuracy gains of 1.3–1.7 percentage points. This shows that a stronger Judge can improve annotation quality. However, these gains are much smaller than the 7.4 and 7.9 percentage points gained on KVAS by adding evidence analysis and then rubric guidance, respectively (Table  III ). These results show that improving the annotation architecture yields greater gains than choosing a stronger LLM alone. 
+ TABLE V: Relevance annotation performance on a subset of KVAS with different LLM models. 
+ Judge Model 
+ Acc 
+ F1 
+ κ \kappa 
+ Qwen3.5-9B (default) 
+ 0.612 
+ 0.444 
+ 0.378 
+ Qwen3.6-27B 
+ 0.625 
+ 0.467 
+ 0.410 
+ Claude Opus 5 
+ 0.629 
+ 0.471 
+ 0.412 
+ TABLE VI: Effect of SCV on KVAS and MSRD. Accuracy gains are in percentage points. 
+ Reviewed pairs 
+ Reviewed accuracy 
+ Dataset 
+ Count 
+ Ratio (%) 
+ Before (%) 
+ After (%) 
+ Δ \Delta (pp) 
+ KVAS 
+ 511 
+ 8.5 
+ 50.29 
+ 60.86 
+ +10.57 
+ MSRD 
+ 78 
+ 7.8 
+ 47.44 
+ 84.62 
+ +37.18 
+ Effect of Selective counterfactual verification. Table  VI reports the number and share of pairs reviewed by SCV on KVAS and MSRD and compares their annotation accuracy before and after verification. SCV selects low-confidence judgments for review, covering about 8% of pairs on each dataset. The initial accuracy on these pairs is well below the corresponding overall accuracy reported in Table  II , indicating that review is concentrated on difficult cases. After verification, accuracy on the reviewed pairs increases on both datasets, with a larger gain of 37.18 percentage points on MSRD. These results show that targeted review improves overall annotation accuracy with little additional inference. 
+ V-D Rubric Evolution (RQ3) 
+ We conduct all experiments in this subsection on the same 6,000-pair KVAS evaluation set used in the preceding experiments, with selective counterfactual verification disabled. We compare rubric versions, track performance across evolution rounds, and ablate the mechanisms used to generate revisions. We then evaluate how the evolved rules are organized and provided to the Judge. 
+ Rubric adaptation and refinement. 
+Table  VII examines whether human annotation criteria can be directly applied by the LLM Judge and whether further adaptation improves their utility. With the multi-agent judgment architecture fixed, the human-written rubric yields accuracy comparable to using no rubric (0.665 vs. 0.666). This suggests that providing criteria written for human annotators is not sufficient to improve the Judge’s accuracy. The initial REAL rubric expresses the same criteria as explicit, structured rules intended to make their application clearer to the Judge, but achieves only a modest increase to 0.670. Error-feedback refinement provides a substantially larger gain, raising accuracy to 0.745, with corresponding improvements in macro-F1 and Cohen’s κ \kappa (0.504 to 0.609 and 0.484 to 0.592). Together, these results suggest that the value of rubric guidance depends on how effectively the rules specify the decision boundaries encountered by the Judge. An initial reformulation offers a starting point, while feedback from annotation errors enables further revisions to address gaps and ambiguities exposed during use. 
+ TABLE VII: Effect of rubric adaptation and refinement on KVAS. The evolved REAL rubric is obtained after four rounds of evolution. 
+ Rubric 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ No Rubric 
+ 0.666 
+ 0.497 
+ 0.466 
+ Human Rubric 
+ 0.665 
+ 0.502 
+ 0.470 
+ Initial REAL Rubric 
+ 0.670 
+ 0.504 
+ 0.484 
+ Evolved REAL Rubric 
+ 0.745 
+ 0.609 
+ 0.592 
+ Performance across evolution rounds. 
+Fig.  3 shows substantial early gains followed by smaller additional improvements on the fixed KVAS evaluation set. Accuracy rises from 0.670 to 0.726 after the first round and reaches 0.745 after the fourth. The first round accounts for approximately three quarters of the total 7.5-percentage-point gain, while the subsequent three rounds contribute another 1.9 points. This pattern is consistent with a narrowing scope for further improvement as rubric revisions address gaps relevant to the evaluated cases. The smaller gains in later rounds do not imply that rubric maintenance becomes unnecessary in production. Changes in queries, ad content, and traffic composition may expose decision boundaries not adequately covered by the current rubric. This motivates periodic reassessment using recent human-reviewed examples and further refinement when new gaps emerge. The present experiment measures improvement on a fixed evaluation set; it does not directly evaluate adaptation to temporal distribution shifts. 
+ Fig. 3: Accuracy across rubric evolution rounds on the 6,000-pair KVAS evaluation set, with selective counterfactual verification disabled. Round 0 uses the initial REAL rubric. 
+ Contributions of evolution mechanisms. 
+All three ablations reduce the one-round improvement over the initial rubric (Table  VIII ). Removing error clustering has the largest effect, reducing accuracy from 0.726 to 0.678 and leaving only a 0.8-percentage-point gain over the initial rubric. Removing industry grouping and confusion grouping yields smaller but still substantial reductions of 3.7 and 2.2 points, respectively. These results support organizing errors by relevant context and recurring patterns before generating rubric revisions, rather than treating error feedback as an undifferentiated collection of cases. 
+ TABLE VIII: Ablation of rubric evolution mechanisms on KVAS. All evolution variants start from the same initial rubric and run for one round. Accuracy changes are in percentage points. 
+ Variant 
+ Acc 
+ 𝚫 \boldsymbol{\Delta} vs. Init 
+ 𝚫 \boldsymbol{\Delta} vs. Full 
+ Initial Rubric 
+ 0.670 
+ — 
+ — 
+ Full (one round) 
+ 0.726 
+ +5.6 
+ — 
+ w/o Industry Grouping 
+ 0.689 
+ +1.9 
+ − 3.7 -3.7 
+ w/o Confusion Grouping 
+ 0.704 
+ +3.4 
+ − 2.2 -2.2 
+ w/o Error Clustering 
+ 0.678 
+ +0.8 
+ − 4.8 -4.8 
+ Rubric organization. 
+Table  IX shows the benefit of providing only the applicable industry rules alongside the common rubric. This configuration achieves 0.745 accuracy, compared with 0.664 using the common rubric alone and 0.731 using the full rubric. The full rubric also requires an extended context limit. Industry-specific rule selection therefore improves accuracy while reducing the amount of rubric text processed by the Judge, helping lower inference cost. 
+ TABLE IX: Effect of rule-input organization on KVAS using the evolved rubric. Dashes indicate that the full rubric exceeds the default context limit. 
+ Rubric 
+ Acc 
+ F1 
+ 𝜿 \boldsymbol{\kappa} 
+ Common Rubric 
+ 0.664 
+ 0.458 
+ 0.448 
+ Full Rubric (Default Limit) 
+ – 
+ – 
+ – 
+ Full Rubric (Extended Limit) 
+ 0.731 
+ 0.582 
+ 0.573 
+ Common + Industry Rubric (Ours) 
+ 0.745 
+ 0.609 
+ 0.592 
+ V-E Industrial Utility (RQ4) 
+ We evaluate whether REAL’s annotation output translates into downstream model improvements and online benefits. We first describe annotation throughput, then assess training with REAL-generated labels at matched human labeling budgets, and finally report an online A/B test. 
+ Annotation production. 
+REAL produces approximately 50,000 labels per day using two servers equipped with eight V100 GPUs each, compared with approximately 5,000 labels per day from the human annotation team. This additional output enables us to expand the training data without increasing the number of human-labeled examples. Based on these production rates, the downstream experiments supplement each human-labeled example with ten REAL-labeled examples produced over the same period. 
+ Downstream evaluation. 
+We assess the utility of automatic labels as additional training supervision. For each human labeling budget of H H examples, we compare training on H H human-labeled examples alone with training on the same examples supplemented by 10 ​ H 10H REAL-labeled examples. Both settings fine-tune the same pretrained Qwen3.5-9B checkpoint using the query, video title, and five video frames as input, and are evaluated on the same held-out set of 5,000 examples. The comparison holds the human-labeled training data fixed while allowing the total training-set size to increase. 
+ As shown in Fig.  4 , adding REAL-generated labels improves accuracy by 3.18–5.18 percentage points across five human labeling budgets ranging from 5,000 to 50,000 examples. The improvement is larger when fewer human labels are available and narrows as the human-labeled dataset grows, while remaining positive at every evaluated budget. REAL’s additional annotation output thus provides useful training supervision across the evaluated settings, with the greatest incremental benefit at smaller human labeling budgets. 
+ Fig. 4: Downstream model accuracy at matched human labeling budgets. For a budget of H H human-labeled examples, the mixed setting uses the same H H examples plus 10 ​ H 10H REAL-labeled examples. Both settings are evaluated on the same held-out set of 5,000 examples. 
+ Online A/B test. 
+REAL operates in the offline annotation pipeline rather than scoring ads at request time. We continue training the 9B teacher relevance model with REAL-generated labels added to its training data, then distill the updated teacher into the online BERT student. The control and treatment groups use the same student architecture, input features, and serving pipeline; the experimental change is the addition of REAL-generated labels to the teacher’s training data. 
+ We conduct an eleven-day online A/B test on Kuaishou’s search advertising platform, allocating 26.92% of traffic to the production BERT model and 13.46% to the student distilled from the REAL-updated teacher. The latter improves the core advertising revenue metric by 1.11%. For relevance evaluation, we sample 1,000 query–ad pairs from the top-8 results in each group for human annotation and define the bad-case rate as the proportion assigned relevance grades 0 or 1. This rate decreases by 3 percentage points, demonstrating gains in both revenue and human-assessed ad relevance. 
+ VI Conclusion 
+ We presented REAL, a multi-agent framework for industrial search relevance annotation. Drawing on the human annotation workflow, REAL integrates evidence gathering, judgment, review, and rubric updating into a collaborative system. REAL is the first to formulate rubric updating for search relevance annotation as an iterative optimization problem. It uses feedback from annotation errors to propose rubric revisions and applies the revised rubric in subsequent annotation batches. Across four real-world datasets, REAL outperforms all evaluated baselines. At a fixed human annotation budget, adding REAL-generated labels to the training data improves the downstream model’s accuracy by 3.18 percentage points. In an online A/B test on Kuaishou’s search advertising platform, revenue increased by 1.11% and the human-assessed top-8 bad-case rate fell by 3 percentage points. These results demonstrate REAL’s effectiveness and commercial value for automated relevance annotation in industrial search. 
+ Acknowledgment of AI-Generated Content 
+ In accordance with IEEE guidelines on the use of generative AI tools, we disclose that generative AI technologies, i.e., ChatGPT, were used to assist in grammar checking and language polishing during the preparation of this paper. All research ideas, experiments, analyses, and writing were conducted and critically reviewed by the authors. No part of the scientific content or creative reasoning
+has been generated or substantially rewritten by generative AI tools. 
+ References 
+ [1] 
+ G. Gan, K. Gao, L. Wang, S. Jiang, and P. Jiang (2025) 
+ HCMRM: a high-consistency multimodal relevance model for search ads .
+ In Companion Proceedings of the ACM Web Conference 2025 ,
+ External Links: Document ,
+ Link 
+ Cited by: §I .
+ [2] 
+ J. Sachdev, S. D. Rosario, A. Phatak, H. Wen, S. Kirti, and C. Tripathy (2024) 
+ Automated query-product relevance labeling using large language models for e-commerce search .
+ In Proceedings of the 8th International Conference on Natural Language Processing and Information Retrieval ,
+ pp. 32–40 .
+ External Links: Document ,
+ Link 
+ Cited by: §I ,
+ §I ,
+ §I ,
+ §II-A ,
+ §V-A2 .
+ [3] 
+ Global E-Commerce Search Relevance Team (2026) 
+ A case-driven multi-agent framework for e-commerce search relevance .
+ arXiv preprint arXiv:2605.05991 .
+ External Links: Link 
+ Cited by: §I .
+ [4] 
+ E. M. Voorhees (1998) 
+ Variations in relevance judgments and the measurement of retrieval effectiveness .
+ In Proceedings of SIGIR ,
+ Cited by: §I .
+ [5] 
+ P. Bailey, N. Craswell, I. Soboroff, P. Thomas, A. P. de Vries, and E. Yilmaz (2008) 
+ Relevance assessment: are judges exchangeable and does it matter? .
+ In Proceedings of SIGIR ,
+ Cited by: §I .
+ [6] 
+ S. Upadhyay, R. Pradeep, N. Thakur, D. Campos, N. Craswell, I. Soboroff, H. T. Dang, and J. Lin (2024) 
+ A large-scale study of relevance assessments with large language models: an initial look .
+ arXiv preprint arXiv:2411.08275 .
+ External Links: Link 
+ Cited by: §I .
+ [7] 
+ J. A. Schnabel, J. R. Trippas, F. Scholer, and D. Hettiachchi (2025) 
+ Multi-stage large language model pipelines can outperform GPT-4o in relevance assessment .
+ In Companion Proceedings of the ACM Web Conference 2025 ,
+ pp. 1288–1292 .
+ External Links: Link 
+ Cited by: §I ,
+ §II-A ,
+ §V-A2 .
+ [8] 
+ K. Hosseini, T. Kober, J. Krapac, R. Vollgraf, W. Cheng, and A. Peleteiro Ramallo (2025) 
+ Retrieve, annotate, evaluate, repeat: leveraging multimodal LLMs for large-scale product retrieval evaluation .
+ In Advances in Information Retrieval (ECIR) ,
+ pp. 149–163 .
+ External Links: Link 
+ Cited by: §I ,
+ §I ,
+ §II-B ,
+ §V-A2 .
+ [9] 
+ H. A. Rahmani, E. Yilmaz, N. Craswell, and B. Mitra (2025) 
+ JudgeBlender: ensembling automatic relevance judgments .
+ In Companion Proceedings of the ACM Web Conference 2025 ,
+ pp. 1268–1272 .
+ External Links: Document ,
+ Link 
+ Cited by: §I ,
+ §II-A ,
+ §II-A ,
+ §V-A2 .
+ [10] 
+ P. S. Akash, P. Gampa, C. Shen, Y. Chen, and S. M. Sarwar (2026) 
+ HIERA: hierarchical multi-agent relevance assessment for content discovery systems .
+ arXiv preprint arXiv:2608.00785 .
+ External Links: Link 
+ Cited by: §I ,
+ §I ,
+ §II-A ,
+ §V-A2 .
+ [11] 
+ M. Ban, J. Choi, H. Min, N. H. Kim, M. Kim, J. Lee, and H. Song (2026) 
+ Completing missing annotation: multi-agent debate for accurate and scalable relevance assessment for IR benchmarks .
+ In Proceedings of the Fourteenth International Conference on Learning Representations ,
+ External Links: Link 
+ Cited by: §I ,
+ §II-A .
+ [12] 
+ K. W. Kim, J. Kim, and A. Aizawa (2026) 
+ Refining and reusing annotation guidelines for LLM annotation .
+ In Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+ pp. 37951–37964 .
+ External Links: Document ,
+ Link 
+ Cited by: §I ,
+ §II-B .
+ [13] 
+ P. Thomas, S. Spielman, N. Craswell, and B. Mitra (2024) 
+ Large language models can accurately predict searcher preferences .
+ In Proceedings of SIGIR ,
+ pp. 1930–1940 .
+ External Links: Document ,
+ Link 
+ Cited by: §II-A ,
+ §V-A2 .
+ [14] 
+ N. Mehrdad, H. Mohapatra, M. Bagdouri, P. Chandran, A. Magnani, X. Cai, A. Puthenputhussery, S. Yadav, T. Lee, C. Zhai, and C. Liao (2024) 
+ Large language models for relevance judgment in product search .
+ arXiv preprint arXiv:2406.00247 .
+ External Links: Link 
+ Cited by: §II-A ,
+ §V-A2 .
+ [15] 
+ S. Upadhyay, R. Pradeep, N. Thakur, N. Craswell, and J. Lin (2024) 
+ UMBRELA: UMbrela is the (Open-Source Reproduction of the) Bing RELevance Assessor .
+ arXiv preprint arXiv:2406.06519 .
+ External Links: Link 
+ Cited by: §II-A .
+ [16] 
+ J. Carbonell and J. Goldstein (1998) 
+ The use of MMR, diversity-based reranking for reordering documents and producing summaries .
+ In Proceedings of SIGIR ,
+ External Links: Link 
+ Cited by: §II-A .
+ [17] 
+ J. Keller, M. Fröbe, B. Engelmann, F. Haak, T. Breuer, B. Larsen, and P. Schaer (2026) 
+ Formalized information needs improve large-language-model relevance judgments .
+ In Proceedings of SIGIR 2026 ,
+ External Links: Document ,
+ Link 
+ Cited by: §II-A .
+ [18] 
+ N. Farzi and L. Dietz (2024) 
+ An Exam-based Evaluation Approach Beyond Traditional Relevance Judgments .
+ arXiv preprint arXiv:2402.00309 .
+ External Links: Link 
+ Cited by: §II-A .
+ [19] 
+ L. Zheng, W. Chiang, Y. Sheng, S. Zhuang, Z. Wu, Y. Zhuang, Z. Lin, Z. Li, D. Li, E. P. Xing, H. Zhang, J. E. Gonzalez, and I. Stoica (2023) 
+ Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena .
+ arXiv preprint arXiv:2306.05685 .
+ External Links: Link 
+ Cited by: §II-A .
+ [20] 
+ P. Wang, L. Li, L. Chen, Z. Cai, D. Zhu, B. Lin, Y. Cao, Q. Liu, T. Liu, and Z. Sui (2023) 
+ Large Language Models are not Fair Evaluators .
+ arXiv preprint arXiv:2305.17926 .
+ External Links: Link 
+ Cited by: §II-A .
+ [21] 
+ Y. Du, S. Li, A. Torralba, J. B. Tenenbaum, and I. Mordatch (2023) 
+ Improving Factuality and Reasoning in Language Models through Multiagent Debate .
+ arXiv preprint arXiv:2305.14325 .
+ External Links: Link 
+ Cited by: §II-A .
+ [22] 
+ Y. Qian, S. Zhang, Y. Zhou, H. Ding, D. Socolinsky, and Y. Zhang (2026) 
+ CollabEval: enhancing LLM-as-a-judge via multi-agent collaboration .
+ arXiv preprint arXiv:2603.00993 .
+ External Links: Link 
+ Cited by: §II-A ,
+ §V-A2 .
+ [23] 
+ R. Takehi, E. M. Voorhees, T. Sakai, and I. Soboroff (2025) 
+ LLM-assisted relevance assessments: when should we ask LLMs for help? .
+ In Proceedings of SIGIR 2025 ,
+ External Links: Document ,
+ Link 
+ Cited by: §II-A .
+ [24] 
+ Y. Liu, D. Iter, Y. Xu, S. Wang, R. Xu, and C. Zhu (2023) 
+ G-Eval: NLG evaluation using GPT-4 with better human alignment .
+ In Proceedings of EMNLP ,
+ pp. 2511–2522 .
+ External Links: Document ,
+ Link 
+ Cited by: §II-B .
+ [25] 
+ S. Kim, J. Suk, S. Longpre, B. Y. Lin, J. Shin, S. Welleck, G. Neubig, M. Lee, K. Lee, and M. Seo (2024) 
+ Prometheus 2: An Open Source Language Model Specialized in Evaluating Other Language Models .
+ In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing ,
+ External Links: Link 
+ Cited by: §II-B .
+ [26] 
+ N. Farzi and L. Dietz (2025) 
+ Criteria-based LLM relevance judgments .
+ In Proceedings of ICTIR ,
+ External Links: Link 
+ Cited by: §II-B .
+ [27] 
+ B. Soviero, D. Kuhn, A. Salle, and V. P. Moreira (2024) 
+ ChatGPT goes shopping: LLMs can predict relevance in eCommerce search .
+ In Advances in Information Retrieval (ECIR) ,
+ pp. 3–11 .
+ External Links: Document ,
+ Link 
+ Cited by: §II-B ,
+ §V-A2 .
+ [28] 
+ A. Madaan, N. Tandon, P. Gupta, et al. (2023) 
+ Self-Refine: iterative refinement with self-feedback .
+ arXiv preprint arXiv:2303.17651 .
+ External Links: Link 
+ Cited by: §II-B .
+ [29] 
+ N. Shinn, F. Cassano, E. Berman, A. Gopinath, K. Narasimhan, and S. Yao (2023) 
+ Reflexion: Language Agents with Verbal Reinforcement Learning .
+ arXiv preprint arXiv:2303.11366 .
+ External Links: Link 
+ Cited by: §II-B .
+ [30] 
+ Y. Zhou, A. I. Muresanu, Z. Han, K. Paster, S. Pitis, H. Chan, and J. Ba (2022) 
+ Large Language Models Are Human-Level Prompt Engineers .
+ arXiv preprint arXiv:2211.01910 .
+ External Links: Link 
+ Cited by: §II-B .
+ [31] 
+ C. Yang, X. Wang, Y. Lu, H. Liu, Q. V. Le, D. Zhou, and X. Chen (2023) 
+ Large Language Models as Optimizers .
+ arXiv preprint arXiv:2309.03409 .
+ External Links: Link 
+ Cited by: §II-B .
+ [32] 
+ R. Pryzant, D. Iter, J. Li, Y. T. Lee, C. Zhu, and M. Zeng (2023) 
+ Automatic prompt optimization with “gradient descent” and beam search .
+ In Proceedings of EMNLP ,
+ pp. 7957–7968 .
+ External Links: Document ,
+ Link 
+ Cited by: §II-B .
+ [33] 
+ Y. Chu, H. Li, K. Yang, H. Shomer, Y. Copur-Gencturk, L. Kaldaras, K. Haudek, J. Krajcik, N. Shin, H. Liu, and J. Tang (2025) 
+ A LLM-powered automatic grading framework with human-level guidelines optimization .
+ In Proceedings of the 18th International Conference on Educational Data Mining ,
+ External Links: Link 
+ Cited by: §II-B .
+ [34] 
+ K. Harada, L. Yoshida, T. Kojima, Y. Iwasawa, and Y. Matsuo (2026) 
+ Automated Refinement of Essay Scoring Rubrics for Language Models via Reflect-and-Revise .
+ In Proceedings of the 30th Conference on Computational Natural Language Learning ,
+ External Links: Link 
+ Cited by: §II-B .
+ [35] 
+ H. Dev, S. R. Mhaskar, S. Vutla, and A. Pattnaik (2026) 
+ Beyond instruction optimization: multi-agent error-driven class description refinement for LLM-based classification .
+ In Proceedings of ACL 2026, Volume 6: Industry Track ,
+ pp. 2031–2049 .
+ External Links: Document ,
+ Link 
+ Cited by: §II-B .
+ [36] 
+ Y. Chu, H. Li, K. Yang, Y. Copur-Gencturk, J. Krajcik, N. Shin, and J. Tang (2026) 
+ Confusion-aware rubric optimization for LLM-based automated grading .
+ In Proceedings of the 19th International Conference on Educational Data Mining ,
+ pp. 67–78 .
+ External Links: Document ,
+ Link 
+ Cited by: §II-B .
+ [37] 
+ H. Sun, Y. Jiang, B. Wang, Y. Hou, Y. Zhang, P. Xie, and F. Huang (2024) 
+ Retrieved In-Context Principles from Previous Mistakes .
+ In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing ,
+ External Links: Link 
+ Cited by: §II-B .
+ [38] 
+ M. Sanderson (2010) 
+ Test collection based evaluation of information retrieval systems .
+ Foundations and Trends in Information Retrieval .
+ External Links: Link 
+ Cited by: §III .
+ [39] 
+ K. Järvelin and J. Kekäläinen (2002) 
+ Cumulated gain-based evaluation of IR techniques .
+ ACM Transactions on Information Systems .
+ External Links: Link 
+ Cited by: §III .
+ [40] 
+ R. Krishna, K. Hata, F. Ren, L. Fei-Fei, and J. C. Niebles (2017) 
+ Dense-captioning events in videos .
+ In Proceedings of ICCV ,
+ External Links: Document ,
+ Link 
+ Cited by: §IV-B .
+ [41] 
+ Metarank 
+ MSRD: movie search ranking dataset .
+ Note: Dataset repository 
+ External Links: Link 
+ Cited by: 2nd item .
+ [42] 
+ C. K. Reddy, L. Màrquez, F. Valero, N. Rao, H. Zaragoza, S. Bandyopadhyay, A. Biswas, A. Xing, and K. Subbian (2022) 
+ Shopping queries dataset: a large-scale ESCI benchmark for improving product search .
+ arXiv preprint arXiv:2206.06588 .
+ External Links: Link 
+ Cited by: 3rd item .
+ [43] 
+ Y. Chen, S. Liu, Z. Liu, W. Sun, L. Baltrunas, and B. Schroeder (2022) 
+ WANDS: dataset for product search relevance assessment .
+ In Proceedings of the 44th European Conference on Information Retrieval ,
+ External Links: Link 
+ Cited by: 4th item .
+ [44] 
+ G. Faggioli, L. Dietz, C. L. A. Clarke, G. Demartini, M. Hagen, C. Hauff, N. Kando, E. Kanoulas, M. Potthast, B. Stein, and H. Wachsmuth (2023) 
+ Perspectives on large language models for relevance judgment .
+ In Proceedings of the 2023 ACM SIGIR International Conference on Theory of Information Retrieval ,
+ pp. 39–50 .
+ External Links: Document 
+ Cited by: §V-A2 .
+ [45] 
+ M. Sokolova and G. Lapalme (2009) 
+ A systematic analysis of performance measures for classification tasks .
+ Information Processing & Management .
+ External Links: Link 
+ Cited by: §V-A3 .
+ [46] 
+ J. Cohen (1960) 
+ A coefficient of agreement for nominal scales .
+ Educational and Psychological Measurement .
+ External Links: Link 
+ Cited by: §V-A3 .
+ [47] 
+ Q. McNemar (1947) 
+ Note on the sampling error of the difference between correlated proportions or percentages .
+ Psychometrika .
+ External Links: Link 
+ Cited by: §V-A3 .
+ [48] 
+ O. J. Dunn (1961) 
+ Multiple comparisons among means .
+ Journal of the American Statistical Association .
+ External Links: Link 
+ Cited by: §V-A3 .
+ [49] 
+ Qwen (2026) 
+ Qwen3.5-9B model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: §V-A4 .
+ [50] 
+ openbmb (2024) 
+ MiniCPM-V-2.6 model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: §V-A4 .
+ [51] 
+ Qwen (2025) 
+ Qwen3-VL-8B-Instruct model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: §V-A4 .
+ [52] 
+ Qwen (2026) 
+ Qwen3.6-27B model card .
+ Note: Hugging Face 
+ External Links: Link 
+ Cited by: §V-A4 .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

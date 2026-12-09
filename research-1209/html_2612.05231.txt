@@ -1,0 +1,1778 @@
+ 
+ When Does Fine-Tuning Overtake Prompting?An Accuracy and Cost Analysis ofSmall Language Models on Narrow Tasks 
+ Skip to main content 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Experimental Setup 
+ In-context learning 
+ Automatic prompt optimization 
+ Fine-tuning 
+ Cost model 
+ 3 Results 
+ ICL saturates, fine-tuning scales 
+ ICL and LoRA interact oppositely with model scale 
+ Task category shifts the ranking 
+ The cost-accuracy frontier shifts with deployment volume 
+ Deployment volume barely moves the decision boundary 
+ 4 Limitations 
+ 5 Conclusion 
+ References 
+ A Extended Related Work 
+ ICL scaling 
+ ICL versus fine-tuning 
+ Automatic prompt optimization 
+ LoRA hyperparameter sensitivity 
+ Cost and deployment efficiency 
+ B Software and Serving Configuration 
+ B.1 Model References 
+ B.2 Software Versions 
+ B.3 Inference Serving 
+ C Extended Methodology 
+ C.1 Tasks by Category 
+ Function calling (4 tasks) 
+ Classification (3 tasks) 
+ Text extraction (2 tasks) 
+ Format following (2 tasks) 
+ Text modification (3 tasks) 
+ Code (2 tasks) 
+ PII redaction (1 task) 
+ C.2 Dataset Sources and Licenses 
+ C.3 Data Splits 
+ C.4 Adaptation Methods 
+ All-samples ICL 
+ CV-greedy ICL 
+ RAG ICL 
+ LoRA fine-tuning 
+ GEPA automatic prompt optimization 
+ C.5 Evaluation 
+ Exact match (function calling, classification, PII) 
+ Multiset F1 (text extraction) 
+ IFBench loose evaluation (format following) 
+ Text modification 
+ LLM judge (Text2SQL, Docstring) 
+ C.6 Cost Methodology 
+ Throughput benchmarking 
+ LLM judge cost exclusion 
+ C.7 Token Statistics 
+ D Computational Resources 
+ Hardware 
+ Experiment scale 
+ Runtime and dollar estimate 
+ LLM judge overhead 
+ E Supporting Analyses 
+ E.1 Task Category as a Method Selector 
+ Summary 
+ E.2 Hyperparameter Sensitivity 
+ E.3 Larger-Model ICL Reference and GEPA (2 × \times ) 
+ E.4 LoRA + GEPA Combination 
+ E.5 Merged vs. Adapter Deployment 
+ E.6 GEPA Generalization Gap 
+ F Task Descriptions and Examples 
+ F.1 Function Calling 
+ ACEBench Hard and Medium 
+ SmartHome 
+ GitAssistant 
+ F.2 Classification 
+ TREC 
+ E-Commerce 
+ Injury 
+ F.3 Text Extraction 
+ Currency 
+ Dates 
+ F.4 Format Following 
+ Emoji 
+ Emoji+List 
+ F.5 Text Modification 
+ Replace 
+ Delete 
+ Insert-Before 
+ F.6 Code 
+ Text2SQL 
+ Docstring 
+ F.7 PII Redaction 
+ PII 
+ License: CC BY-SA 4.0
+arXiv:2612.05231v1 [cs.LG] 03 Dec 2026 
+ \workshoptitle 
+ On-Device Intelligence: Foundation Models under Real-World Constraints 
+ When Does Fine-Tuning Overtake Prompting?
+ An Accuracy and Cost Analysis of
+ Small Language Models on Narrow Tasks 
+ Urs Spiegelhalter
+ Affiliation:  University of Freiburg
+ Jörg K.H. Franke
+ Affiliation:  University of Freiburg
+ Affiliation:  Open-Sci Collective
+ Affiliation:  LAION
+ Frank Hutter
+ Affiliation:  University of Freiburg
+ Affiliation:  ELLIS Institute Tübingen
+ Affiliation:  Prior Labs
+ Abstract 
+ When small language models (SLMs) are deployed for narrow tasks, adapting them with a small number of labeled samples can substantially improve performance. Three adaptation families compete in this regime: in-context learning (ICL), parameter-efficient fine-tuning, and automatic prompt optimization (APO), yet no prior study compares all three at matched conditions. We compare three ICL selection strategies, fine-tuning using LoRA with per-task hyperparameter optimization, and the APO method GEPA across 17 narrow tasks, three Qwen3 model sizes, and data budgets up to 200 labeled samples. ICL sample efficiency largely saturates by 25–50 examples regardless of selection strategy, while fine-tuning keeps improving across the full budget range. Averaged over our task suite, approximately 50 labeled samples suffice for fine-tuning to overtake all ICL strategies, with the crossover occurring earlier on 0.6B and 1.7B than on 4B, although task category can shift or reverse this ordering. GEPA, in our configuration, is not competitive. A throughput-calibrated two-component cost analysis shows that, under single-task serving with merged adapters, data availability rather than deployment volume is the main driver of the cost-optimal method. 
+ 1 Introduction 
+ Language models are increasingly deployed not only as general-purpose assistants but as
+specialized components for tasks like extracting dates from invoices, generating
+structured API calls, and redacting personally identifiable information.
+We call such workloads narrow tasks : each operates in a fixed, narrow domain
+with the same type of input, the same type of output, and the same procedure on
+every instance. Cross-sample variation lies in surface form alone, not in what the
+sample asks the model to do.
+This contrasts with broad benchmark tasks such as MMLU, where each sample requires
+different subject-matter knowledge, or GSM8K, where each sample is a distinct
+reasoning problem. Classification with a small label set is narrow by this
+definition.
+Small language models (SLMs) enable more cost-efficient and low-latency inference, since a 0.6B to 4B model can run on a single consumer-grade GPU in a local compute infrastructure. To adapt SLMs to a narrow task, three adaptation families compete: in-context learning 
+(ICL), where demonstrations are provided at inference time;
+ parameter-efficient fine-tuning , here LoRA  ( Hu et al., 2022 ) , which updates
+low-rank weight matrices while the base model stays shared;
+and APO , which searches over
+natural-language
+instructions  ( Pryzant et al., 2023 ; Agrawal et al., 2026 ) . 
+ Existing comparisons operate in adjacent regimes. ICL scaling has been
+characterized at 7B and
+above  ( Agarwal et al., 2024 ; Bertsch et al., 2025 ) ,
+with non-monotonic scaling documented across model
+families  ( Hu et al., 2025 ; Zou et al., 2025 ) , while ≤ {\leq} 4B evidence is
+limited to broad benchmarks and classification, with heterogeneous or declining
+results  ( Bohnet et al., 2025 ; Zou et al., 2025 ) .
+Fine-tuning remains effective at small model scales where ICL fails.
+Break-even budgets range from ∼ {\sim} 16 to over 100 samples depending
+on task type and optimization
+protocol  ( Mosbach et al., 2023 ; Pecher et al., 2025 ; Bohnet et al., 2025 ) . APO has been evaluated predominantly at 7B and
+above  ( Agrawal et al., 2026 ; Cui et al., 2025 ) , with degradation reported at
+3B–8B  ( Shim et al., 2026 ) . Inference costs scale with prompt
+length  ( Gim et al., 2024 ) , yet no
+prior work decomposes setup and per-query costs across deployment
+volumes for method comparison.
+The closest comparisons differ from our regime in several dimensions at once.
+ Bohnet et al. (2025) test one size (Gemma-3 4B) without hyperparameter
+optimization (HPO), APO, or cost analysis, and Pecher et al. (2025) compare
+110–125M encoders with classification heads against 7–13B decoders on
+classification only.
+The only narrow tasks in this literature are classification, the smallest
+instruction-tuned targets in the ICL and fine-tuning comparisons are 3.8–4B, and
+no study measures all three families under matched conditions.
+Extended related work is provided in Appendix  A . 
+ That PEFT can beat ICL with few samples is known from classification-style
+benchmarks  ( Liu et al., 2022 ; Mosbach et al., 2023 ) . We test it where SLM deployment
+decisions are made: ≤ {\leq} 4B models, narrow tasks beyond classification, and a
+setup vs. per-query cost decomposition. To our knowledge, this is the first matched comparison of ICL (three selection strategies),
+LoRA (27-config HPO), and the APO method GEPA across 17 narrow tasks, three
+Qwen3 model sizes (0.6B, 1.7B, 4B), and data budgets of
+5–200 samples. Several tasks are agentic subtasks (function calling, tool use), all
+models fit a single local GPU, and we report reliability signals (seed agreement,
+per-category deviations, GEPA’s train-test gap). Our three findings summarize this
+suite rather than set universal thresholds: 
+ • 
+ On narrow tasks, ICL saturates at 25–50 examples
+while LoRA keeps improving. On the 4B model, optimal ICL selection from a pool of
+200 barely outperforms a random set of 10. LoRA continues to gain across the full
+data range on all model sizes. 
+ • 
+ On average, approximately 50 labeled samples suffice for LoRA to
+overtake all ICL strategies. By N = N{=} 50, LoRA exceeds the best ICL
+strategy on every model size in the 17-task mean, with the crossover occurring earlier on
+0.6B and 1.7B than on 4B, where the gap is significant only from N = 100 N{=}100 .
+Format following and code are exceptions where ICL or GEPA stay competitive. 
+ • 
+ Under our serving assumptions, the cost-optimal method is determined mainly
+by data budget. With a throughput-calibrated setup vs. per-query cost decomposition
+and merged single-task LoRA serving, data budget crossing ∼ {\sim} 50 samples
+drives the method transition, with deployment volume secondary. GEPA is never cost-optimal. 
+ Code, configurations, prompts, task datasets, and per-task results are available at https://github.com/automl/prompting-vs-finetuning-slm . 
+ 2 Experimental Setup 
+ We compare five methods: three ICL selection strategies, LoRA, and GEPA, across 17 narrow tasks spanning seven
+categories (function calling, classification, text extraction, format
+following, text modification, code generation, PII redaction; Table  1 ), three Qwen3
+model sizes  ( Qwen Team, 2025 ) , and data budgets
+ N ∈ { 5 , 10 , 25 , 50 , 100 , 200 } N\in\{5,10,25,50,100,200\} labeled samples.
+All methods share identical data splits: N N  training samples drawn from
+the pool with a separate seed and a fixed test set of 300 samples.
+The primary metric is accuracy : the fraction of test samples
+evaluated as correct. Results are averaged over two independent seeds
+(train/validation draws).
+Task descriptions and evaluators are in Appendix  C .
+All target models are served via vLLM  ( Kwon et al., 2023 ) on NVIDIA A6000
+48 GB GPUs at temperature 0 with thinking disabled: Qwen3-0.6B, 1.7B
+(both with YaRN  ( Peng et al., 2024 ) context extension to 128K), and 4B-Instruct-2507. 
+ Table 1 : The 17 narrow tasks, grouped by category. Each task has a fixed test set of 300 samples and a pool of at least 1,000 training candidates. Real : published data used directly. Synthetic : LLM-generated samples (sources in Appendix  C.2 ). 
+ Category 
+ Tasks 
+ # 
+ Data 
+ Function calling 
+ ACEBench Hard, ACEBench Medium, SmartHome, GitAssistant 
+ 4 
+ Synthetic 
+ Classification 
+ TREC (5 classes), E-Commerce (4), Injury (7) 
+ 3 
+ Real 
+ Text extraction 
+ Currency, Dates 
+ 2 
+ Synthetic 
+ Format following 
+ Emoji, Emoji+List 
+ 2 
+ Synthetic 
+ Text modification 
+ Replace, Delete, Insert-Before 
+ 3 
+ Synthetic 
+ Code 
+ Text2SQL, Docstring 
+ 2 
+ Synthetic 
+ PII redaction 
+ PII 
+ 1 
+ Synthetic 
+ In-context learning 
+ We evaluate three ICL strategies that differ in how demonstrations are
+selected from the training pool.
+ All-samples includes every available training example in the prompt.
+ CV-greedy runs 5-fold cross-validated greedy forward selection:
+each fold iteratively adds the single candidate that maximizes validation
+accuracy (stopping when no candidate improves), then aggregates examples
+across folds by total marginal contribution and returns up to 30 top-ranked
+examples as a fixed subset.
+ RAG embeds all candidates and test queries with
+BAAI/bge-m3  ( Chen et al., 2024a ) and selects the k = 10 k{=}10 nearest neighbors
+per test query by cosine similarity.
+All-samples prompts fit the context in every configuration except ACEBench Hard at
+ N = 200 N{=}200 on 0.6B and 1.7B ( ∼ {\sim} 143K tokens vs. 131K). These two cells are
+excluded, so their All-samples means cover 16 tasks.
+All-samples and CV-greedy produce static prompts while RAG produces dynamic 
+prompts that vary per query. 
+ Automatic prompt optimization 
+ We use GEPA  ( Agrawal et al., 2026 ) , a reflective prompt optimizer built on
+DSPy  ( Khattab et al., 2024 ) , that iteratively mutates task instructions
+using LLM-generated feedback from OpenAI gpt-oss-120b as the reflection model.
+We run in simple mode (no chain-of-thought) with up to 20 full evaluation
+iterations and k = 2 k{=}2 cross-validation.
+The fold whose optimized prompt scores highest on the full training set is
+selected as the representative result.
+The optimized prompt is a fixed-length instruction deployed without
+in-context examples. 
+ Fine-tuning 
+ We fine-tune with LoRA  ( Hu et al., 2022 ) using the Unsloth  ( Han and Han, 2023 ) framework and a
+rank of 64 ( α = r \alpha{=}r ) on all linear layers.
+We search a 27-configuration grid: learning rate
+ ∈ { 10 − 4 ,  3 × 10 − 4 ,  5 × 10 − 4 } \in\{10^{-4},\,3{\times}10^{-4},\,5{\times}10^{-4}\} ,
+batch size ∈ { 2 , 4 , 8 } \in\{2,4,8\} , epochs ∈ { 2 , 4 , 8 } \in\{2,4,8\} .
+Each configuration is evaluated with 5-fold cross-validation, yielding
+135 training runs per (model, task, N N , seed) combination.
+The best configuration is selected by mean validation accuracy across folds,
+and its best fold checkpoint is evaluated on the test set.
+Training uses AdamW with weight decay 0.1, constant learning rate, and
+response-only loss masking.
+We tune LoRA per task because its accuracy depends strongly on the learning
+rate  ( Biderman et al., 2024 ; Lee et al., 2026 ) , and the comparison studies we survey
+do not report systematic hyperparameter tuning, so default configurations may
+understate fine-tuning and shift the crossover we measure.
+CV-greedy and GEPA are tuned through their own mechanisms, namely demonstration
+selection and instruction search.
+Optimization budgets are therefore not matched: LoRA uses 135 training runs per
+setting, RAG a fixed k = 10 k{=}10 , CV-greedy at most 30 demonstrations, and GEPA
+20 full evaluations (40 on 0.6B, Appendix  E.3 ).
+The HPO share of LoRA’s advantage is small at N ≥ 50 N\geq 50 : a single fixed
+configuration stays within 1 to 4 pp of the per-task oracle on validation
+(Appendix  E.2 ). 
+ Cost model 
+ We decompose total deployment cost as
+ C total ​ ( Q ) = C setup + Q ⋅ c query C_{\text{total}}(Q)=C_{\text{setup}}+Q\cdot c_{\text{query}} ,
+where Q Q is the number of deployment queries.
+All-samples has zero setup cost. CV-greedy pays
+a selection-rollout cost in target-model tokens. Per-query cost for
+the ICL strategies scales with the number of demonstrations in the prompt.
+LoRA’s setup cost covers HPO in GPU hours, and per-query cost is minimal because the
+adapter is merged into the base weights before deployment.
+GEPA’s setup cost covers target-model and reflection-model tokens during
+optimization, and its per-query cost is the fixed optimized instruction.
+Per-query cost uses each test query’s measured prompt tokens, and outputs are
+normalized to the average gold-answer token length across methods
+(per-task token statistics in Appendix  C.7 ).
+Target-model tokens are converted to USD via measured vLLM throughput on a single NVIDIA A6000 48 GB GPU
+and conversion to GPU hours. GPU hours are priced at $1.09/hr.
+GEPA’s reflection-model tokens are priced at API rates
+($0.15/Mtok input, $0.60/Mtok output).
+Prefix caching is enabled for static strategies. Because RAG
+prompts vary per query and therefore cannot be prefix-cached, RAG is
+excluded from the cost analyses.
+The cost results thus assume single-task, single-user (concurrency 1) serving on one
+A6000 with merged adapters and prefix caching. They do not cover energy, memory, or
+edge hardware, and cover latency only through the time-to-first-token measurements
+in Figure  5 .
+Full methodology is provided in Appendix  C . 
+ 3 Results 
+ Figure 1 : Mean accuracy by method, model size, and data budget. Test accuracy averaged across 17 narrow tasks (2 seeds) for all five methods (three ICL strategies, LoRA, GEPA), three Qwen3 sizes, and data budgets N = N{=} 5–200, one panel per N N . Error bars show the standard error of the mean across the 17 tasks, so they reflect task heterogeneity rather than seed or split uncertainty. 
+ ICL saturates, fine-tuning scales 
+ Figure  1 shows how methods differ in
+exploiting training data. All-samples peaks early and then degrades on
+0.6B and 1.7B as demonstrations accumulate in the context window.
+Selective ICL strategies (CV-greedy, RAG) avoid this degradation but plateau
+quickly: on ≤ {\leq} 1.7B models, CV-greedy barely improves past a pool of 25–50 samples.
+Even on 4B, CV-greedy’s full gain from 5 to 200 samples is less than LoRA’s
+gain from 5 to 50.
+Only LoRA continuously improves with more data, gaining substantially across
+the full budget range on all model sizes. 
+ LoRA’s advantage over every ICL strategy grows monotonically with the data
+budget (Figure  1 ). CV-greedy narrows the deficit relative to
+All-samples, but the gap to LoRA still widens with
+more data.
+Notably, on the 4B model, optimal example selection from a pool of 200 barely outperforms a
+random set of 10 examples, bounding the value of ICL selection strategies. 
+ Takeaway 1: On average over our suite, ICL saturates at 25–50 examples regardless of selection strategy, while LoRA continues to improve, so LoRA overtakes ICL once enough labeled samples exist. 
+ ICL and LoRA interact oppositely with model scale 
+ The two adaptation paradigms exhibit opposite interactions with model scale
+(Figure  1 ). Under All-samples ICL, the accuracy gap between model
+sizes widens as training data increases, because 0.6B and 1.7B degrade while
+4B plateaus. Under LoRA, the gap narrows sharply: all models improve,
+and 4B has less room to gain.
+Each model exhibits an apparent accuracy ceiling under LoRA
+(0.6B  ≈ {\approx} 0.87, 1.7B  ≈ {\approx} 0.91, 4B  ≈ {\approx} 0.94), with
+2–4 × \times more training data compensating for one model-size step below
+that ceiling. 
+ Takeaway 2: All-samples ICL amplifies the model-capacity gap with more data, while LoRA narrows it. Under LoRA, data availability dominates over model size. 
+ Task category shifts the ranking 
+ The 17-task mean hides category-level deviations (Appendix  E.1 ).
+LoRA is indispensable on text modification and PII redaction (up to + + 66.6 pp on 0.6B). On format following, selective ICL
+stays ahead of LoRA at every N N on 1.7B, and on 4B GEPA matches or beats LoRA for N ≥ 10 N\geq 10 .
+GEPA also outranks every ICL strategy on classification from N = 25 N{=}25 on 0.6B and 1.7B,
+and on code at most budgets of that range. On 4B, methods converge near per-category ceilings. 
+ Takeaway 3: The ∼ {\sim} 50-sample crossover is an average that task category can move or reverse. 
+ Figure 2 : Cost-accuracy Pareto frontiers at three deployment volumes. Each panel shows all (method, model, N N ) configurations at Q = Q{=} 1K, 10K, and 100K queries. Circled points and the connecting step line mark the Pareto frontier. Accuracy is the mean over 17 tasks. 
+ The cost-accuracy frontier shifts with deployment volume 
+ Figure  2 shows the cost-accuracy Pareto frontier at three
+deployment volumes. At low volume ( Q = Q{=} 1K), ICL clusters at the cheap end
+of the frontier: LoRA’s HPO setup cost dominates its total, so ICL is
+simultaneously cheaper and more accurate on 4B.
+At high volume ( Q = Q{=} 100K), this reverses: once the setup cost is amortized,
+LoRA dominates. A fine-tuned 1.7B then matches or exceeds 4B All-samples ICL accuracy at roughly one-third the cost. 
+ CV-greedy is a strict Pareto improvement over All-samples at N ≥ 100 N\geq 100 ,
+achieving both lower cost and higher accuracy by avoiding prompt bloat.
+GEPA is Pareto-dominated at all but one operating point ( Q = Q{=} 10K, 1.7B at N = N{=} 200). Either ICL is cheaper at
+comparable accuracy or LoRA is more accurate at comparable cost.
+A doubled GEPA budget on 0.6B gains 0.7 to 4.6 pp but never overtakes selective ICL or
+LoRA (Appendices  E.3 ,  E.6 ).
+Under dynamic adapter serving, LoRA’s per-query cost roughly doubles on 4B, and at
+ Q = Q{=} 100K ICL and GEPA hold the frontier up to ∼ {\sim} $18 (Appendix  E.5 ). 
+ Figure 3 : Cost-optimal method by data budget and deployment volume. Stars mark the cheapest configuration within tolerance at each operating point (top: 2%, bottom: 5%). Dollar amounts above stars show cost savings over the highest-accuracy candidate. Model size and N N below a star indicate the selected configuration uses fewer samples than the budget allows. 
+ Deployment volume barely moves the decision boundary 
+ Figure  3 shows the cost-optimal method at each operating
+point defined by tolerance, data budget, and deployment volume. The
+selected method is almost entirely determined by the data budget: across
+both 2% and 5% tolerance, the same method is optimal at all deployment volumes
+for nearly every budget level.
+At 2% tolerance, LoRA becomes cost-optimal once approximately 50 labeled
+samples are available, regardless of whether deployment involves 1K or
+100K queries.
+At 5% tolerance, CV-greedy extends the ICL-preferred regime to
+approximately 50 samples before LoRA takes over.
+At 2% tolerance with 50 or more samples, LoRA is simultaneously the most accurate and cheapest option, leaving no cost tradeoff. At 5% tolerance, one exception emerges: at high deployment volume, a fine-tuned 1.7B reaches within tolerance of 4B accuracy at substantially lower cost ( − - $17.24, Figure  3 ). 
+ Takeaway 4: Under merged single-task serving, the cost-optimal method is determined mainly by data budget, not deployment volume: once ∼ {\sim} 50 labeled samples exist, LoRA leads on both axes in our suite. 
+ Appendix  E adds analyses of task category, per-task HPO, Qwen3-8B/14B ICL, doubled-budget
+GEPA, LoRA+GEPA, adapter serving, and GEPA’s train-test gap. 
+ 4 Limitations 
+ External validity. We use one model family (Qwen3), and the 4B checkpoint
+(Instruct-2507, native 256K context) differs from the YaRN-extended 0.6B and 1.7B models,
+confounding size with checkpoint. The method ordering may transfer to other architectures,
+but thresholds such as the ∼ {\sim} 50-sample crossover may not, and LoRA saturation beyond
+200 samples is open. Of the 17 tasks, 14 use template-like synthetic data without label
+noise, input drift, or changing output formats, which may favor fine-tuning. We study
+agentic subtasks, not end-to-end agents, and do not measure capability loss after fine-tuning. 
+ Statistics. Results use two seeds, which agree closely (each method’s 17-task mean
+shifts by 1.1 to 1.7 pp on average). Error bars reflect variation across tasks. A bootstrap
+over tasks and seeds gives 95% intervals for the gap between LoRA and the best ICL strategy
+that exclude zero from N = 10 N{=}10 on 0.6B, from N = 25 N{=}25 on 1.7B, and only from N = 100 N{=}100 on 4B.
+On 4B at N = 50 N{=}50 , the gap is + 3.4 +3.4  pp [ − 0.7 , 8.8 ] [-0.7,8.8] , and LoRA beats All-samples, the best
+ICL strategy at that budget, on 11 of 17 tasks. 
+ Methods and costs. Budgets are unmatched (Section  2 ), GEPA runs without
+chain-of-thought from handcrafted prompts, and thinking is disabled. Tuned ICL, larger GEPA
+budgets, or other APO methods could raise the ceilings we report. LoRA uses the best fold
+checkpoint ( 4 ​ N / 5 4N/5 samples), which is conservative for LoRA. Accuracy is binary even where
+evaluators carry partial credit. Costs hold only under the serving assumptions of Section  2 . 
+ Sensitive data. The PII task is synthetic and scored by exact match only, without
+analysis of missed entities (false negatives) or of performance across languages, name
+origins, or demographic groups. Our results do not show that any method is suitable for
+redacting real sensitive data. 
+ 5 Conclusion 
+ We compared ICL, LoRA, and GEPA for ≤ {\leq} 4B language models across 17 narrow tasks.
+On average, ICL saturates by 25 to 50 examples and GEPA as configured is not competitive,
+while LoRA keeps scaling and overtakes ICL at ∼ {\sim} 50 labeled samples (on 4B, reliably
+only from 100), where it is also the cheapest option under merged single-task serving.
+Task category and serving mode can move this switch point. 
+ References 
+ Agarwal et al. (2024) 
+ R. Agarwal, A. Singh, L. Zhang, B. Bohnet, L. Rosias, S. Chan, B. Zhang, A. Anand, Z. Abbas, A. Nova, J. D. Co-Reyes, E. Chu, F. Behbahani, A. Faust, and H. Larochelle 
+ Many-shot in-context learning .
+ In NeurIPS ,
+ Cited by: Appendix A ,
+ Table 2 ,
+ Table 3 ,
+ §1 .
+ Agrawal et al. (2026) 
+ L. A. Agrawal, S. Tan, D. Soylu, N. Ziems, R. Khare, K. Opsahl-Ong, A. Singhvi, H. Shandilya, M. J. Ryan, M. Jiang, C. Potts, K. Sen, A. G. Dimakis, I. Stoica, D. Klein, M. Zaharia, and O. Khattab 
+ GEPA: reflective prompt evolution can outperform reinforcement learning .
+ In ICLR ,
+ Cited by: Appendix A ,
+ Table 4 ,
+ §C.4 ,
+ §E.3 ,
+ §1 ,
+ §1 ,
+ §2 .
+ Bertsch et al. (2025) 
+ A. Bertsch, M. Ivgi, E. Xiao, U. Alon, J. Berant, M. R. Gormley, and G. Neubig 
+ In-context learning with long-context models: an in-depth exploration .
+ In NAACL-HLT ,
+ pp. 12119–12149 .
+ Cited by: Appendix A ,
+ Appendix A ,
+ Table 2 ,
+ §1 .
+ Biderman et al. (2024) 
+ D. Biderman, J. Portes, J. J. G. Ortiz, M. Paul, P. Greengard, C. Jennings, D. King, S. Havens, V. Chiley, J. Frankle, C. Blakeney, and J. P. Cunningham 
+ LoRA learns less and forgets less .
+ Trans. Mach. Learn. Res. .
+ Cited by: Appendix A ,
+ §2 .
+ Bohnet et al. (2025) 
+ B. Bohnet, R. Dangovski, K. Swersky, S. Moore, A. Chaudhry, K. Kenealy, and N. Fiedel 
+ A comparative analysis of LLM adaptation: SFT, LoRA, and ICL in data-scarce scenarios .
+ CoRR abs/2511.00130 .
+ External Links: 2511.00130 
+ Cited by: Appendix A ,
+ Appendix A ,
+ Table 2 ,
+ Table 3 ,
+ §1 ,
+ §1 .
+ Chen et al. (2025) 
+ C. Chen, X. Hao, W. Liu, X. Huang, X. Zeng, S. Yu, D. Li, Y. Huang, X. Liu, X. Wang, et al. 
+ ACEBench: a comprehensive evaluation of LLM tool usage .
+ In Findings of EMNLP ,
+ pp. 12970–12998 .
+ Cited by: §C.1 ,
+ Table 7 ,
+ §F.1 .
+ Chen et al. (2024a) 
+ J. Chen, S. Xiao, P. Zhang, K. Luo, D. Lian, and Z. Liu 
+ M3-embedding: multi-linguality, multi-functionality, multi-granularity text embeddings through self-knowledge distillation .
+ In Findings of ACL ,
+ Cited by: §B.1 ,
+ §C.4 ,
+ §2 .
+ Chen et al. (2024b) 
+ X. Chen, B. Liao, J. Qi, P. Eustratiadis, C. Monz, A. Bisazza, and M. de Rijke 
+ The SIFo benchmark: investigating the sequential instruction following ability of large language models .
+ In Findings of EMNLP ,
+ pp. 1691–1706 .
+ Cited by: §C.1 ,
+ Table 7 ,
+ §F.5 .
+ Cui et al. (2025) 
+ W. Cui, J. Zhang, Z. Li, H. Sun, D. Lopez, K. Das, B. A. Malin, and S. Kumar 
+ SEE: strategic exploration and exploitation for cohesive in-context prompt optimization .
+ In ACL ,
+ pp. 29575–29627 .
+ Cited by: Appendix A ,
+ Table 4 ,
+ §1 .
+ de Jong (2026) 
+ C. de Jong 
+ Prompt optimization: how to make smaller models punch above their weight .
+ Note: https://orq.ai/blog/prompt-optimization-to-improve-model-performance Orq.ai Technical Blog. Accessed 2026-04-18 
+ Cited by: §E.6 .
+ Dehghani et al. (2022) 
+ M. Dehghani, A. Arnab, L. Beyer, A. Vaswani, and Y. Tay 
+ The efficiency misnomer .
+ In ICLR ,
+ Cited by: Appendix A .
+ Distil Labs (2026) 
+ Distil Labs 
+ Inference efficiency benchmarks .
+ Note: https://github.com/distil-labs/inference-efficiency-benchmarks 
+ Cited by: §C.1 ,
+ §C.1 ,
+ §C.1 ,
+ Table 7 ,
+ §F.1 ,
+ §F.6 ,
+ §F.7 .
+ Gim et al. (2024) 
+ I. Gim, G. Chen, S. Lee, N. Sarda, A. Khandelwal, and L. Zhong 
+ Prompt cache: modular attention reuse for low-latency inference .
+ In MLSys ,
+ Vol. 6 , pp. 325–338 .
+ Cited by: §1 .
+ Golchin et al. (2025) 
+ S. Golchin, Y. Chen, R. Han, M. Gandhi, T. Yu, S. Mishra, M. Surdeanu, R. Agarwal, C. Lee, and T. Pfister 
+ Towards compute-optimal many-shot in-context learning .
+ In COLM ,
+ External Links: 2507.16217 
+ Cited by: Appendix A ,
+ Table 2 .
+ Han and Han (2023) 
+ D. Han and M. Han 
+ Unsloth .
+ Note: https://github.com/unslothai/unsloth 
+ Cited by: §C.4 ,
+ §2 .
+ Hu et al. (2022) 
+ E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, and W. Chen 
+ LoRA: low-rank adaptation of large language models .
+ In ICLR ,
+ Cited by: §C.4 ,
+ §1 ,
+ §2 .
+ Hu et al. (2025) 
+ Z. Hu, J. Lian, Z. Xiao, S. Zhang, T. Wang, N. J. Yuan, X. Xie, and H. Xiong 
+ Unveiling the learning mind of language models: a cognitive framework and empirical study .
+ In NeurIPS ,
+ Cited by: Appendix A ,
+ Appendix A ,
+ Table 2 ,
+ Table 3 ,
+ §1 .
+ Khattab et al. (2024) 
+ O. Khattab, A. Singhvi, P. Maheshwari, Z. Zhang, K. Santhanam, S. Vardhamanan, S. Haq, A. Sharma, T. T. Joshi, H. Moazam, H. Miller, M. Zaharia, and C. Potts 
+ DSPy: compiling declarative language model calls into state-of-the-art pipelines .
+ In ICLR ,
+ Cited by: Table 4 ,
+ §C.4 ,
+ §2 .
+ Kwon et al. (2023) 
+ W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. E. Gonzalez, H. Zhang, and I. Stoica 
+ Efficient memory management for large language model serving with PagedAttention .
+ In SOSP ,
+ pp. 611–626 .
+ Cited by: §B.3 ,
+ §2 .
+ Lee et al. (2026) 
+ Y. Lee, C. Ko, P. Chen, and M. Yeh 
+ Learning rate matters: vanilla LoRA may suffice for LLM fine-tuning .
+ CoRR abs/2602.04998 .
+ External Links: 2602.04998 
+ Cited by: Appendix A ,
+ §2 .
+ Li and Roth (2002) 
+ X. Li and D. Roth 
+ Learning question classifiers .
+ In COLING ,
+ Cited by: §C.1 ,
+ Table 7 ,
+ §F.2 .
+ Liu et al. (2022) 
+ H. Liu, D. Tam, M. Muqeeth, J. Mohta, T. Huang, M. Bansal, and C. Raffel 
+ Few-shot parameter-efficient fine-tuning is better and cheaper than in-context learning .
+ In NeurIPS ,
+ Cited by: Appendix A ,
+ §1 .
+ Losch et al. (2025) 
+ N. Losch, L. Plagwitz, A. Büscher, and J. Varghese 
+ Fine-tuning LLMs on small medical datasets: text classification and normalization effectiveness on cardiology reports and discharge records .
+ CoRR abs/2503.21349 .
+ External Links: 2503.21349 
+ Cited by: Table 3 .
+ Luccioni et al. (2024) 
+ A. S. Luccioni, Y. Jernite, and E. Strubell 
+ Power hungry processing: watts driving the cost of AI deployment? .
+ In FAccT ,
+ pp. 85–99 .
+ Cited by: Appendix A .
+ Maniar and Fu-Hinthorn (2025) 
+ K. Maniar and W. Fu-Hinthorn 
+ Exploring prompt optimization .
+ Note: https://blog.langchain.com/exploring-prompt-optimization/ Accessed 2026-04-18 
+ Cited by: Table 4 .
+ Mosbach et al. (2023) 
+ M. Mosbach, T. Pimentel, S. Ravfogel, D. Klakow, and Y. Elazar 
+ Few-shot fine-tuning vs. in-context learning: a fair comparison and evaluation .
+ In Findings of ACL ,
+ pp. 12284–12314 .
+ Cited by: Appendix A ,
+ Table 3 ,
+ §1 ,
+ §1 .
+ NASA Tournament Lab and NIOSH (2019) 
+ NASA Tournament Lab and NIOSH 
+ Natural language processing for occupational injury coding .
+ Note: https://github.com/NASA-Tournament-Lab/CDC-NLP-Occ-Injury-Coding OIICS two-digit event codes, U.S. Bureau of Labor Statistics 
+ Cited by: §C.1 ,
+ Table 7 ,
+ §F.2 .
+ Oskooei et al. (2026) 
+ A. R. Oskooei, K. B. Cosdan, H. Isiktas, and M. S. Aktas 
+ When many-shot prompting fails: an empirical study of LLM code translation .
+ In ICSE Workshops (RECODE) ,
+ External Links: 2510.16809 
+ Cited by: Table 2 .
+ Pecher et al. (2025) 
+ B. Pecher, I. Srba, and M. Bielikova 
+ Comparing specialised small and general large language models on text classification: 100 labelled samples to achieve break-even performance .
+ In EMNLP ,
+ pp. 165–184 .
+ Cited by: Appendix A ,
+ Table 3 ,
+ §1 ,
+ §1 .
+ Peng et al. (2024) 
+ B. Peng, J. Quesnelle, H. Fan, and E. Shippole 
+ YaRN: efficient context window extension of large language models .
+ In ICLR ,
+ Cited by: §B.3 ,
+ §2 .
+ Pryzant et al. (2023) 
+ R. Pryzant, D. Iter, J. Li, Y. T. Lee, C. Zhu, and M. Zeng 
+ Automatic prompt optimization with “gradient descent” and beam search .
+ In EMNLP ,
+ pp. 7957–7968 .
+ Cited by: Appendix A ,
+ Table 4 ,
+ §1 .
+ Pyatkin et al. (2025) 
+ V. Pyatkin, S. Malik, V. Graf, H. Ivison, S. Huang, P. Dasigi, N. Lambert, and H. Hajishirzi 
+ Generalizing verifiable instruction following .
+ In NeurIPS Datasets and Benchmarks Track ,
+ Cited by: §C.1 ,
+ §C.5 ,
+ Table 7 ,
+ §F.4 .
+ Qwen Team (2025) 
+ Qwen Team 
+ Qwen3 technical report .
+ CoRR abs/2505.09388 .
+ External Links: 2505.09388 
+ Cited by: §2 .
+ Schwartz et al. (2020) 
+ R. Schwartz, J. Dodge, N. A. Smith, and O. Etzioni 
+ Green AI .
+ Commun. ACM 63 ( 12 ), pp. 54–63 .
+ Cited by: Appendix A .
+ Shahane (2023) 
+ S. Shahane 
+ Ecommerce text classification .
+ Note: https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification Kaggle dataset, CC BY 4.0 
+ Cited by: §C.1 ,
+ Table 7 ,
+ §F.2 .
+ Shim et al. (2026) 
+ J. Shim, D. W. Kim, S. W. Kim, S. Y. Kim, M. Lee, J. Cha, and H. Choi 
+ POaaS: minimal-edit prompt optimization as a service to lift accuracy and cut hallucinations on on-device sLLMs .
+ In FEVER ,
+ External Links: 2603.16045 
+ Cited by: Appendix A ,
+ Table 4 ,
+ §1 .
+ Soylu et al. (2024) 
+ D. Soylu, C. Potts, and O. Khattab 
+ Fine-tuning and prompt optimization: two great steps that work better together .
+ In EMNLP ,
+ pp. 10696–10710 .
+ Cited by: Appendix A ,
+ Table 4 ,
+ §E.4 .
+ Strubell et al. (2019) 
+ E. Strubell, A. Ganesh, and A. McCallum 
+ Energy and policy considerations for deep learning in NLP .
+ In ACL ,
+ pp. 3645–3650 .
+ Cited by: Appendix A .
+ Yang et al. (2024) 
+ C. Yang, X. Wang, Y. Lu, H. Liu, Q. V. Le, D. Zhou, and X. Chen 
+ Large language models as optimizers .
+ In ICLR ,
+ Cited by: Appendix A ,
+ Table 4 .
+ Zou et al. (2025) 
+ K. Zou, M. Khalifa, and L. Wang 
+ On many-shot in-context learning for long-context evaluation .
+ In ACL ,
+ pp. 25605–25639 .
+ Cited by: Appendix A ,
+ Table 2 ,
+ §1 .
+ Appendix 
+ Appendix A Extended Related Work 
+ ICL scaling 
+ Table  2 lists the ICL scaling studies with their reported saturation points.
+ Bertsch et al. [2025] place ICL saturation at 50 to 100 shots on TREC at the 7B scale, with the saturation point rising as label cardinality grows.
+Classification is the only type of narrow task in this literature, and the only targets at 4B and below are Gemma-3 4B [ Bohnet et al., 2025 ] and Phi-3-Mini 3.8B [ Zou et al., 2025 , Hu et al., 2025 ] .
+Whether sub-3.8B models exhibit a similar saturation pattern beyond classification remains an open question. 
+ Table 2: ICL scaling studies. Target models, tasks, and reported saturation or peak shot counts. Saturation points range from approximately 3 to over 8,000 shots depending on model and task. 
+ Reference 
+ Models 
+ Tasks 
+ Findings 
+ Agarwal et al. [2024] 
+ Gemini 1.5 Pro 
+ 10 tasks (MT, math, QA, reasoning, planning, code, etc.) 
+ Optimal shots ∼ {\sim} 50–8,192, task-dependent. Monotonic on MT and sequential parity. Degradation past peak on planning ( ∼ {\sim} 800), XSum ( ∼ {\sim} 50), MATH500 ( ∼ {\sim} 125), GPQA ( ∼ {\sim} 125). 
+ Bertsch et al. [2025] 
+ 3 Llama-2-7B variants, Mistral-7B-v0.2, Qwen 2.5-7B 
+ Cls. (TREC, TREC-50, NLU, Banking-77, CLINC-150) + SAMSum 
+ Saturation at 50–1,000 shots on long-context models, driven by label cardinality. 
+ Golchin et al. [2025] 
+ Gemini 1.5 Pro, Gemini 2.0 Flash 
+ ANLI r3, TREC-50, GSM-Plus, MetaTool 
+ Similarity-vs-random gap closes with more shots. Random ≈ {\approx} similarity by 200 shots. 
+ Zou et al. [2025] 
+ Phi-3-Mini 3.8B to Mistral-Large (12 models, 3.8B–123B), Gemini 1.5 Pro 
+ 12 datasets, 21 subtasks (5 cls. tasks, math, QA, commonsense reasoning, summarization) 
+ Scaling varies across model families (1K–128K demo context). Most degrade past 32K, only Qwen2-72B, GLM-4, and Gemini stable to 128K. Phi-3-Mini 3.8B peaks at 32K on cls. and degrades past 32K, and degrades from 1K on non-cls. tasks. 
+ Hu et al. [2025] 
+ 3 inst.-tuned 7B/8B, Phi-3-Mini 3.8B, Qwen2.5-14B-1M 
+ MagpieMath 
+ Non-monotonic on all models. Peaks at 3–9 shots then declines. 
+ Bohnet et al. [2025] 
+ Gemma-3 4B 
+ Skill (UPOS, Head, ANLI) + knowledge (NQ, GSM8K, GPQA) 
+ 1–128 shots. Monotonic on UPOS (83.5% → {\to} 89.4%) and Head ( ∼ {\sim} 9.6% at 128). ANLI flat or declining. GPQA peaks ∼ {\sim} 16. NQ and GSM8K non-significant positive. 
+ Oskooei et al. [2026] 
+ Gemini 1.5 Flash, 2.0 Flash, 2.0 Flash-Lite 
+ CodeTransOcean code translation, 30 pairs over {C, C++, C#, Java, Go, Python} 
+ Non-monotonic Pass@1. Optimal at 5–25 shots, degradation past peak. 
+ ICL versus fine-tuning 
+ Table  3 lists the ICL-vs-fine-tuning comparisons with their reported crossovers.
+The closest published comparison to our setting is Bohnet et al. [2025] , a head-to-head comparison of ICL, SFT, and LoRA on Gemma-3 4B using no HPO, where performance was strongly task-type-dependent.
+The cited studies fine-tuned base rather than instruction-tuned decoders [ Mosbach et al., 2023 ] , used classification heads rather than generative decoding [ Pecher et al., 2025 , Bertsch et al., 2025 ] , or applied full-parameter SFT rather than LoRA [ Hu et al., 2025 , Agarwal et al., 2024 ] .
+No prior comparison has tested generative LoRA with systematic HPO on instruction-tuned 0.6B to 4B models. 
+ Table 3: ICL-vs-fine-tuning comparisons in the literature. Models, tasks, and reported crossover or break-even findings. Systematic hyperparameter optimization for fine-tuning is absent or unreported in the cited studies. 
+ Reference 
+ Models 
+ Tasks 
+ Findings 
+ Mosbach et al. [2023] 
+ OPT 125M–30B, Pythia 410M–12B (all base, decoder) 
+ NLI + paraphrase 
+ FT matches or outperforms ICL at matched size. 30B ICL ∼ {\sim} 6.7B FT ( ∼ {\sim} 4.5 × \times gap). FT improves to N = 128 N{=}128 , ICL capped at 32 by 2K context. 
+ Pecher et al. [2025] 
+ BERT/RoBERTa base (110–125M, cls. head) vs decoder LLMs (7–13B+) 
+ Text cls. (4 binary, 4 multi-class) 
+ Avg. break-even ∼ {\sim} 100 samples (cross-architecture, 60–120 × \times size gap). 10–500 vs zero-shot, 100–2,000 vs ICL. Cardinality widens range (multi-class 30–2,500, binary 350–20,000). 
+ Bohnet et al. [2025] 
+ Gemma-3 4B (no HPO) 
+ 9 skill + 4 knowledge tasks 
+ Task-type-dependent: planning SFT/LoRA ≫ \gg ICL at N ≥ 64 N{\geq}64 . Tagging ICL best at N = 64 N{=}64 , FT closes at N = 128 N{=}128 . LoRA critical-mass on UPOS at N ≈ 64 N{\approx}64 . 
+ Losch et al. [2025] 
+ Llama-3-8B-Instruct LoRA vs larger models (up to 70B) zero-shot 
+ Clinical NLP (i2b2, NER) 
+ i2b2 monotonic, surpasses baselines at ∼ {\sim} 200. NER drops at N = 200 N{=}200 , recovers to match 70B at 300. 
+ Hu et al. [2025] 
+ Qwen2.5-7B-Instruct 
+ MagpieMath 
+ 3-shot ICL ≈ {\approx} full-parameter SFT on 5,000 samples. SFT keeps improving, ICL declines past peak. 
+ Agarwal et al. [2024] 
+ Gemini 1.5 Pro, full parameter SFT 
+ FLORES-200 low-resource MT: English → {\to} Bemba, Kurdish 
+ SFT marginally beats ICL in all (lang, N N ) cells. Bemba: small uniform gap. Kurdish: gap small at N = 250 N{=}250 , > > 2 × \times at N = 997 N{=}997 . 
+ Automatic prompt optimization 
+ Table  4 lists the APO studies with their target models and tasks.
+The APO literature predominantly tested on broad benchmarks at target models of 7B and above [ Pryzant et al., 2023 , Yang et al., 2024 , Soylu et al., 2024 , Cui et al., 2025 , Agrawal et al., 2026 ] , and the limited evidence below 7B points to reduced effectiveness.
+The closest setting is Shim et al. [2026] , where three APO methods actively degraded average accuracy at both 3B and 8B under a fixed-model constraint with the same model as optimizer and target.
+Whether a separate larger reflection model changes this picture at 0.6B to 4B has not been measured. 
+ Table 4: APO studies. Target models and tasks. Most evaluations use target models at 7B and above. 
+ Reference 
+ Target model(s) 
+ Tasks 
+ Pryzant et al. [2023] 
+ GPT-3.5-turbo (target = optimizer) 
+ Cls. (jailbreak, Ethos hate speech, Liar, Arabic sarcasm) 
+ Yang et al. [2024] 
+ PaLM 2-L, text-bison (targets), PaLM 2-L-IT (primary optimizer) 
+ GSM8K + 23 BBH 
+ Khattab et al. [2024] 
+ GPT-3.5, Llama2-13b-chat 
+ GSM8K, HotpotQA 
+ Soylu et al. [2024] 
+ Mistral-7B-Instruct-v0.2, Llama-2-7B-chat, Llama-3-8B-Instruct 
+ HotpotQA, GSM8K, Iris 
+ Agrawal et al. [2026] 
+ Qwen3-8B, GPT-4.1 Mini 
+ HotpotQA, IFBench, HoVer, PUPA, AIME-2025, LiveBench (math) 
+ Cui et al. [2025] 
+ GPT-3.5/4 + Llama2-7B, Llama3-8B, Mistral-7B 
+ 8 BBH, 3 detection, 24 instruction induction 
+ Maniar and Fu-Hinthorn [2025] 
+ GPT-4o-mini (target), 3 optimizer LLMs 
+ Support email routing (3/10-way), multilingual math, email assistant (simple/eccentric) 
+ Shim et al. [2026] 
+ Llama-3.2-3B, 3.1-8B (both instruct, target = optimizer) 
+ Reasoning (BBH, GSM8K, CSQA) + factuality (HaluEval, HalluLens, FActScore). Methods: EvoPrompt, OPRO, PromptWizard 
+ LoRA hyperparameter sensitivity 
+ Biderman et al. [2024] show on Llama-2-7B that learning rate is the dominant LoRA sensitivity axis, with no alternative learning rate reaching 90% of the best learning rate’s performance.
+ Lee et al. [2026] demonstrate that vanilla LoRA matches advanced variants within 0.43 pp on Qwen3-0.6B-Base when learning rates are properly tuned.
+These findings motivate our HPO. 
+ Cost and deployment efficiency 
+ Single-number efficiency proxies (FLOPs, parameters, throughput, latency) are poorly correlated and can reverse model rankings [ Dehghani et al., 2022 ] , which motivates throughput-calibrated dollar costs on specific hardware.
+ Schwartz et al. [2020] argue for efficiency as a research evaluation criterion alongside accuracy.
+Additive setup-plus-per-query decompositions appear in adjacent efficiency work [ Strubell et al., 2019 , Luccioni et al., 2024 ] .
+ Liu et al. [2022] give an early quantitative cost comparison between ICL and parameter-efficient adaptation.
+Prefix caching cuts many-shot ICL cost by about 2 × \times at 50 shots and an order of magnitude at 200 shots [ Golchin et al., 2025 ] .
+None of this work applies the decomposition across ICL, fine-tuning, and prompt optimization at varying deployment volumes. 
+ Appendix B Software and Serving Configuration 
+ B.1 Model References 
+ Table  5 lists all models used in this work with their HuggingFace identifiers. 
+ Table 5 : Model card references. HuggingFace IDs, all resolving under huggingface.co/ . 
+ Role 
+ HuggingFace ID 
+ Target (0.6B) 
+ Qwen/Qwen3-0.6B 
+ Target (1.7B) 
+ Qwen/Qwen3-1.7B 
+ Target (4B) 
+ Qwen/Qwen3-4B-Instruct-2507 
+ Target (8B) 
+ Qwen/Qwen3-8B 
+ Target (14B) 
+ Qwen/Qwen3-14B 
+ Embedding 
+ BAAI/bge-m3 
+ Reflection / Judge 
+ openai/gpt-oss-120b 
+ Results for Qwen3-8B and 14B are reported in Appendix  E.3 .
+Two non-target models serve auxiliary roles across all experiments. The reflection and judge model gpt-oss-120b and the RAG embedding model bge-m3  [ Chen et al., 2024a ] are both served locally via vLLM. For the cost analysis, gpt-oss-120b tokens are priced at Together AI API rates. 
+ B.2 Software Versions 
+ Table  6 lists the software versions used in all experiments. 
+ Table 6 : Software versions used across all experiments. 
+ Package 
+ Version 
+ PyTorch 
+ 2.9.1 
+ Transformers 
+ 4.57.6 
+ vLLM 
+ 0.16.0 
+ Unsloth 
+ 2026.2.1 
+ DSPy 
+ 3.1.3 
+ B.3 Inference Serving 
+ All models are served locally using vLLM  [ Kwon et al., 2023 ] on a compute node with 8 × \times NVIDIA A6000 48 GB GPUs.
+All target models are quantized to 8-bit floating-point (FP8) precision to fit within GPU memory at extended context lengths. 
+ For the 0.6B, 1.7B, 8B, and 14B models, we extend the native 32,768-token context window to 131,072 tokens using YaRN scaling  [ Peng et al., 2024 ] (factor 4.0) to accommodate high shot counts (up to 200 samples).
+The vLLM overrides for this extension are: 
+ ⬇ 
+ -- hf - overrides ’{" rope_scaling ": 
+ {" rope_type ":" yarn "," factor ":4.0, 
+ " original_max_position_embeddings ":32768}}’ 
+ -- max - model - len 131072 
+ Qwen3-4B-Instruct-2507 natively supports a 262,144-token context window and does not require YaRN scaling.
+All inference uses temperature 0 (deterministic), a maximum of 2,048 new tokens, and thinking mode disabled. 
+ Appendix C Extended Methodology 
+ C.1 Tasks by Category 
+ We evaluate on 17 narrow tasks spanning seven categories, summarized in Table  1 .
+Each task has a fixed test set of 300 samples and a pool of 1,000+ training candidates. 
+ All tasks except the three classification tasks were generated synthetically.
+Appendix  F provides detailed per-task descriptions with input/output examples. 
+ Function calling (4 tasks) 
+ The function-calling tasks are inspired by ACEBench  [ Chen et al., 2025 ] and by  Distil Labs [2026] .
+ACEBench Hard and Medium operate in an employee onboarding domain: each sample describes a new hire, and the model must generate the correct parallel API calls to set up the employee’s HR record, IT access, benefits, and payroll.
+Both variants fix the combination of functions called.
+Every Hard sample presents 7 function schemas, of which the gold answer calls the same 4 core functions with complex nested parameters while ignoring 3 distractors.
+Every Medium sample presents 5 function schemas, of which the gold answer calls the same 2 core functions while ignoring 3 distractors, with simpler parameter structures.
+Variation across samples lies in the onboarding scenario, with the same functions always called.
+SmartHome maps a 5-turn smart-home conversation to a single function call from a fixed set of 6 enum-constrained functions.
+GitAssistant maps a natural-language git-operation description to a single tool call from 13 fixed commands.
+All four tasks produce structured function calls against a fixed schema, with cross-sample variation limited to which parameter values are extracted. 
+ Classification (3 tasks) 
+ TREC  [ Li and Roth, 2002 ] classifies questions into 5 of the original 6 coarse categories (ABBR excluded).
+E-Commerce  [ Shahane, 2023 ] classifies product descriptions into 4 categories.
+Injury  [ NASA Tournament Lab and NIOSH, 2019 ] classifies occupational injury narratives into 7 event categories.
+Each task fixes a single input domain (questions, product descriptions, or injury narratives) and applies the same classify-and-emit procedure on every sample, requiring the model to select one label from a closed set of 4 to 7 categories.
+Variation is limited to the input text. 
+ Text extraction (2 tasks) 
+ Currency and date extraction are separate tasks, each targeting a single entity type.
+Currency extraction takes free-form text with embedded monetary amounts in varied surface forms (“$199.50”, “1850 USD”, “750 dollars”) and normalizes each to a standard $X,XXX.XX format.
+Date extraction similarly normalizes dates from varied formats (“July 6, 2024”, “03-Jul-2024”) to ISO YYYY-MM-DD .
+Both tasks apply the same procedure on every sample, finding all instances of one entity type in free-form text and normalizing each to a fixed output format.
+Variation is limited to the input text and its surface forms. 
+ Format following (2 tasks) 
+ The format-following tasks draw on IFBench  [ Pyatkin et al., 2025 ] .
+Each sample’s input is a natural-language question on topics ranging from business processes to general knowledge, with formatting constraints appended to the prompt.
+The model must produce a substantive answer while satisfying the constraints.
+Only constraint compliance is evaluated.
+The Emoji task requires every sentence in the response to end with an emoji character.
+The Emoji+List task adds a second constraint: list items must use a specified delimiter (e.g., “*” or “-”).
+The published IFBench benchmark aggregates across 58 constraint types.
+The two tasks here each fix one or two constraint types across all samples.
+The required procedure and evaluation criterion are therefore identical on every instance. 
+ Text modification (3 tasks) 
+ The text-modification tasks follow the task structure of SIFo  [ Chen et al., 2024b ] .
+Each of the three operation types (replace, delete, and insert-before) constitutes a separate task.
+Each sample provides a context paragraph and one or more explicit edit instructions of that single operation type.
+The input is free-form text, and every sample within a task applies the same type of deterministic word-level edit, with the operation fully specified in the instruction.
+For example, a replace sample instructs the model to replace all occurrences of “rainforest” with “wetland” in a given input text. 
+ Code (2 tasks) 
+ The code tasks adapt the task designs of Distil Labs  [ Distil Labs, 2026 ] .
+Text2SQL takes a database schema and a natural-language question and produces a single SQL query.
+Docstring generation takes a Python function signature and body and produces a single Google-style docstring.
+Each sample is a closed mapping from a formal input to a formal output with fixed structure.
+Variation across samples lies only in which schema or function appears. 
+ PII redaction (1 task) 
+ The PII redaction task follows Distil Labs  [ Distil Labs, 2026 ] .
+Given free-form text containing personal information, the model detects and redacts PII entities.
+The output is a JSON object with the redacted text and an entity list.
+Every sample applies the same procedure: scan for entities from a closed 13-type vocabulary and replace each with a predetermined redaction token in a fixed output schema. 
+ C.2 Dataset Sources and Licenses 
+ Table  7 lists all datasets and benchmark sources that informed this work, along with their URLs and licenses. Three of the 17 tasks use published datasets directly after filtering. Twelve draw on task designs or evaluation logic from published benchmarks or open-source repositories but use independently generated samples. The remaining two (Currency and Dates) are original to this work and have no external artifacts. All existing artifacts are used for non-commercial research consistent with their intended use: classification datasets for classification, benchmark evaluation code for evaluation, and task concepts for task design. The independently generated samples and evaluation results produced by this work are intended for research on language model adaptation. 
+ Table 7 : Dataset and benchmark provenance. Data means published data was used directly after filtering. Concept means the task design or evaluation logic was drawn from the source but all samples were independently generated. Currency and Dates are original to this work and omitted. 
+ Task(s) 
+ Source 
+ Artifact URL 
+ License 
+ Usage 
+ ACEBench Hard, Med. 
+ Chen et al. [2025] 
+ https://github.com/ACEBench/ACEBench 
+ MIT 
+ Concept 
+ Emoji, Emoji+List 
+ Pyatkin et al. [2025] 
+ https://github.com/allenai/IFBench 
+ Apache-2.0 a 
+ Concept 
+ Replace, Del., Ins. 
+ Chen et al. [2024b] 
+ https://github.com/shin-ee-chen/SIFo 
+ Not specified 
+ Concept 
+ TREC 
+ Li and Roth [2002] 
+ https://cogcomp.seas.upenn.edu/Data/QA/QC/ 
+ Not specified b 
+ Data 
+ E-Commerce 
+ Shahane [2023] 
+ https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification 
+ CC BY 4.0 
+ Data 
+ Injury 
+ NASA Tournament Lab and NIOSH [2019] 
+ https://github.com/NASA-Tournament-Lab/CDC-NLP-Occ-Injury-Coding 
+ CC0 1.0 
+ Data 
+ SmartHome, GitAssist., 
+ PII, Text2SQL, Docstr. 
+ Distil Labs [2026] 
+ https://github.com/distil-labs/inference-efficiency-benchmarks 
+ Not specified 
+ Concept 
+ a Apache-2.0 for code, ODC-BY-1.0 for data.   b Widely used academic dataset from 2002 with no license on the data page. 
+ C.3 Data Splits 
+ All experiments use a two-stage splitting algorithm to ensure fair comparison across methods. 
+ • 
+ Stage 1 (fixed). The test set of 300 samples is extracted once using a fixed seed and never changes. For the three classification tasks, stratified round-robin selection ensures balanced class representation. 
+ • 
+ Stage 2 (variable). N N training samples are drawn from the remaining pool using a separate seed. Methods that require a validation signal (LoRA cross-validation, CV-greedy forward selection, GEPA fold selection) further partition these N N samples into train and validation folds. Methods without a validation step (All-samples, RAG) use all N N samples directly as demonstrations. 
+ • 
+ Identical across methods. For a given task, data budget N N , and seed, all five methods receive exactly the same set of N N training samples. 
+ C.4 Adaptation Methods 
+ The three ICL strategies differ in how demonstrations are selected. All three share the same prompt template: task description, then k k demonstrations, then the test query. 
+ All-samples ICL 
+ Includes every available training example in the prompt, ordered deterministically by a fixed shuffle seed within prefix-preserving bands. Training budgets span N ∈ { 5 , 10 , 25 , 50 , 100 , 200 } N\in\{5,10,25,50,100,200\} . 
+ CV-greedy ICL 
+ Runs 5-fold cross-validated greedy forward selection at each N N , returning up to 30 optimized examples. For each fold, starting from a zero-shot baseline, the algorithm iteratively adds the single candidate from the training pool that maximizes validation accuracy on the held-out fold, stopping when no candidate improves the score. Examples are aggregated across folds by their marginal contribution (the sum of accuracy improvement each example provided across the folds where it was selected). The top 30 examples ranked by marginal contribution form a fixed set used identically for all test queries. 
+ RAG ICL 
+ Selects the k = 10 k{=}10 most similar training examples per test query using BAAI/bge-m3  [ Chen et al., 2024a ] embeddings served locally via vLLM. Embeddings are L2-normalized and cosine similarity ranks candidates. Because the selected demonstrations vary per query, each test sample receives a unique prompt, preventing prefix-caching. 
+ LoRA fine-tuning 
+ We fine-tune with LoRA  [ Hu et al., 2022 ] via the Unsloth framework  [ Han and Han, 2023 ] , adapting all seven linear modules (q, k, v, o, gate, up, down) at rank 64 with α = r \alpha{=}r . Table  8 lists the full hyperparameter grid: 27 configurations spanning 3 learning rates, 3 effective batch sizes, and 3 epoch counts. 
+ Table 8 : LoRA fine-tuning hyperparameter grid. 3 × 3 × 3 = 27 3\times 3\times 3=27 configurations, each evaluated with 5-fold cross-validation. 
+ Parameter 
+ Values 
+ LoRA rank 
+ 64 
+ LoRA α \alpha 
+ = r =r 
+ LoRA dropout 
+ 0.0 
+ Target modules 
+ q, k, v, o, gate, up, down 
+ Learning rate 
+ { 10 − 4 ,  3 × 10 − 4 ,  5 × 10 − 4 } \{10^{-4},\;3{\times}10^{-4},\;5{\times}10^{-4}\} 
+ Effective batch size 
+ { 2 , 4 , 8 } \{2,4,8\} 
+ Epochs 
+ { 2 , 4 , 8 } \{2,4,8\} 
+ Weight decay 
+ 0.1 
+ Optimizer 
+ AdamW (fused) 
+ LR scheduler 
+ Constant (no warmup, no decay) 
+ Gradient checkpointing 
+ Yes (Unsloth) 
+ Train on responses only 
+ Yes 
+ For each (model, task, N N , seed) combination, the N N training samples are partitioned into 5 disjoint folds. For each of the 27 hyperparameter configurations, we run 5 training jobs (one per fold), each training on 4 folds and reporting validation accuracy on the 5th. This produces 135 training runs per (model, task, N N , seed) configuration. The configuration with the highest mean validation accuracy across folds is selected. From that configuration’s five fold checkpoints, the one with the highest validation accuracy is evaluated on the held-out 300-sample test set. No separate retraining on the full N N samples is performed. 
+ GEPA automatic prompt optimization 
+ We use GEPA  [ Agrawal et al., 2026 ] built on DSPy  [ Khattab et al., 2024 ] . Table  9 summarizes the configuration. 
+ Table 9 : GEPA prompt optimization configuration. All settings are fixed across tasks, model sizes, and data budgets. 
+ Parameter 
+ Value 
+ Framework 
+ DSPy (via dspy.Predict ) 
+ Max full evaluations 
+ 20 
+ Mode 
+ Simple (no chain-of-thought) 
+ Feedback 
+ LLM-generated (gpt-oss-120b) 
+ Reflection model 
+ gpt-oss-120b (temperature 1.0) 
+ Reflection minibatch size 
+ 3 
+ Candidate selection 
+ Pareto frontier 
+ Cross-validation 
+ k = 2 k{=}2 
+ Fold selection 
+ Best all-train score 
+ Instruction merging 
+ Disabled 
+ Each GEPA run iterates the following five steps until the full-evaluation budget (20 iterations) is exhausted: 
+ 1. 
+ Parent selection. A parent prompt is selected stochastically from the Pareto frontier. 
+ 2. 
+ Minibatch evaluation. The target model executes the parent prompt on a minibatch of 3 training samples, recording per-instance scores. For each failed sample, diagnostic feedback is generated via a separate LLM call to gpt-oss-120b, describing what went wrong with the response. 
+ 3. 
+ Reflective mutation. The reflection model (gpt-oss-120b at temperature 1.0) reads the current instruction, the minibatch samples with their inputs, outputs, and failure feedback, and proposes a new instruction in a single generation step. 
+ 4. 
+ Minibatch filter. If the mutated prompt does not improve over the parent on the minibatch, it is rejected. 
+ 5. 
+ Pareto update. Accepted candidates are evaluated on the full training set. If the candidate dominates any frontier member on per-instance scores, it is added to the frontier. Parents for the next iteration are sampled stochastically from the frontier. 
+ Optimization starts from 10 handcrafted initial prompts (one per task group) defined as DSPy Signature docstrings, listed in Table  10 . For each (model, task, N N , seed) combination, GEPA runs k = 2 k{=}2 folds with a 50/50 train/validation partition. The fold with the highest mean score on all N N training samples is selected as the representative result. Additionally, for the 0.6B model, we run a doubled-budget variant, GEPA (2 × \times ), with 40 full evaluations per fold, reported in Appendix  E.3 . 
+ Table 10 : GEPA initial prompts. Each prompt is the DSPy Signature docstring from which optimization begins. Tasks sharing a prompt are grouped in one row. 
+ Tasks 
+ # 
+ Initial prompt 
+ Format following 
+ 2 
+ Read the query carefully, identify every constraint on format, content, and style, then generate a response that satisfies all of them without missing any. 
+ ACEBench 
+ 2 
+ Analyze the available API schemas carefully, match the user’s intent to the correct functions, and fill all required parameters with appropriate values from the query. 
+ Classification 
+ 3 
+ Read the input carefully and select the single most appropriate category from the allowed labels. Output only the label, nothing else. 
+ Text extraction 
+ 2 
+ Carefully scan the entire text for all items matching the specified type and format. Output each found item on its own line in the exact format requested. 
+ Text modification 
+ 3 
+ Apply each text modification instruction sequentially to the context. Each step builds on the result of the previous one. Output JSON with the modified text after each step. 
+ PII 
+ 1 
+ Identify all personally identifiable information in the text and produce a redacted version with a structured list of detected entities. 
+ Text2SQL 
+ 1 
+ Given a database schema and a natural language question, generate a correct SQL query that answers the question. 
+ Docstring 
+ 1 
+ Read the Python function carefully and generate a complete, accurate Google-style docstring that documents all parameters, return values, and raised exceptions. 
+ SmartHome 
+ 1 
+ Given a user command and conversation history, call the appropriate smart home function as a JSON object. 
+ GitAssistant 
+ 1 
+ Given a natural language description of a desired git operation, respond with the correct git function call as a JSON object. 
+ C.5 Evaluation 
+ The primary metric across all tasks is accuracy : the fraction of 300 test samples where the evaluator returns correct. This is a binary, all-or-nothing metric. For tasks that support partial credit, a separate score field records the fraction of constraints or items satisfied and is used during method-internal selection (CV-greedy ranking, GEPA fold choice), but accuracy is the reported metric.
+Accuracy differences are reported in percentage points (pp).
+Each (model, task, method, N N ) combination is run with two independent train/val seeds. All reported quantities, both accuracy and cost (setup and per-query), are means across these two seeds. 
+ Exact match (function calling, classification, PII) 
+ For function calling, evaluation validates function names and all parameter types and values. SmartHome uses exact JSON match with normalization. GitAssistant uses normalized exact match with Unicode normalization, stripping of schema-default parameter values, file path normalization, and removal of sentinel values. Classification uses case-insensitive exact label match. PII requires exact match on redacted text and set match on entity pairs. 
+ Multiset F1 (text extraction) 
+ Currency and Dates extract structured items from free text via regex. Extracted items are compared against the gold as order-insensitive multisets: correct requires exact multiset match, and score provides partial credit via F1. 
+ IFBench loose evaluation (format following) 
+ Each constraint is evaluated as binary pass/fail, following the original IFBench evaluation code  [ Pyatkin et al., 2025 ] . To tolerate common model output artifacts (markdown formatting, leading/trailing whitespace), we generate 8 response variations per sample by combinations of removing the first line, removing the last line, and stripping markdown asterisks. A constraint passes if any of the 8 variations passes. 
+ Text modification 
+ Evaluation normalizes both prediction and expected text (lowercase, strip punctuation, collapse whitespace) and checks whether the expected edit result appears in the model output. The three-layer fallback is described in Appendix  F .
+Each edit instruction is scored independently, and a sample is correct only if all of its edit instructions pass. 
+ LLM judge (Text2SQL, Docstring) 
+ These tasks use an LLM judge (gpt-oss-120b) that evaluates semantic correctness by comparing predictions against gold references, returning Good or Bad verdicts. The judge accepts logically equivalent formulations and minor formatting differences. 
+ C.6 Cost Methodology 
+ The cost model and per-method cost components are defined in Section  2 . This appendix details the throughput benchmarking used to convert token counts to USD and the treatment of LLM judge costs. 
+ Throughput benchmarking 
+ To convert token counts to USD for self-hosted target-model inference, we measure end-to-end vLLM throughput on A6000 48 GB GPUs across a grid of input length, output length, concurrency, and cache condition. Both the throughput metric and the cost conversion count input plus output tokens so that the ratio recovers wall-clock time: 
+ USD = tokens in + tokens out throughput tok/s ⋅ 1 3600 ⋅ GPU hourly \text{USD}=\frac{\text{tokens}_{\text{in}}+\text{tokens}_{\text{out}}}{\text{throughput}_{\text{tok/s}}}\cdot\frac{1}{3600}\cdot\text{GPU}_{\text{hourly}} 
+ (1) 
+ GPU hourly \text{GPU}_{\text{hourly}} is the Lambda Labs A6000 on-demand rate of $1.09/hr. 1 1 
+ 1 
+ https://lambda.ai/pricing , accessed 25 May 2026. 
+GEPA’s reflection-model tokens are priced at the published Together AI rates for gpt-oss-120b, $0.15/Mtok input and $0.60/Mtok output. 2 2 
+ 2 
+ https://www.together.ai/models/gpt-oss-120b , accessed 25 May 2026. 
+ Two cache conditions are measured: full-cache (shared prefix exploits vLLM automatic prefix-caching) and no-cache (unique prefixes defeat caching). The main analysis reports per-query deployment costs under full-cache at concurrency 1. LoRA per-query cost assumes merged-weight deployment at base-model throughput (see Appendix  E.5 for the adapter alternative). Setup-phase target-model tokens (CV-greedy rollouts, GEPA optimization) are costed at concurrency 32, reflecting batched setup workloads. For input/output lengths between grid points, bilinear interpolation in log-space is used. 
+ Figure  4 shows end-to-end throughput vs. input length for the three model sizes, with and without the LoRA adapter loaded. Figure  5 shows time-to-first-token under both cache conditions. In the no-cache condition, throughput rises with input length but reverses past approximately 16,000 tokens on all three model sizes, as prefill cost begins to dominate. Full prefix caching raises throughput by 6.5 × \times to 11.8 × \times over the no-cache baseline at the longest measured input (approximately 115,000 tokens).
+TTFT follows the same pattern: on Qwen3-4B-Instruct-2507 at the same input length, full caching reduces TTFT from 53 seconds to under 1 second (891 ms), a 60 × \times reduction. 
+ Figure 4 : End-to-end vLLM throughput vs. input length. Tokens per second for Qwen3-0.6B, 1.7B, and 4B in base-weight and LoRA-adapter configurations on NVIDIA A6000 48 GB. Rows vary concurrency ( C = C{=} 1 and C = C{=} 32), columns vary cache condition (no cache and full cache). Output length fixed at 128 tokens. 
+ Figure 5 : Time-to-first-token vs. input length. Median TTFT for Qwen3-0.6B, 1.7B, and 4B on NVIDIA A6000 48 GB, under no-cache and full-cache conditions for both base-weight and LoRA-adapter configurations. 
+ LLM judge cost exclusion 
+ Two tasks (Text2SQL, Docstring) use an LLM judge as the evaluation metric. We exclude judge token costs from the cost model because the judge is the evaluation function, not a method component. Including judge costs would disproportionately penalize methods that invoke the evaluator more often during setup. CV-greedy re-evaluates candidate subsets across its forward-selection rollouts, and GEPA scores candidates across optimization iterations. LoRA evaluates only once per fold. Table  13 in Appendix  D reports the aggregate judge overhead by method. 
+ C.7 Token Statistics 
+ Table  11 reports per-task token lengths and the training-token budget at each N N . The same N N samples serve as LoRA training data and as ICL demonstrations. A per-query prompt is the task description plus the query, plus the demonstrations for ICL, so LoRA’s per-query input is independent of N N . 
+ Table 11 : Per-task token lengths. Qwen3 tokenizer, mean over seeds 0 and 1. Task desc. is the task instruction. in and out are per-sample means over the 300-query test set. Training tokens is the N N training samples, input plus gold answer, task description excluded. 
+ Per sample 
+ Training tokens 
+ Task 
+ Task desc. 
+ in 
+ out 
+ N = 5 N{=}5 
+ 10 10 
+ 25 25 
+ 50 50 
+ 100 100 
+ 200 200 
+ ACEBench Hard 
+ 3,476 
+ 263 
+ 430 
+ 3,474 
+ 7,010 
+ 17,463 
+ 34,888 
+ 69,928 
+ 139,344 
+ ACEBench Medium 
+ 2,744 
+ 175 
+ 253 
+ 2,103 
+ 4,242 
+ 10,662 
+ 21,298 
+ 42,541 
+ 85,076 
+ Currency 
+ 35 
+ 102 
+ 40 
+ 708 
+ 1,406 
+ 3,464 
+ 7,004 
+ 14,000 
+ 28,070 
+ Dates 
+ 22 
+ 79 
+ 44 
+ 618 
+ 1,228 
+ 3,079 
+ 6,146 
+ 12,252 
+ 24,636 
+ Delete 
+ 59 
+ 85 
+ 57 
+ 746 
+ 1,459 
+ 3,601 
+ 7,155 
+ 14,098 
+ 28,148 
+ Docstring 
+ 160 
+ 101 
+ 60 
+ 759 
+ 1,756 
+ 4,180 
+ 8,159 
+ 15,754 
+ 32,093 
+ E-Commerce 
+ 34 
+ 78 
+ 2 
+ 355 
+ 792 
+ 1,884 
+ 3,838 
+ 7,244 
+ 14,664 
+ Emoji 
+ 18 
+ 28 
+ 296 
+ 1,458 
+ 3,055 
+ 7,859 
+ 15,340 
+ 31,588 
+ 62,985 
+ Emoji+List 
+ 18 
+ 43 
+ 248 
+ 1,575 
+ 3,057 
+ 7,320 
+ 14,925 
+ 29,685 
+ 58,914 
+ GitAssistant 
+ 2,450 
+ 11 
+ 25 
+ 176 
+ 349 
+ 858 
+ 1,784 
+ 3,498 
+ 6,932 
+ Injury 
+ 46 
+ 32 
+ 3 
+ 176 
+ 372 
+ 912 
+ 1,763 
+ 3,481 
+ 6,914 
+ Insert-Before 
+ 59 
+ 84 
+ 52 
+ 675 
+ 1,360 
+ 3,425 
+ 6,874 
+ 13,688 
+ 27,154 
+ PII 
+ 765 
+ 32 
+ 80 
+ 555 
+ 1,046 
+ 2,673 
+ 5,580 
+ 11,249 
+ 22,927 
+ Replace 
+ 59 
+ 111 
+ 77 
+ 946 
+ 1,879 
+ 4,675 
+ 9,328 
+ 18,723 
+ 37,573 
+ SmartHome 
+ 909 
+ 108 
+ 20 
+ 640 
+ 1,262 
+ 3,277 
+ 6,524 
+ 12,848 
+ 25,644 
+ TREC 
+ 46 
+ 12 
+ 1 
+ 64 
+ 119 
+ 317 
+ 667 
+ 1,280 
+ 2,588 
+ Text2SQL 
+ 331 
+ 67 
+ 20 
+ 416 
+ 874 
+ 2,114 
+ 4,430 
+ 8,788 
+ 17,524 
+ Mean (17 tasks) 
+ 661 
+ 83 
+ 100 
+ 909 
+ 1,839 
+ 4,574 
+ 9,159 
+ 18,273 
+ 36,540 
+ Appendix D Computational Resources 
+ Hardware 
+ All experiments ran on a local 8 × \times NVIDIA A6000 48 GB GPU compute node. 
+ Experiment scale 
+ The LoRA grid totals 82,620 hyperparameter-tuning training runs.
+Few-shot ICL contributes 1,830 final 300-sample test evaluations across the three ICL strategies on the same (task, model, N N , seed) grid.
+CV-greedy additionally performs forward-selection inference over candidate demonstration subsets per configuration, which dominates ICL compute.
+GEPA runs k = 2 k{=}2 optimization folds per configuration for 1,224 prompt-optimization runs with up to 20 full evaluations per fold. 
+ Runtime and dollar estimate 
+ We aggregate every training run, every ICL evaluation, and both GEPA folds across all experiments in Section  3 . The supporting analyses in Appendix  E are not included. The full grid consumed about 2,425 GPU-hours,
+equivalent to 101 days on a single A6000.
+At the Lambda Labs on-demand rate ($1.09/hr) plus published Together AI rates for the gpt-oss-120b reflection model ($0.15/Mtok input, $0.60/Mtok output), both given in Appendix  C.6 , the experiments cost approximately $2,765.
+LoRA hyperparameter optimization accounts for ∼ \sim 80% of this budget ( $ 2,217 \$2{,}217 of $ 2,765 \$2{,}765 ), and Table  12 reports the per-method breakdown. 
+ Table 12 : Dollar cost by method. Shares are relative to the grand total. The three ICL strategies are listed separately. CV-greedy’s share includes its forward-selection rollouts. 
+ Method 
+ USD 
+ Share 
+ LoRA HPO 
+ $2,217 
+ 80.2% 
+ All-samples ICL 
+ $59 
+ 2.2% 
+ CV-greedy ICL 
+ $286 
+ 10.3% 
+ RAG ICL 
+ $37 
+ 1.3% 
+ GEPA target 
+ $44 
+ 1.6% 
+ GEPA reflection (API) 
+ $122 
+ 4.4% 
+ Grand total 
+ $2,765 
+ 100% 
+ The reported dollar figures are a best-case proxy: LoRA GPU-hours come from training logs, but the dollar conversion assumes uninterrupted execution at the Lambda Labs on-demand A6000 rate, while ICL and GEPA GPU-hours are converted from token counts via the throughput grid described in Appendix  C.6 . The figures do not account for cluster idle time, scheduling overhead, failed or restarted runs, or any preliminary experiments outside the final experimental grid. 
+ LLM judge overhead 
+ The reported dollar amounts also exclude LLM-judge tokens for the two judge-evaluated tasks (Text2SQL, Docstring): these are experimental measurement overhead, not deployment cost (Appendix  C.6 ). Table  13 reports the per-method breakdown. CV-greedy dominates the total of about $435 because forward selection re-evaluates many demonstration subsets. 
+ Table 13 : LLM-judge token overhead for the two judge-evaluated tasks (Text2SQL, Docstring). Summed across all experiments in Section  3 . Excluded from Table  12 as this is measurement overhead, not deployment cost (Appendix  C.6 ). 
+ Method 
+ Input 
+ Output 
+ USD 
+ LoRA HPO 
+ 74 Mtok 
+ 40 Mtok 
+ $35 
+ CV-greedy ICL 
+ 763 Mtok 
+ 383 Mtok 
+ $344 
+ GEPA 
+ 118 Mtok 
+ 64 Mtok 
+ $56 
+ Total 
+ 955 Mtok 
+ 487 Mtok 
+ $435 
+ Appendix E Supporting Analyses 
+ E.1 Task Category as a Method Selector 
+ The aggregate accuracy analysis (Section  3 ) can hide where each method achieves its advantage.
+Here we analyze whether task category alone is a useful method selector by checking how robust the aggregate LoRA > > ICL > > GEPA ranking is across the seven categories of our task suite.
+Figure  6 reports accuracy separately for each of the seven task categories at each model size.
+Note that throughout this section, “ICL” refers collectively to the three demonstration-selection strategies (All-samples, CV-greedy, and RAG).
+A claim about “ICL” holds for one or more of them unless we name a specific strategy. 
+ Figure 6 : Accuracy by task category. Mean test accuracy for each method across data budgets N = 5 N{=}5 to 200 200 , shown for each of the seven task categories (rows) and three model sizes (columns). Bars are averaged over the tasks in each category and over two seeds. GEPA (2 × \times ) is shown on 0.6B only. 
+ Function calling. Accuracy in this category sits high in absolute terms at every model size.
+On 4B, all five methods fall between 0.85 and 0.90 at N = 5 N{=}5 and the category is essentially saturated.
+On the smaller models, the best ICL strategy at N = 5 N{=}5 already reaches the low 0.7s.
+The aggregate LoRA > > ICL ordering holds on 0.6B and 1.7B once N ≥ 25 N\geq 25 .
+On 4B, the best ICL strategy stays within 3.2 pp of LoRA across the full budget range, so prompting remains competitive at the largest model size. 
+ Classification. On the smaller models, GEPA reverses the aggregate ICL > > GEPA ordering in this category.
+On 0.6B and 1.7B, GEPA outranks every ICL strategy from N = 25 N{=}25 onward.
+On 4B, GEPA overtakes the ICL strategies from N = 100 N{=}100 onward and trails the strongest ICL strategy at N ≤ 50 N\leq 50 .
+Nevertheless, LoRA is still needed for the highest accuracies at all model sizes.
+Among ICL strategies, RAG is the strongest on 4B classification at high N N , consistent with the intuition that semantically similar queries share labels. 
+ Text extraction. This category follows the same shape as function calling.
+At 4B, all five methods sit above 0.95 from N = 5 N{=}5 , and at high N N even GEPA reaches the ceiling alongside LoRA and selective ICL.
+On 0.6B and 1.7B, LoRA leads the aggregate ranking once N ≥ 25 N\geq 25 .
+A notable observation is the All-samples ICL collapse on 0.6B: accuracy drops from 0.662 at N = 5 N{=}5 to 0.277 at N = 200 N{=}200 , the largest All-samples degradation of any category in the suite.
+Selective ICL avoids the collapse and plateaus by N = 25 N{=}25 .
+This collapse is consistent with the category’s many distracting dates and numbers overwhelming the smallest model as demonstrations accumulate. 
+ Format following. This is the category where the aggregate LoRA > > ICL ranking breaks down most.
+At 4B, selective ICL hits the ceiling at or above 0.97 from N = 25 N{=}25 onward.
+On 1.7B, the best ICL strategy stays ahead of LoRA at every N N we tested.
+The category is also strong for GEPA: on 4B, GEPA matches or beats LoRA at every N N except N = 5 N{=}5 .
+Only on 0.6B does the aggregate pattern hold: LoRA leads from N = 10 N{=}10 onward and is necessary for the highest accuracies. 
+ Text modification. This is the category where LoRA is most clearly indispensable.
+At N = 200 N{=}200 , LoRA leads the best non-LoRA method by 66.6 pp on 0.6B and 41.1 pp on 1.7B.
+Moreover, GEPA is the weakest method here at every model size, staying below 0.12 on 0.6B even at N = 200 N{=}200 . 
+ Code. This is the second-strongest non-LoRA category after format following.
+GEPA outranks every ICL strategy on 0.6B from N = 25 N{=}25 onward and on 1.7B at N ∈ { 25 , 50 , 200 } N\in\{25,50,200\} .
+The one inversion is at 1.7B N = 100 N{=}100 , where CV-greedy leads GEPA by 1.3 pp.
+At 4B, all five methods converge in the high 0.8s. 
+ PII redaction. This category follows the same shape as text modification.
+ICL stays low on the smaller models (best ICL peaks in the low 0.3s on 0.6B and the low 0.5s on 1.7B).
+LoRA pushes to 0.795 on 0.6B, 0.808 on 1.7B, and 0.888 on 4B.
+GEPA collapses entirely on 0.6B, returning 0.0 at every N N we tested.
+On 1.7B, it stays in the mid 0.2s to low 0.3s.
+This is the most extreme negative GEPA outlier in the suite.
+LoRA is needed at all model sizes to reach the highest accuracies. 
+ Summary 
+ Four categories follow the aggregate LoRA > > ICL > > GEPA ranking at N ≥ 25 N\geq 25 on 0.6B and 1.7B (function calling, text extraction, text modification, PII redaction).
+Three deviate.
+GEPA outranks every ICL strategy from N = 25 N{=}25 onward on 0.6B and 1.7B classification (and from N = 100 N{=}100 onward on 4B).
+GEPA also outranks ICL at N ≥ 25 N\geq 25 on 0.6B code and at N ∈ { 25 , 50 , 200 } N\in\{25,50,200\} on 1.7B code.
+Selective ICL stays ahead of LoRA on format following at 1.7B.
+At 4B, the methods converge as accuracy approaches a per-category ceiling.
+Task category therefore partially determines which method dominates: on text modification and PII redaction, only LoRA reaches the highest accuracies at every model size.
+Format following and code are the only categories where ICL and GEPA remain comparable to LoRA.
+Additionally, GEPA outranks ICL on classification and code, reversing the aggregate ordering in these categories. 
+ E.2 Hyperparameter Sensitivity 
+ Since LoRA dominates ICL from N ≈ 50 N\approx 50 (Section  3 ), we ask how much of that advantage comes from per-task HPO versus a single fixed configuration. Figure  7 compares three LoRA configuration-selection rules: oracle (best config per task, an upper bound on what HPO can achieve), best-per- N N (the single config with the highest mean accuracy at each N N , across all 17 tasks), and a single fixed config ( epochs = 8 \text{epochs}{=}8 , lr = 10 − 4 \text{lr}{=}10^{-4} , batch = 2 \text{batch}{=}2 , chosen for highest cross- N N mean accuracy). 
+ We observe that the oracle-to-fixed regret is largest at low N N and shrinks as N N grows. 
+ At N = 5 N{=}5 , we see a regret of 11.8 pp on 0.6B, 12.9 pp on 1.7B, and 8.8 pp on 4B. By N = 200 N{=}200 , all three sit under 2 pp. A single fixed configuration ( epochs = 8 \text{epochs}{=}8 , lr = 10 − 4 \text{lr}{=}10^{-4} , batch = 2 \text{batch}{=}2 ) lies within 1 to 4 pp of the per-task oracle at N ≥ 50 N\geq 50 . This justifies the 27-configuration search at low N N , where genuine per-task variation exists. At higher N N , the marginal value of HPO is small. 
+ Figure 7 : LoRA hyperparameter sensitivity. Mean validation accuracy across 17 tasks for each of the 27 hyperparameter configurations (gray dots), the per-task oracle, the best single configuration at each N N , and a single fixed configuration ( epochs = 8 \text{epochs}{=}8 , lr = 10 − 4 \text{lr}{=}10^{-4} , batch = 2 \text{batch}{=}2 ). The shaded region shows the oracle-to-fixed regret. One panel per model size. 
+ E.3 Larger-Model ICL Reference and GEPA (2 × \times ) 
+ Qwen3-8B and 14B are run with All-samples ICL only, providing upper-bound references for what additional model capacity achieves without fine-tuning. 
+ Figure 8 : Mean accuracy by method, model size, and data budget, including 8B, 14B, and GEPA (2 × \times ). Test accuracy averaged across 17 narrow tasks (2 seeds) for all five methods (three ICL strategies, LoRA, GEPA), three Qwen3 sizes, and data budgets N = 5 N{=}5 to 200 200 . GEPA (2 × \times ), a doubled-budget variant, is shown on 0.6B only. The 8B and 14B models show All-samples ICL only. ICL strategies tend to plateau or degrade as the data budget grows, whereas LoRA scales steadily across the full range on every model size. GEPA generally trails both LoRA and the strongest ICL strategy. 
+ The 8B and 14B references in Figure  8 confirm that 4B already sits near the aggregate accuracy ceiling under ICL, with the gap from 4B to 14B only 3.8 pp at N = 5 N{=}5 against 19.3 pp between 1.7B and 4B.
+The All-samples degradation also extends to these models: on 8B, accuracy peaks at N = 25 N{=}25 (0.875) and declines to 0.849 at N = 200 N{=}200 , and on 14B the peak shifts rightward to N = 100 N{=}100 (0.900) before declining to 0.881.
+Larger capacity pushes the peak rightward but does not eliminate the degradation. 
+ The same figure includes GEPA (2 × \times ), a variant with double the evaluation budget, which moves the train-rollout count closer to the range Agrawal et al. [2026] report as sufficient to reach optimal performance on their tested tasks.
+We ran it only at 0.6B due to time constraints, where it improves over base GEPA by 0.7 to 4.6 pp at every N N .
+It induces one method-ordering change relative to base GEPA, at N = 50 N{=}50 , where GEPA (2 × \times ) overtakes All-samples ICL (0.473 vs. 0.444) and base GEPA does not (0.427).
+GEPA (2 × \times ) never overtakes the selective ICL strategies or LoRA at any N N , and its gap to LoRA at matched N N still widens with N N . 
+ E.4 LoRA + GEPA Combination 
+ Since GEPA alone underperforms LoRA (Section  3 ), a natural follow-up is whether the two methods complement each other when stacked. The motivation for this experiment is the BetterTogether result of Soylu et al. [2024] : at 7B to 8B scale on reasoning and classification benchmarks (HotpotQA, GSM8K, Iris), alternating prompt and weight optimization outperforms either step in isolation in 7 of 9 (model, task) pairs. We test the analogous combination on narrow tasks at 0.6B and 1.7B. 
+ Figure  9 compares plain LoRA to LoRA followed by GEPA (prompt optimization on top of the LoRA-fine-tuned model). 
+ We observe that across all run (model, N N ) cells, stacking GEPA on top of LoRA degrades accuracy by 7.5 to 21.3 pp. 
+ The coverage is partial because time constraints prevented us from running the 4B model and the largest data budget for this ablation. Nevertheless, the trend points in one direction. We find degradation in every run cell on both model sizes, with the gap widening with N N on each model. At the missing operating points, 4B LoRA already sits near its accuracy ceiling, so prompt optimization has even less headroom to improve over the LoRA baseline. 
+ Figure 9 : LoRA vs. LoRA followed by GEPA. Mean test accuracy across 17 tasks for plain LoRA and LoRA with GEPA applied on top, shown for each model size and data budget. The 4B model and N = 200 N{=}200 are excluded from this ablation. Stacking GEPA on top of LoRA consistently degrades accuracy across both model sizes and all collected data budgets. 
+ E.5 Merged vs. Adapter Deployment 
+ The cost analysis in Section  3 assumes merged-adapter serving. We compare merged versus dynamic deployment to justify that choice. Figure  10 shows the cost-accuracy Pareto frontier under two LoRA serving modes. Under merged serving, the adapter is merged into the base weights before deployment, so inference runs at base-model throughput. Under adapter serving, the adapter is loaded dynamically via vLLM’s --enable-lora , which carries a throughput penalty. 
+ The adapter throughput penalty applies only to LoRA. Non-LoRA methods have identical costs in both profiles. Therefore, the practical impact depends on how much of the total cost comes from per-query inference. 
+ At Q = Q{=} 1K and Q = Q{=} 10K, setup costs account for a large share of the total. The per-query penalty is therefore absorbed. On 4B at N = 25 N{=}25 , adapter serving adds 9% at Q = Q{=} 1K ($3.64 vs. $3.34) and 53% at Q = Q{=} 10K ($8.71 vs. $5.71). Despite the growing gap, the Pareto frontier changes little at these volumes because the same configurations remain Pareto-optimal in both profiles. 
+ At Q = Q{=} 100K, per-query costs dominate and the penalty is fully reflected. On 4B, adapter serving roughly doubles LoRA costs: N = 25 N{=}25 rises from $29.41 to $59.44, and N = 200 N{=}200 from $38.77 to $68.81. Under merged serving, LoRA dominates the Pareto frontier from approximately $10.50 onward (0.6B LoRA at N = 5 N{=}5 , accuracy 0.505). Under adapter serving, ICL and GEPA configurations instead occupy the frontier up to approximately $18 (1.7B GEPA at N = 200 N{=}200 , accuracy 0.697). LoRA does not appear on the adapter frontier until $19.30 (0.6B at N = 50 N{=}50 , accuracy 0.787), roughly 9 pp lower in accuracy than what the merged frontier achieves at the same cost. 
+ For single-task deployments, merged serving avoids this frontier shift entirely. Adapter serving becomes relevant when many task-specific adapters must be served from a shared base model. In such a multi-tenant setting, the operational savings from adapter swapping may outweigh the per-query penalty, but the Q = Q{=} 100K analysis shows that the cost of this tradeoff grows with deployment volume. 
+ Figure 10 : Cost-accuracy Pareto under merged vs. adapter LoRA serving. Each row shows a deployment volume ( Q = Q{=} 1K, 10K, 100K), with merged-weight serving (left) and dynamic-adapter serving (right). Points mark (method, model, N N ) configurations and the step line marks the Pareto frontier. Non-LoRA methods have identical costs in both profiles. At Q = Q{=} 1K and Q = Q{=} 10K, the adapter penalty adds 1 to 64% to LoRA costs (varying with model size and N N ) and the Pareto frontier changes little. At Q = Q{=} 100K, the penalty roughly doubles 4B LoRA costs, shifting ICL and GEPA configurations onto the frontier up to approximately 0.70 accuracy where LoRA would dominate under merged serving. 
+ E.6 GEPA Generalization Gap 
+ The aggregate finding in Section  3 (Figure  1 : GEPA underperforms LoRA at every (model, N N ) combination on average) leaves the mechanism unexplained. Figure  11 probes one candidate mechanism. GEPA optimizes each fold’s prompt against N / 2 N/2 training samples and validates against the other N / 2 N/2 (Appendix  C ). At small N N , both pools are too small to distinguish task-general patterns from sample-specific ones, and the optimizer can encode training-specific content into the prompt. Figure  11 compares the training-pool score (GEPA’s internal fold-selection signal, evaluated on all N N samples) against the test-set accuracy, both as partial-credit mean scores on a 0 to 1 scale (as described in Appendix  C ), aggregated across all 17 tasks. 
+ We observe that the training-pool score exceeds the test-set score at every (model, N N ) combination.
+The gap is largest at the smallest data budget and shrinks monotonically with N N on every model size: from 12.8 pp (0.6B), 12.9 pp (1.7B), and 8.5 pp (4B) at N = 5 N{=}5 down to 2.4 pp, 1.7 pp, and 1.2 pp at N = 200 N{=}200 .
+At matched N N , larger models generally exhibit smaller gaps, consistent with greater capacity reducing the optimizer’s reliance on prompt-level content that overfits to training-specific patterns. 
+ We further find that the training-pool score varies by at most 6.0 pp across N N on any model (0.6B: 0.505 to 0.565, 1.7B: 0.714 to 0.749, 4B: 0.844 to 0.864).
+In contrast, the test score climbs monotonically: from 0.377 to 0.532 on 0.6B, from 0.585 to 0.715 on 1.7B, and from 0.778 to 0.848 on 4B.
+GEPA reaches a similar level of fit on the training pool regardless of N N , but with more training samples, that fit generalizes better to the test set. This suggests that larger training pools constrain GEPA away from prompts fit to training-specific patterns. 
+ This pattern is consistent with a prior report of APO overfitting. On a production trace classification task, de Jong [2026] diagnosed GEPA-optimized prompts as containing “if-then statements with exact topic names drawn from the training data.” After increasing the validation split and adding meta-instructions to discourage memorization of training examples, the average APO gain dropped from + 34.7 +34.7  pp to + 11.0 +11.0  pp.
+The generalization gap we measure at 0.6B to 4B scale on narrow tasks is consistent with the same effect and with the aggregate weakness reported in Section  3 . The gap is largest at small N N , where the training pool is most susceptible to memorization by the optimizer. 
+ Figure 11 : GEPA generalization gap. Both lines show the partial-credit mean score across 17 tasks: on the N N -sample training pool (solid, GEPA’s internal fold-selection signal) and on the held-out 300-sample test set (dashed). The shaded region shows the generalization gap. The training-pool score exceeds the test-set score at every model-budget combination. The gap is largest at small N N and shrinks monotonically as the training pool grows. 
+ Appendix F Task Descriptions and Examples 
+ This appendix documents all 17 tasks. For each task, we report the verbatim task instruction used in all experiments, the evaluation procedure, and a representative input/output example. Closely related variants such as ACEBench Hard and Medium or the three text-modification operations share a description block with variant-specific differences noted inline. Table  14 reports usable sample counts. Each task reserves a fixed test set of 300 samples, with the remainder forming the training/validation pool. 
+ Table 14 : Usable samples per task after quality filtering. Each task reserves 300 test samples. The remainder forms the training/validation pool. 
+ Category 
+ Task 
+ Samples 
+ Function calling 
+ ACEBench Hard 
+ 1,344 
+ ACEBench Medium 
+ 1,923 
+ SmartHome 
+ 1,653 
+ GitAssistant 
+ 1,693 
+ Classification 
+ TREC 
+ 5,358 
+ E-Commerce 
+ 33,574 
+ Injury 
+ 153,956 
+ Text extraction 
+ Currency 
+ 2,000 
+ Dates 
+ 2,000 
+ Format following 
+ Emoji 
+ 1,494 
+ Emoji+List 
+ 1,474 
+ Text modification 
+ Replace 
+ 2,000 
+ Delete 
+ 2,000 
+ Insert-Before 
+ 2,000 
+ Code 
+ Text2SQL 
+ 2,000 
+ Docstring 
+ 1,621 
+ PII redaction 
+ PII 
+ 1,659 
+ F.1 Function Calling 
+ Four tasks inspired by ACEBench  [ Chen et al., 2025 ] and Distil Labs  [ Distil Labs, 2026 ] require generating structured API calls from natural language queries. 
+ ACEBench Hard and Medium 
+ Each sample presents a natural-language user query describing an employee onboarding process, along with JSON function schemas. The model must output one or more parallel function calls in Python-style format (e.g., [ApiName(key=’value’, …)] ). The hard variant provides 7 function schemas (4 core functions plus 3 distractors that must be ignored) with complex nested parameters (dicts, lists of dicts). The medium variant provides 5 function schemas (2 core functions plus 3 distractors) with simpler parameter structures. Evaluation validates function names and all parameter types and values against the gold answer (binary: valid or invalid). 
+ Example (ACEBench Hard). 
+ Task description: 
+ ⬇ 
+ Based on the provided API specifications , generate the API request ( s ) to fulfill the user ’ s request . Output the API requests in the format [ ApiName ( key1 =’ value1 ’, key2 =’ value2 ’, ...)], replacing ApiName with the actual API name , key1 , key2 , etc ., with the actual parameter names , and value1 , value2 , etc ., with the actual parameter values . The output should start with a square bracket "[" and end with a square bracket "]". 
+ If there are multiple API requests , separate them with commas , for example : [ ApiName ( key1 =’ value1 ’, ...), ApiName ( key1 =’ value1 ’, ...), ...]. Do not include any other explanations or text in the output . 
+ If the API parameter description does not specify otherwise , the parameter is optional ( parameters mentioned in the user input need to be included in the output ; if not mentioned , they do not need to be included ). 
+ If the API parameter description does not specify the required format for the value , use the user ’ s original text for the parameter value . 
+ If the API requires no parameters , output the API request directly in the format [ ApiName ()], and do not invent any nonexistent parameter names . 
+ [The full prompt appends 7 JSON function schemas (4 core plus 3 distractors) with nested parameter definitions, omitted for brevity.] 
+ User query: “We need to onboard Lena Castillo, who will join the Marketing department as a Storytelling Lead on a full-time basis. Her employee ID is MKT-81732. Contact details are lena.castillo@company.com and (212) 555-0198. She will be seated on the third floor of Building B, desk zone A. In case of emergency, call her spouse Rafael Castillo at (212) 555-0199. Dietary preferences are vegetarian and gluten-free. For IT, create an account with username lcastillo, same email, and editor role. System access should include full access to StoryHub, read-write to the CMS, and read-only to Analytics. VPN access is required. Provision a laptop with specifications 15-inch, 16GB RAM, 512GB SSD. Benefits enrollment calls for premium health, standard dental, and premium retirement plans. Add dependents: spouse Rafael (45) and child Maya (12). Contribution to retirement is eight percent. Payroll should be set up for direct deposit, biweekly schedule, to Citibank, account 9876543210, routing 021000021.” 
+ Output: 
+ ⬇ 
+ [ HRSystem_createEmployee ( personal_info ={’ full_name ’: ’ Lena Castillo ’, ’ email ’: ’ lena . castillo@company . com ’, ’ phone ’: ’(212) 555-0198’}, employment_details ={’ department ’: ’ Marketing ’, ’ position ’: ’ Storytelling Lead ’, ’ employment_type ’: ’ full_time ’}, office_assignment ={’ building ’: ’ Building B ’, ’ floor ’: 3, ’ desk_zone ’: ’ A ’}, emergency_contact ={’ name ’: ’ Rafael Castillo ’, ’ phone ’: ’(212) 555-0199’, ’ relationship ’: ’ spouse ’}, dietary_preferences =[’ vegetarian ’, ’ gluten_free ’]), 
+ ITAccess_provisionAccount ( account_config ={’ username ’: ’ lcastillo ’, ’ email ’: ’ lena . castillo@company . com ’, ’ role ’: ’ editor ’}, systems_access =[{’ system_name ’: ’ StoryHub ’, ’ permission_level ’: ’ full_access ’}, {’ system_name ’: ’ CMS ’, ’ permission_level ’: ’ read_write ’}, {’ system_name ’: ’ Analytics ’, ’ permission_level ’: ’ read_only ’}], vpn_access = True , hardware_request ={’ device_type ’: ’ laptop ’, ’ specs ’: ’15- inch , 16 GB RAM , 512 GB SSD ’}), 
+ Benefits_enrollEmployee ( employee_id =’ MKT -81732’, plans =[{’ plan_type ’: ’ health ’, ’ tier ’: ’ premium ’}, {’ plan_type ’: ’ dental ’, ’ tier ’: ’ standard ’}, {’ plan_type ’: ’ retirement ’, ’ tier ’: ’ premium ’}], dependents =[{’ name ’: ’ Rafael Castillo ’, ’ relationship ’: ’ spouse ’, ’ age ’: 45}, {’ name ’: ’ Maya Castillo ’, ’ relationship ’: ’ child ’, ’ age ’: 12}], contribution_percent =8), 
+ Payroll_configurePayment ( employee_id =’ MKT -81732’, payment_method =’ direct_deposit ’, pay_schedule =’ biweekly ’, bank_details ={’ bank_name ’: ’ Citibank ’, ’ account_number ’: ’9876543210’, ’ routing_number ’: ’021000021’})] 
+ SmartHome 
+ Given a 5-turn conversation history between a user and a smart-home controller, the model generates the correct function call for the current user command. The task uses exactly 6 functions ( toggle_lights , set_thermostat , lock_door , get_device_status , set_scene , intent_unclear ) with enum-constrained parameters. The output is a single JSON object with name and parameters fields. Evaluation is exact JSON match, with normalization for the intent_unclear function (the reason field is ignored to avoid false negatives from different phrasings). 
+ Example. 
+ Task description: 
+ ⬇ 
+ You are an on - device smart home controller . Given a natural language command from the user , call the appropriate smart home function . If the user does not specify a required value ( e . g . which room or what temperature ), omit that parameter from the function call . Use the provided conversation history to resolve pronouns and sequential commands . 
+ [The full prompt appends 6 JSON function definitions with typed, enum-constrained parameters, omitted for brevity.] 
+ Input (conversation history and current request) : 
+ ⬇ 
+ Conversation history : 
+ User : Set the thermostat to 70 degrees 
+ Assistant : {" name ": " set_thermostat ", " parameters ": {" temperature ": 70}} 
+ User : I ’ m baking bread now 
+ Assistant : {" name ": " intent_unclear ", " parameters ": {" reason ": " unsupported_device "}} 
+ Current request : 
+ User : Set the thermostat to 68 for the kitchen while I bake 
+ Output: 
+ ⬇ 
+ {" name ": " set_thermostat ", " parameters ": {" temperature ": 68}} 
+ GitAssistant 
+ Given a natural-language description of a desired git operation, the model generates the corresponding function call. The task defines 13 git commands ( git_status , git_add , git_commit , etc.) with typed parameter schemas including enums, defaults, and descriptions. Evaluation uses normalized exact match: Unicode normalization (replacing non-breaking hyphens, smart quotes, etc.), stripping of schema-default parameter values from both prediction and gold, normalization of file paths ( ./file → \to file ), and removal of “current branch” sentinel values. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Respond with the next git operation tool call based on the desired action 
+ [The full prompt appends 13 git command schemas with typed parameters, enums, and defaults, omitted for brevity.] 
+ User query: “show full status including ignored files”
+ Output: 
+ ⬇ 
+ {" name ": " git_status ", " parameters ": {" verbose ": true , " ignored ": true }} 
+ F.2 Classification 
+ Three tasks assign a single label from a fixed set to an input text. All three use stratified sampling (round-robin selection with per-class shuffling) to maintain balanced class distributions across train/val/test splits at every data budget. Evaluation is case-insensitive exact label match. 
+ TREC 
+ Classify a natural-language question into one of 5 coarse categories: DESC (Description), ENTY (Entity), HUM (Human), LOC (Location), NUM (Numeric value). We use the train split of the TREC Question Classification dataset  [ Li and Roth, 2002 ] (5,366 samples). The original 6-class label set is reduced to 5 by excluding the ABBR class. A token-length limit of 80 removes 8 samples (0.15%). 
+ Example. 
+ Task description: 
+ ⬇ 
+ Classify the following question into one of these categories : ENTY ( Entity ), DESC ( Description ), HUM ( Human ), LOC ( Location ), NUM ( Numeric value ). 
+ Respond with ONLY the category label ( e . g ., DESC ). 
+ Input: “How did serfdom develop in and then leave Russia?”
+ Output: DESC 
+ E-Commerce 
+ Classify a product description into one of 4 categories: Books, Clothing & Accessories, Electronics, Household. The source dataset  [ Shahane, 2023 ] (50,424 samples from Kaggle) has a heavy-tailed length distribution. A token-length limit of 200 selects 33,574 samples (67%), excluding verbose product descriptions that would disproportionately affect prompt-based methods. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Classify the following product description into one of these categories : Electronics , Household , Books , Clothing & Accessories . 
+ Respond with ONLY the category label ( e . g ., Electronics ). 
+ Input: 
+ ⬇ 
+ Paper Plane Design Framed Wall Hanging Motivational Office Decor Art Prints (8.7 X 8.7 inch ) - Set of 4 Painting made up in synthetic frame with uv textured print which gives multi effects and attracts towards it . This is an special series of paintings which makes your wall very beautiful and gives a royal touch . 
+ Output: Household 
+ Injury 
+ Classify an occupational injury narrative into one of 7 OIICS event categories: Contact with Objects, Exposure, Falls, Fires and Explosions, Overexertion, Transportation, Violence. The source is the CDC/NIOSH occupational injury coding dataset  [ NASA Tournament Lab and NIOSH, 2019 ] (153,956 samples). 
+ Example. 
+ Task description: 
+ ⬇ 
+ Classify the following injury narrative into one of these categories : Violence , Transportation , Fires and Explosions , Falls , Exposure , Contact with Objects , Overexertion . 
+ Respond with ONLY the category label ( e . g ., Falls ). 
+ Input: “57YOM WITH CONTUSION TO FACE AFTER STRIKING IT WITH A POST POUNDER WHILE SETTING A FENCE POST”
+ Output: Contact with Objects 
+ F.3 Text Extraction 
+ Two tasks require extracting structured information from free-form text. 
+ Currency 
+ Extract all monetary amounts from text and output each in a standardized format ( $X,XXX.XX ). Inputs contain amounts in varied formats ($-prefixed, “USD”-suffixed, spelled-out “dollars”) that must be normalized. Evaluation uses multiset F1: a regex extracts formatted amounts, which are compared as order-insensitive multisets. correct requires exact multiset match. score provides partial credit via F1. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Extract all monetary amounts from the following text . Output each amount on a new line , formatted as $X , XXX . XX ( with comma thousands separator and two decimal places ). 
+ Input: 
+ ⬇ 
+ The investment cooperative announced its upcoming public offering , targeting a capital influx of $1 ,500,000,000.00 to support expansion plans . Analysts project the post - offering market value could reach $3 ,800,000,000.00. Prospective investors are told the share price will be set between $199 .50 and $256 .50 per unit , while a separate advisory fee of 1850 USD applies to each processed application . Early participants also receive a bonus allocation worth 750 dollars as a thank - you gesture . 
+ Output: 
+ ⬇ 
+ $1 ,500,000,000.00 
+ $3 ,800,000,000.00 
+ $199 .50 
+ $256 .50 
+ $1 ,850.00 
+ $750 .00 
+ Dates 
+ Extract all dates from text and output each in ISO format ( YYYY-MM-DD ). Inputs contain dates in varied formats. Evaluation uses the same multiset matching approach as currency extraction, with a regex for ISO-formatted dates. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Extract all dates from the following text . Output each date on a new line , formatted as YYYY - MM - DD . 
+ Input: “The board announced that the final offer price will be disclosed on July 6, 2024, while the official listing is set for 2024-07-09. Members must return their forms by 03-Jul-2024 to qualify, and the prospectus was released on 15-Jul-2024.” 
+ Output: 
+ ⬇ 
+ 2024-07-06 
+ 2024-07-09 
+ 2024-07-03 
+ 2024-07-15 
+ F.4 Format Following 
+ Two tasks based on IFBench  [ Pyatkin et al., 2025 ] test compliance with formatting constraints. Evaluation uses a loose evaluation protocol: 8 response variations are generated (removing first/last lines, stripping markdown asterisks) and a constraint passes if any variation passes. 
+ Emoji 
+ The model must respond to a query with every sentence ending in an emoji character. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Respond to the query and ensure the response is correct and adheres to the given constraints . 
+ Input: “What is the final deadline for members to submit forms to sell shares before the listing? Please use an emoji at the end of every sentence.” 
+ Output: 
+ ⬇ 
+ The final deadline for members to submit their share - sale forms is five business days before the official listing date . < emoji > 
+ Make sure all required documents are completed , signed and uploaded by that cut - off to avoid any delays in processing . < emoji > 
+ If you miss this deadline , your request will be carried over to the next listing cycle . < emoji > 
+ Emoji+List 
+ The model must satisfy two constraints simultaneously: emoji at sentence ends and list items separated by a specified delimiter (e.g., || ). The second constraint ( format:list ) receives the delimiter as a parameter. correct requires both constraints satisfied. score is the fraction of constraints passing. 
+ F.5 Text Modification 
+ Three tasks inspired by the SIFo benchmark  [ Chen et al., 2024b ] apply sequential word-level operations to a context paragraph. The input provides a context text followed by one or more numbered instructions. The output is a JSON object mapping each instruction to the cumulative result after applying all operations up to that point. 
+ Replace 
+ Replace all occurrences of a specified word with another word in the context. 
+ Example. 
+ Task description: 
+ ⬇ 
+ In the following , you will be provided with a context and multiple instructions . Please follow the instructions one - by - one and answer the questions without any explanation . Your output should follow this format : {" Instruction_1 ": " output 1", " Instruction_2 ": " output 2", ...} 
+ Input: 
+ ⬇ 
+ Context : 
+ The tropical rainforest stretches across equatorial regions , hosting an immense variety of flora and fauna . 
+ Instruction_1 . Based on the modified context , replace all occurrences of the word " rainforest " with the word " wetland ". Keep the rest unchanged . What would the context be like ? 
+ Output: 
+ ⬇ 
+ {" Instruction_1 ": " The tropical wetland stretches across equatorial regions , hosting an immense variety of flora and fauna ."} 
+ Delete 
+ Delete a specified word from the context. 
+ Insert-Before 
+ Insert a word before a specified target word in the context. Both Delete and Insert-Before use the same task description and output format as Replace. 
+ Evaluation normalizes both prediction and expected text (lowercase, strip punctuation, collapse whitespace) and checks for substring containment. A three-layer fallback is used: (1) word-boundary-aware recomputation of the expected text, (2) plain substring recomputation, and (3) precomputed expected texts from dataset generation. A step is correct if any layer matches. correct requires all steps correct. score is the fraction of steps correct. 
+ F.6 Code 
+ Two tasks adapted from the task designs of Distil Labs  [ Distil Labs, 2026 ] require generating code artifacts. Both are evaluated using an LLM judge (gpt-oss-120b) that returns a Good or Bad verdict in JSON format. 
+ Text2SQL 
+ Given a database schema (SQL DDL) and a natural-language question, generate a SQL query. The judge evaluates valid syntax, schema compliance, query correctness (accepting logically equivalent formulations), and absence of logical errors. Minor differences in column selection, aliases, and string-literal casing are tolerated. 
+ Example. 
+ Task description: 
+ ⬇ 
+ You are given a database schema and a natural language question . Generate the SQL query that answers the question . 
+ Rules : 
+ - Use only tables and columns from the provided schema 
+ - Use uppercase SQL keywords ( SELECT , FROM , WHERE , etc .) 
+ - Use SQLite - compatible syntax 
+ [The full prompt additionally includes input/output format specifications, detailed schema conventions, and a taxonomy of question types, omitted for brevity.] 
+ Input: 
+ ⬇ 
+ Schema : 
+ CREATE TABLE share_offers ( 
+ id INTEGER PRIMARY KEY , 
+ return_deadline DATE NOT NULL , 
+ listing_date DATE NOT NULL , 
+ offer_price_min REAL , 
+ offer_price_max REAL , 
+ preferential_discount_percent REAL 
+ ); 
+ Question : What is the deadline for members to return their forms and the planned listing date ? 
+ Output: 
+ ⬇ 
+ SELECT return_deadline , listing_date FROM share_offers LIMIT 1; 
+ Docstring 
+ Given a Python function (signature and body), generate a complete Google-style docstring. The judge checks accuracy (correct description, all parameters documented, no hallucination), completeness (Returns/Raises sections when needed), and accepts flexible formatting. Hallucinated parameters or wrong exception types produce a Bad verdict. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Generate a complete Google - style docstring for the given Python function or class . 
+ [The full prompt additionally includes the Google-style section guide (Args, Returns, Raises), format specifications, and input/output instructions, omitted for brevity.] 
+ Input: 
+ ⬇ 
+ from datetime import datetime 
+ def parse_iso_date ( date_str : str ) -> datetime : 
+ try : 
+ return datetime . fromisoformat ( date_str ) 
+ except ValueError as e : 
+ raise ValueError ( f " Invalid ISO date string : { date_str }") from e 
+ Output: 
+ ⬇ 
+ Parse an ISO -8601 date string into a datetime object 
+ Args : 
+ date_str : ISO -8601 formatted date string 
+ Returns : 
+ A datetime object representing the parsed date and time 
+ Raises : 
+ ValueError : If the input string is not a valid ISO -8601 date 
+ F.7 PII Redaction 
+ The PII task follows the task design of Distil Labs  [ Distil Labs, 2026 ] . 
+ PII 
+ Detect and redact personally identifiable information from text, outputting a JSON object with redacted_text (the input with in-place replacements) and an entities array (each entry specifying the original value, replacement token, and reason). The task defines 13 PII types (PERSON, EMAIL, PHONE, ADDRESS, SSN, ID, UUID, CREDIT_CARD, IBAN, GENDER, AGE, RACE, MARITAL_STATUS) with predetermined replacement tokens (e.g., [PERSON] , [EMAIL] ). Evaluation requires exact match on the redacted text and set match on entity pairs. 
+ Example. 
+ Task description: 
+ ⬇ 
+ Produce a redacted version of texts , removing sensitive personal data while preserving operational signals . The model must return a single json blob with : 
+ * redacted_text : the input with minimal , in - place replacements of redacted entities . 
+ * entities : an array of objects with exactly three fields { value , replacement_token , reason }. 
+ What to redact : PERSON -> [ PERSON ]; EMAIL -> [ EMAIL ]; PHONE -> [ PHONE ]; ADDRESS -> [ ADDRESS ]; SSN -> [ SSN ]; ID -> [ ID ]; UUID -> [ UUID ]; CREDIT_CARD -> [ CARD_LAST4 :####]; IBAN -> [ IBAN_LAST4 :####]; GENDER -> [ GENDER ]; AGE -> [ AGE_YEARS :##]; RACE -> [ RACE ]; MARITAL_STATUS -> [ MARITAL_STATUS ]. 
+ [The full prompt additionally includes per-type descriptions with examples, a “keep (do not redact)” section, and the complete output schema, omitted for brevity.] 
+ Input: “Members can email claims@friendsprov.com or call +44 1234 567890 for assistance. The deadline is July 3, 2024.” 
+ Output: 
+ ⬇ 
+ {" redacted_text ": " Members can email [ EMAIL ] or call [ PHONE ] for assistance . The deadline is July 3, 2024.", 
+ " entities ": [ 
+ {" value ": " claims@friendsprov . com ", " replacement_token ": "[ EMAIL ]"}, 
+ {" value ": "+44 1234 567890", " replacement_token ": "[ PHONE ]"}]} 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

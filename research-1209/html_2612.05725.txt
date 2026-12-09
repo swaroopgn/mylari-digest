@@ -1,0 +1,1771 @@
+ 
+ SensiDiff:Distilling Structured Text Comparison into Encoder Models 
+ Skip to main content 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Background 
+ 2.1 Task Definition 
+ 2.2 Prior Approaches 
+ 3 Experimental Setup 
+ 3.1 Evaluation Benchmarks 
+ 3.2 LLMs 
+ 3.3 Encoder Models 
+ 3.4 Distillation Approach 
+ 4 Results 
+ LLMs achieve high accuracy through few-shot prompting. 
+ Distillation from LLMs on WikiMatrix improves encoder models. 
+ Cross-domain transfer is limited for encoders. 
+ Encoder models are orders of magnitude faster at inference. 
+ 5 Conclusion 
+ References 
+ A X-Span-Similarity Dataset (X-DSD) 
+ B SwissGov-RSD Dataset Statistics 
+ C Distillation Training Data Preprocessing 
+ D Examples of Distillation Data 
+ E LLM Prompts 
+ E.1 Monolingual Prompt 
+ E.2 Cross-Lingual Prompt 
+ E.3 Prompt for SwissGov / Distillation 
+ F Distillation Training Details 
+ G Fine-tuning Details and Validation Results 
+ H Ablations of Distillation and Fine-tuning Data 
+ I One-sided vs. Two-sided Predictions 
+ J DiffAlign CTF Details 
+ K Artifacts 
+ L Qualitative Analysis of Predictions on X-DSD 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2612.05725v1 [cs.CL] 03 Dec 2026 
+ SensiDiff:
+ Distilling Structured Text Comparison into Encoder Models 
+ Jannis Vamvas
+ Michelle Wastl
+ Rico Sennrich
+ Affiliation:  Department of Computational Linguistics, University of Zurich
+ Email:  {jannisnikos.vamvas,michelle.wastl,rico.sennrich}@uzh.ch 
+ Abstract 
+ Recent LLMs can compare and annotate different language versions of a text with high accuracy – our evaluation shows that they can predict a diff -like data structure that visualizes differences between cross-lingual text versions.
+However, this process is too slow for real-time applications, which motivates distillation into a more efficient architecture.
+This paper presents a family of encoder models trained on LLM-annotated sentence pairs between English and 42 other languages.
+We first distill these annotations into the encoder, then fine-tune on in-domain labels.
+Experiments on two text domains show that this two-stage training improves downstream accuracy and enables cross-lingual transfer.
+Overall, the best encoder model reaches 86%–96% of the LLM teacher’s accuracy.
+However, transfer between domains remains a challenge for encoder models. 
+ Code: 
+ github.com/ZurichNLP/sensidiff 
+ Model: 
+ hf.co/ZurichNLP/sensidiff-base 
+ 1 Introduction 
+ Structured text comparison often involves identifying divergent spans of tokens – e.g., a date that differs between two versions of a text, or a sentence present in only one version.
+Performing such a comparison across languages has proven difficult for NLP systems  Briakou and Carpuat (2020) ; Vamvas and Sennrich (2023) ; Rodriguez et al. (2024) ; Wastl et al. (2026b) . 
+ In this paper, we start by evaluating recent LLMs on two benchmarks: a version of the Dissimilar Span Detection (DSD) benchmark  Lozano et al. (2026) that we extend to a cross-lingual setting using machine translation, and SwissGov-RSD  Wastl et al. (2026b) , which compares webpages in German, French and Italian to their English version.
+We find that recent LLMs perform well on both.
+However, LLMs typically need to repeat the input text in their response to make a prediction (Figure  1 ), making them prohibitively slow for real-time applications.
+This motivates distilling their annotations into smaller encoder models such as mmBERT   Marone et al. (2026) , which need only one forward pass per text to predict labels.
+We find that an encoder model trained in this way preserves 86%–96% of the teacher LLM’s accuracy, while speeding up prediction roughly by a factor of 55. 
+ Figure 1: Given a cross-lingual text pair (e.g., a sentence in English and German), encoder models can efficiently predict tokens that establish semantic differences between the two texts, by learning from LLM annotations. 
+ For distillation, we use comparable text pairs from 43 language versions of Wikipedia  Schwenk et al. (2021) , and find that the resulting models generalize to a set of additional languages, as well.
+Encoder training therefore has two stages: (1) distillation on general-domain Wikipedia data, then (2) fine-tuning on labeled in-domain data.
+While distillation on Wikipedia data cannot completely replace fine-tuning on in-domain data, it renders encoders more robust base models, compared to direct fine-tuning on in-domain data. 
+ In summary, this paper makes the following contributions: 
+ 1. 
+ We evaluate state-of-the-art LLMs, including open and closed models, on structured text comparison across languages, showing that they perform strongly on two benchmarks. 
+ 2. 
+ We compare several encoder training strategies, including distillation from multilingual LLM annotations, on two benchmarks and (machine-translated) text in 54 languages. 
+ 3. 
+ We release SensiDiff , a family of encoder-based models that we distilled from LLM-annotated data. 
+ 2 Background 
+ 2.1 Task Definition 
+ Given a pair of texts, the task is to predict a numerical label for each token.
+The label expresses the degree to which the token contributes to a semantic difference between the two texts.
+In the monolingual case, comparing “He now works in London” to “He now lives in Berlin” should produce the prediction “He now works in London ” and “He now lives in Berlin ” .
+While a standard diff tool could handle this example, a deeper, semantic analysis is necessary when the texts use different phrasing or structure, or are written in two different languages. Figure  1 shows such an example, where the second text is in German. 
+ When labels are binary, as in a classical diff , the task is also known as Dissimilar Span Detection  Lozano et al. (2026) ; other work has used a more graded scale (e.g., 0–5) to measure fine-grained (dis)similarity between tokens in a text pair  Lopez-Gazpio et al. (2017) ; Wastl et al. (2026b) . 
+ Monolingual 
+ Cross-lingual ( en – xx ) 
+ System 
+ en – en 
+ HR Lang. 
+ LR Lang. 
+ Zero-shot 
+ Mean 
+ Unsupervised approaches 
+ DiffAlign CTF (Qwen3-Embedding-4B) 
+ 51.9 ± \pm 6.6 
+ 49.7 ± \pm 4.2 
+ 44.5 ± \pm 3.8 
+ 46.1 ± \pm 3.7 
+ 48.5 ± \pm 4.0 
+ LLM (Gemma 4 31B IT; minimal reasoning) 
+ 78.0 ± \pm 4.4 
+ 76.4 ± \pm 2.8 
+ 77.4 ± \pm 2.8 
+ 73.5 ± \pm 2.6 
+ 76.0 ± \pm 2.7 
+ LLM (DeepSeek V4 Flash; high reasoning) 
+ 72.5 ± \pm 4.7 
+ 69.7 ± \pm 2.9 
+ 70.2 ± \pm 2.8 
+ 67.8 ± \pm 2.7 
+ 69.5 ± \pm 2.8 
+ LLM (Gemini 3.6 Flash; minimal reasoning) 
+ 73.5 ± \pm 4.8 
+ 72.2 ± \pm 2.9 
+ 72.8 ± \pm 3.0 
+ 69.7 ± \pm 2.8 
+ 71.8 ± \pm 2.8 
+ LLM (Gemini 3.6 Flash; high reasoning) 
+ 71.6 ± \pm 4.7 
+ 70.8 ± \pm 3.2 
+ 71.6 ± \pm 3.0 
+ 70.9 ± \pm 3.0 
+ 70.9 ± \pm 3.1 
+ LLM (GPT 5.6 Terra; no reasoning) † 
+ 75.0 ± \pm 4.2 
+ 77.7 ± \pm 2.7 
+ 78.4 ± \pm 2.8 
+ 74.7 ± \pm 2.7 
+ 77.2 ± \pm 2.7 
+ LLM (GPT 5.6 Terra; high reasoning) 
+ 75.6 ± \pm 4.4 
+ 74.5 ± \pm 2.8 
+ 74.7 ± \pm 2.7 
+ 71.8 ± \pm 2.7 
+ 74.0 ± \pm 2.6 
+ Fine-tuned on en – { en , de , fr , it } 
+ XLM-R-base 
+ 55.1 ± \pm 6.2 
+ 47.0 ± \pm 3.9 
+ 44.8 ± \pm 4.0 
+ 42.8 ± \pm 3.7 
+ 46.2 ± \pm 3.7 
+ – with prior distillation 
+ 65.0 ± \pm 5.8 
+ 57.4 ± \pm 3.5 
+ 54.1 ± \pm 3.6 
+ 51.2 ± \pm 3.2 
+ 56.1 ± \pm 3.5 
+ mmBERT-small 
+ 64.3 ± \pm 5.7 
+ 51.2 ± \pm 3.4 
+ 40.3 ± \pm 3.0 
+ 41.2 ± \pm 3.0 
+ 48.4 ± \pm 3.2 
+ – with prior distillation 
+ 69.8 ± \pm 5.2 
+ 60.3 ± \pm 3.0 
+ 51.1 ± \pm 3.1 
+ 49.6 ± \pm 2.6 
+ 57.5 ± \pm 2.7 
+ mmBERT-base 
+ 68.4 ± \pm 5.2 
+ 58.8 ± \pm 3.3 
+ 51.4 ± \pm 3.3 
+ 47.4 ± \pm 2.7 
+ 56.1 ± \pm 3.0 
+ – with prior distillation 
+ 77.8 ± \pm 5.0 
+ 68.8 ± \pm 3.4 
+ 63.0 ± \pm 3.3 
+ 59.8 ± \pm 2.7 
+ 66.7 ± \pm 3.2 
+ Table 1: Test results on DSD , and X-DSD , a version that we machine-translated into non-English languages. English–XX results are reported as averages over language-resource groups;
+“zero-shot” means that these languages were not included in the distillation step.
+We report confidence intervals based on bootstrap resampling over samples.
+ † marks the LLM we use as the teacher in the experiments.
+ System 
+ en – de 
+ en – fr 
+ en – it 
+ Mean 
+ Unsupervised approaches 
+ DiffAlign CTF (Qwen3-Embedding-4B) 
+ 34.2 ± \pm 0.9 
+ 19.2 ± \pm 0.8 
+ 36.5 ± \pm 0.8 
+ 30.0 ± \pm 0.5 
+ LLM (Gemma 4 31B IT; minimal reasoning) 
+ 56.5 ± \pm 1.4 
+ 16.8 ± \pm 1.3 
+ 36.7 ± \pm 1.3 
+ 36.6 ± \pm 0.8 
+ LLM (DeepSeek V4 Flash; high reasoning) 
+ 63.6 ± \pm 1.2 
+ 21.9 ± \pm 1.4 
+ 49.2 ± \pm 1.2 
+ 44.9 ± \pm 0.8 
+ LLM (Gemini 3.6 Flash; minimal reasoning) 
+ 54.7 ± \pm 1.4 
+ 18.9 ± \pm 1.3 
+ 44.2 ± \pm 1.3 
+ 39.3 ± \pm 0.7 
+ LLM (Gemini 3.6 Flash; high reasoning) 
+ 60.8 ± \pm 1.2 
+ 24.3 ± \pm 1.5 
+ 55.2 ± \pm 1.2 
+ 46.8 ± \pm 0.8 
+ LLM (GPT 5.6 Terra; no reasoning) † 
+ 52.3 ± \pm 1.5 
+ 19.3 ± \pm 1.4 
+ 47.1 ± \pm 1.3 
+ 39.6 ± \pm 0.8 
+ LLM (GPT 5.6 Terra; high reasoning) 
+ 60.1 ± \pm 1.3 
+ 21.2 ± \pm 1.4 
+ 53.4 ± \pm 1.2 
+ 44.9 ± \pm 0.8 
+ Fine-tuned on SwissGov-RSD training data 
+ mmBERT-small 
+ 40.0 ± \pm 0.8 
+ 24.9 ± \pm 0.8 
+ 41.3 ± \pm 0.8 
+ 35.4 ± \pm 0.5 
+ – with prior distillation 
+ 42.5 ± \pm 0.8 
+ 26.3 ± \pm 0.8 
+ 43.1 ± \pm 0.7 
+ 37.3 ± \pm 0.5 
+ mmBERT-base 
+ 41.8 ± \pm 0.8 
+ 26.1 ± \pm 0.8 
+ 43.9 ± \pm 0.8 
+ 37.3 ± \pm 0.4 
+ – with prior distillation 
+ 42.9 ± \pm 0.7 
+ 26.0 ± \pm 0.8 
+ 44.7 ± \pm 0.7 
+ 37.9 ± \pm 0.5 
+ Table 2: Test results on the SwissGov-RSD benchmark . We report Spearman correlation to token-level gold labels and report confidence intervals based on bootstrap resampling over tokens.
+ † marks the LLM we use as the teacher in the experiments. 
+ 2.2 Prior Approaches 
+ Prior work on structured text comparison has used unsupervised methods  Vamvas and Sennrich (2023) ; Lozano et al. (2026) , fine-tuned encoder models  Briakou and Carpuat (2020) ; Wastl et al. (2026b) ; Lozano et al. (2026) , or LLM prompting, and similar approaches have been explored for fine-grained machine translation evaluation  Kocmi and Federmann (2023) ; Fernandes et al. (2023) ; Guerreiro et al. (2024) ; Yeom et al. (2025) ; Juraska et al. (2025) ; Almaghout et al. (2026) .
+Unsupervised approaches avoid overfitting to a specific domain but have a performance ceiling that limits their practical use.
+ Wastl et al. (2026b) found that encoders fine-tuned on synthetic, sentence-level examples transfer poorly to naturalistic, document-level data. 
+ Lozano et al. (2026) found that a few-shot prompting approach – instructing the LLM to repeat the text while wrapping relevant spans in special tokens  Athiwaratkun et al. (2020) ; Wang et al. (2025) – outperformed a fine-tuned encoder model.
+We adopt this approach as well, but apply it to cross-lingual text comparison. 
+ 3 Experimental Setup 
+ 3.1 Evaluation Benchmarks 
+ DSD   Lozano et al. (2026) is a human-verified, originally monolingual benchmark for Dissimilar Span Detection that compares pairs of English sentences.
+To enable cross-lingual evaluation, we follow an approach by  Vamvas and Sennrich (2023) and machine-translate the sentences into 54 other languages, creating a cross-lingual version that we call X-DSD  (see Appendix  A ).
+Crucially, the annotations remain on the English side only, and the translations merely serve as context for labeling the English side.
+Following  Lozano et al. (2026) , we align predicted spans with reference spans and report unigram F1 averaged first within each sentence and then across evaluated sentences. 
+ SwissGov-RSD   Wastl et al. (2026b) is a human-annotated benchmark for Recognizing Semantic Differences (RSD) based on documents from a multilingual government website, covering English–German, English–French, and English–Italian.
+Following the original paper, we report Spearman correlation with token-level gold labels. 
+ 3.2 LLMs 
+ We select open and proprietary models from different vendors: Gemma 4 31B IT  Gemma Team et al. (2026) , DeepSeek V4 Flash  DeepSeek-AI et al. (2026) , Gemini 3.6 Flash  Google DeepMind (2026) , and GPT 5.6 Terra  OpenAI (2026) , with a variety of reasoning levels.
+For distillation, we use GPT 5.6 Terra with no reasoning as the teacher, since it offers the best trade-off between annotation quality and cost. 
+ Following Lozano et al. (2026) , we instruct the LLM to repeat the text to be labeled and to wrap dissimilar spans in {{ ... }}. 1 1 
+ 1 
+ All LLMs we tested were able to successfully repeat the input verbatim (¡1% failure rate). 
+The full prompts we use are listed in Appendix  E . 
+ 3.3 Encoder Models 
+ Evaluation data 
+ Training setting 
+ Wikimatrix validation set 
+ DSD/X-DSD 
+ SwissGov-RSD 
+ Fine-tuning on DSD/X-DSD (no distillation) 
+ 50.0 ± \pm 2.2 
+ 56.1 ± \pm 3.0 
+ 7.9 ± \pm 0.5 
+ Fine-tuning on SwissGov-RSD (no distillation) 
+ 55.9 ± \pm 2.3 
+ 38.9 ± \pm 2.5 
+ 37.3 ± \pm 0.4 
+ Distillation on Wikimatrix (no fine-tuning) 
+ 81.3 ± \pm 1.8 
+ 61.2 ± \pm 3.7 
+ 30.1 ± \pm 0.5 
+ Distillation on Wikimatrix + Fine-tuning on DSD/X-DSD 
+ 78.2 ± \pm 1.8 
+ 66.7 ± \pm 3.2 
+ 23.2 ± \pm 0.5 
+ Distillation on Wikimatrix + Fine-tuning on SwissGov-RSD 
+ 79.6 ± \pm 1.8 
+ 58.4 ± \pm 3.6 
+ 37.9 ± \pm 0.5 
+ Table 3: Cross-domain test results for mmBERT-base. Fine-tuning on another domain yields lower cross-domain scores than directly using the model after the distillation step without any fine-tuning. 
+ We train encoders in two stages. Stage 1 distills LLM annotations of general-domain WikiMatrix sentence pairs into the encoder (Section  3.4 ). Stage 2 fine-tunes on in-domain labeled data, separately per benchmark, starting either from the original pretrained encoder or from the distilled checkpoint. 
+ We experiment with mmBERT  Marone et al. (2026) , which was pretrained with masked language modeling on text in over 1,800 languages.
+It offers two sizes, which we both fine-tune and evaluate: mmBERT-small (140M parameters) and mmBERT-base (307M parameters).
+In addition, we test XLM-R base (270M parameters; Conneau et al., 2020 ), but only evaluate it on DSD/X-DSD, since the document pairs from SwissGov-RSD do not fit into the context window of XLM-R.
+Following Wastl et al. (2026b) , we fine-tune with a token regression head, minimizing binary cross-entropy.
+Fine-tuning hyperparameters are selected on held-out validation sets (Appendix  G ). 
+ Furthermore, we compare two ways of training and applying the encoder: with two-sided prediction, the model is trained to predict labels for the tokens of both texts at once; with one-sided prediction, it is trained to predict labels for one of the two texts only, and the pair needs to be encoded twice, in both orders, to label both sides.
+We use one-sided prediction in the main experiments; for our strongest encoder, distilled mmBERT-base, it scores higher than two-sided prediction on all three test sets (Appendix  I ).
+We query the LLMs in the same way, using two queries per text pair, one per direction. 
+ Finally, we report results for an unsupervised approach that uses the hidden states of a pre-trained encoder such as Qwen3-Embedding  Zhang et al. (2025) to compute a document-level word alignment between the two texts (“ DiffAlign ”  Vamvas and Sennrich, 2023 in combination with “ CTFAlign ”  Wastl et al., 2026a ; henceforth, “ DiffAlign CTF ”); see Appendix  J for details. 
+ 3.4 Distillation Approach 
+ To distill an LLM into an encoder, we use the LLM predictions as binary token-level labels.
+This requires a large amount of comparable text that is not necessarily designed to be parallel, but thematically related or similar in structure. 
+ Specifically, we train on sentence pairs from WikiMatrix  Schwenk et al. (2021) , a dataset that was originally created by mining parallel sentences from Wikipedia text in 85 languages.
+WikiMatrix contains many sentence pairs that are not perfectly parallel – e.g., Kreutzer et al. (2022) found that 47% of samples for 20 audited languages were not proper translations of each other, and Briakou and Carpuat (2020) previously used the dataset as a case study for semantic divergences in parallel text.
+Such imperfections mean that mined corpora naturally contain the divergences we want the LLM to detect.
+We select 42 non-English languages (Table  7 ), restrict the dataset to parallel sentences where one side is English, and annotate 1000 sentence pairs per language using GPT 5.6 Terra.
+Filtering and sampling details, as well as distillation hyperparameters, are given in Appendices  C and  F .
+To assess annotation quality, we manually inspected a random sample of 100 English–German sentence pairs from the WikiMatrix distillation data. Of these, 61 had correct annotations, 31 had partially correct annotations, and 8 had no useful annotations. This suggests that the teacher annotations provide useful, albeit imperfect, supervision for distillation. Representative examples are presented in Appendix  D . 
+ 4 Results 
+ Table  1 and Table  2 show results on DSD/X-DSD and SwissGov-RSD, respectively; Appendix  L additionally reports a qualitative analysis of predictions on DSD/X-DSD. 
+ LLMs achieve high accuracy through few-shot prompting. 
+ The LLMs generally outperform the encoder-based approaches, even when the latter are fine-tuned on in-domain data.
+On the sentence-level DSD/X-DSD benchmark, reasoning is not beneficial: models with no or minimal reasoning match or outperform their reasoning counterparts.
+On the document-level SwissGov-RSD benchmark, the picture is reversed, and high reasoning improves the mean score by 5 to 8 points, suggesting that reasoning helps in the more difficult, document-level task. 
+ Distillation from LLMs on WikiMatrix improves encoder models. 
+ On DSD/X-DSD, the distilled encoders outperform their non-distilled versions by a large margin once subsequently fine-tuned on in-domain data.
+Interestingly, the effect also transfers to languages unseen during distillation, improving mmBERT-small by 8.4 F1 points on average.
+Distillation also improves SwissGov-RSD performance, especially for mmBERT-small.
+Paired bootstrap tests show statistically significant improvements from distillation in 22 of the 23 pairwise comparisons in Tables  1 and  2 at the 5% significance level. 
+ Cross-domain transfer is limited for encoders. 
+ Table  3 analyzes how well an encoder model can be applied cross-domain without further fine-tuning.
+We find that such a cross-domain transfer yields worse accuracy than using the model directly after the distillation step, without any fine-tuning.
+This is an important limitation of fine-tuned encoder models, and future work could investigate how to improve their generalization. 
+ Encoder models are orders of magnitude faster at inference. 
+ While the encoders do not reach the accuracy of LLMs, they are much faster (Table  4 ), which makes them attractive for real-time applications.
+Future work could explore speculative decoding or related techniques to speed up LLM-based predictions. 
+ System 
+ Latency 
+ LLM (Gemma 4 31B IT; min. reasoning; cloud) 
+ 25.34 s 
+ LLM (Gemma 4 31B IT; min. reasoning; local) 
+ 10.69 s 
+ LLM (DeepSeek V4 Flash; high ; cloud) 
+ 93.02 s 
+ LLM (Gemini 3.6 Flash; min. reasoning; cloud) 
+ 4.92 s 
+ LLM (Gemini 3.6 Flash; high reasoning; cloud) 
+ 82.22 s 
+ LLM (GPT 5.6 Terra; no reasoning; cloud) 
+ 7.71 s 
+ LLM (GPT 5.6 Terra; high reasoning; cloud) 
+ 29.21 s 
+ SensiDiff (mmBERT-small; local) 
+ 0.11 s 
+ SensiDiff (mmBERT-base; local) 
+ 0.14 s 
+ Table 4: Mean inference latency for a bidirectional prediction on a SwissGov-RSD document pair. The SensiDiff models were run locally using a NVIDIA GeForce RTX 2080 Ti GPU; the cloud-based LLM measurements are based on API calls to Google Cloud, DeepSeek and Azure, respectively. 
+ 5 Conclusion 
+ We demonstrated that LLMs are state of the art in structured cross-lingual text comparison, and presented a distillation approach that teaches encoder models to perform the same task, trading much higher efficiency with some loss in accuracy.
+Experiments showed that distillation improves downstream accuracy and transfer between languages.
+The resulting models, called SensiDiff , are shared with the community. 
+ Limitations 
+ The experiments in this paper are mainly limited by the data that we used: 
+ • 
+ The training and evaluation are only performed on text pairs where one side is English; 
+ • 
+ The DSD/X-DSD benchmark is limited to short individual sentences (while SwissGov-RSD covers multi-paragraph webpages but fewer languages); 
+ • 
+ The X-DSD benchmark was adapted by us from DSD using machine translation. 
+ These limitations could lead to an over-estimation of the capabilities of NLP systems in structured text comparison.
+It is plausible that the systems we evaluated will perform worse in the comparison of text in two non-English languages, longer documents, and human-translation text pairs, or when directly labeling text in underrepresented languages. 
+ Ethical Considerations 
+ No specific ethical risks have been identified for this work.
+The artifacts used in this work, except for the proprietary LLMs, have open licenses (see Table  12 ) and due to their origin, the datasets are unlikely to contain personally identifiable information or offensive content. 
+ Acknowledgments 
+ Cursor, Codex and Claude were used for aiding with software implementation.
+This work was funded by the Swiss National Science Foundation (project InvestigaDiff; no. 10000503).
+We thank the anonymous reviewers for helpful feedback. 
+ References 
+ Almaghout et al. (2026) 
+ H. Almaghout, C. Federmann, and Q. Gao 
+ Large language models for machine translation quality annotation: humans and models are both challenged .
+ In Findings of the Association for Computational Linguistics: EMNLP 2026 , H. Lee, S. Dev, J. Li, and D. Elliott (Eds.) ,
+ Budapest, Hungary , pp. 12167–12184 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-462-0 
+ Cited by: §2.2 .
+ Athiwaratkun et al. (2020) 
+ B. Athiwaratkun, C. Nogueira dos Santos, J. Krone, and B. Xiang 
+ Augmented natural language for generative sequence labeling .
+ In Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) , B. Webber, T. Cohn, Y. He, and Y. Liu (Eds.) ,
+ Online , pp. 375–385 .
+ External Links: Link ,
+ Document 
+ Cited by: §2.2 .
+ Briakou and Carpuat (2020) 
+ E. Briakou and M. Carpuat 
+ Detecting Fine-Grained Cross-Lingual Semantic Divergences without Supervision by Learning to Rank .
+ In Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) , B. Webber, T. Cohn, Y. He, and Y. Liu (Eds.) ,
+ Online , pp. 1563–1580 .
+ External Links: Link ,
+ Document 
+ Cited by: §1 ,
+ §2.2 ,
+ §3.4 .
+ Conneau et al. (2020) 
+ A. Conneau, K. Khandelwal, N. Goyal, V. Chaudhary, G. Wenzek, F. Guzmán, E. Grave, M. Ott, L. Zettlemoyer, and V. Stoyanov 
+ Unsupervised cross-lingual representation learning at scale .
+ In Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics , D. Jurafsky, J. Chai, N. Schluter, and J. Tetreault (Eds.) ,
+ Online , pp. 8440–8451 .
+ External Links: Link ,
+ Document 
+ Cited by: Table 12 ,
+ §3.3 .
+ DeepSeek-AI et al. (2026) 
+ DeepSeek-AI, A. Xu, B. Lin, B. Xue, B. Wang, B. Xu, B. Wu, B. Zhang, C. Lin, C. Dong, C. Ling, C. Lu, C. Zhao, C. Deng, C. Hou, C. Xu, C. Shao, C. Ruan, C. Sun, D. Dai, D. Guo, D. Yang, D. Chen, D. Li, D. Ji, E. Li, F. Wei, F. Lin, F. Yuan, F. Xia, F. Dai, G. Hao, G. Chen, G. Cao, G. Meng, G. Li, H. Yu, H. Zhang, H. Xu, H. Li, H. Liang, H. Zhang, H. Luo, H. Wei, H. Yuan, H. Zhang, H. Luo, H. Chen, H. Ji, H. Zhang, H. Ding, H. Tang, H. Cao, H. Gao, H. Qu, H. Zeng, J. Yang, J. Zhu, J. Luo, J. Song, J. Yu, J. Huang, J. Cai, J. Liang, J. Zhou, J. Ye, J. Li, J. Xu, J. Hu, J. Yang, J. Chen, J. Yan, J. Chen, J. Zhou, J. Xiang, J. Yuan, J. Cheng, J. Zhou, J. Zhu, J. Yu, J. Sun, J. Ran, J. Jiang, J. Qiu, J. Li, J. Zheng, J. Song, K. Dong, K. Gao, K. Guan, K. Zhou, K. Huang, K. Yu, L. Wang, L. Zhang, L. Wang, L. Xia, L. Zhang, L. Zhao, L. Guo, L. Luo, L. Ma, L. Zhu, L. Wang, L. Cai, L. Zhang, L. Chen, M. Di, M. Xu, M. Mei, M. Wang, M. Zhang, M. Zhang, M. Tang, M. Li, M. Zhou, M. Han, N. Wang, P. Huang, P. Wang, P. Cong, P. Wang, P. Zhang, Q. Wang, Q. Zhu, Q. Li, Q. Chen, Q. Du, Q. Jiang, R. Tian, R. Xu, R. Lu, R. Xu, R. Ge, R. Zhang, R. Pan, R. Wang, R. Chen, R. Yin, R. Xu, R. Shen, R. Zhang, R. Chen, S. Liu, S. Lu, S. Sun, S. Zhou, S. Chen, S. Cai, S. Nie, S. Wu, S. Chen, S. Hu, S. Liu, S. Hu, S. Ma, S. Wang, S. Yu, S. Zhou, S. Pan, S. Yu, S. Zhou, T. Ni, T. Yun, T. Jin, T. Pei, T. Ye, T. Lin, T. Ji, T. Cui, T. Yue, T. Yu, T. Wang, W. Zhang, W. Xiao, W. Zeng, W. An, W. Zhao, W. Liu, W. Liang, W. Pang, W. Luo, W. Yao, W. Gao, W. Yang, W. Huang, W. Hou, W. Zhang, W. Ma, X. Gao, X. He, X. Wang, X. Wang, X. Bi, X. Liu, X. Wang, X. Chen, X. Zhang, X. Nie, X. Sun, X. Wang, X. Cheng, X. Liu, X. Xie, X. Liu, X. Liu, X. Yu, X. Li, X. Yang, X. Zhang, X. Chen, X. Wang, X. Su, X. Chen, X. Lin, X. Fu, Y. Yan, Y. Wang, Y. Ma, Y. Luo, Y. Zhang, Y. Xu, Y. Ma, Y. Huang, Y. Li, Y. Li, Y. Xu, Y. Zhao, Y. Sun, Y. Wang, Y. Qian, Y. Shao, Y. Yu, Y. Zhang, Y. Ding, Y. Shi, Y. Wu, Y. Xiong, Y. Ma, Y. He, Y. Tang, Y. Zhou, Y. Luo, Y. Zhong, Y. Piao, Y. Wang, Y. Zhang, Y. Chen, Y. Tan, Y. Wei, Y. Ma, Y. Liu, Y. Yang, Y. Guo, Y. Wu, Y. Wu, Y. Li, Y. Cheng, Y. Ou, Y. Xu, Y. Li, Y. Wang, Y. Yang, Y. Xu, Y. Wu, Y. Meng, Y. Zou, Y. Zha, Y. Xiong, Y. Chen, Y. Lin, Y. Cao, Y. Wang, Y. Zhang, Y. Yan, Y. Lin, Y. Gu, Y. Luo, Y. You, Y. Liu, Y. Zhou, Y. Zhou, Y. Huang, Z. Wu, Z. Wang, Z. Zhao, Z. Ren, Z. Zhang, Z. Sha, Z. Fu, Z. Ju, Z. Xu, Z. Xie, Z. Zhang, Z. Gao, Z. Hao, Z. Gou, Z. Ma, Z. Yan, Z. Shao, Z. Huang, Z. Chen, Z. Wu, Z. Ren, Z. Wu, Z. Li, Z. Zhang, Z. Xu, Z. Wang, Z. Qu, Z. Gu, Z. Zhu, Z. Li, Z. Zhang, Z. Xie, Z. Gao, Z. Wan, Z. Pan, and Z. Yao 
+ DeepSeek-v4: towards highly efficient million-token context intelligence .
+ External Links: 2606.19348 ,
+ Link 
+ Cited by: §3.2 .
+ Deutsch et al. (2025) 
+ D. Deutsch, E. Briakou, I. R. Caswell, M. Finkelstein, R. Galor, J. Juraska, G. Kovacs, A. Lui, R. Rei, J. Riesa, S. Rijhwani, P. Riley, E. Salesky, F. Trabelsi, S. Winkler, B. Zhang, and M. Freitag 
+ WMT24++: expanding the language coverage of WMT24 to 55 languages & dialects .
+ In Findings of the Association for Computational Linguistics: ACL 2025 , W. Che, J. Nabende, E. Shutova, and M. T. Pilehvar (Eds.) ,
+ Vienna, Austria , pp. 12257–12284 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-256-5 
+ Cited by: Appendix A .
+ Fernandes et al. (2023) 
+ P. Fernandes, D. Deutsch, M. Finkelstein, P. Riley, A. Martins, G. Neubig, A. Garg, J. Clark, M. Freitag, and O. Firat 
+ The devil is in the errors: leveraging large language models for fine-grained machine translation evaluation .
+ In Proceedings of the Eighth Conference on Machine Translation , P. Koehn, B. Haddow, T. Kocmi, and C. Monz (Eds.) ,
+ Singapore , pp. 1066–1083 .
+ External Links: Link ,
+ Document 
+ Cited by: §2.2 .
+ Gemma Team et al. (2026) 
+ Gemma Team, S. E. Abd, V. Aggarwal, R. Algayres, A. Andreev, O. Bachem, I. Ballantyne, C. Brick, V. Cărbune, M. Casbon, M. Chaturvedi, A. Chawla, V. Cotruta, A. Coucke, P. Culliton, R. Dadashi, L. Dixon, M. Elhawaty, U. Evci, C. Farabet, J. Ferret, F. Galgani, S. Girgin, J. Grill, M. Grootendorst, J. Guo, C. Hardin, Y. He, S. M. Hernandez, O. Homburger, L. Hussenot, J. Ji, A. Joulin, A. Kamath, P. Kassraie, O. Lacombe, P. Lahoti, G. Liu, G. Martins, L. Martins, T. Matejovicova, R. Merhej, N. Momchev, S. Mondal, R. Mullins, S. R. Panyam, S. Pathak, S. Perrin, A. S. Pinto, E. Pot, A. Pouget, A. Ramé, S. Ramos, D. Reid, D. Rim, M. Rivière, K. Roth, L. Rouillard, O. Sanseviero, P. G. Sessa, S. Settle, D. Sinopalnikov, S. Smoot, P. Stanczyk, A. Steiner, L. Stewart, I. Tolstikhin, M. Tschannen, A. Tsitsulin, N. Vieillard, R. Wu, P. Xu, H. Yang, E. Yvinec, B. Zhang, L. Zhang, J. Zou, N. Aagnes, A. Abdelhamed, J. Adamek, S. Agrawal, S. Agrawal, I. Alabdulmohsin, J. B. Alayrac, U. Alon, C. Amarnath, A. Anand, C. Anastasiou, S. Ariafar, F. Aubet, K. Axiotis, F. Barbero, J. Barral, A. Bendebury, U. Bergmann, S. Bileschi, K. Black, M. Blondel, S. Borgeaud, A. Bražinskas, R. Burnell, R. Busa-Fekete, M. Cai, D. Calandriello, G. Cameron, C. Caucheteux, R. Chaabouni, G. Chadha, J. Chan, B. J. Chen, J. Chen, L. Chen, X. Chen, D. Cheng, T. Chien, N. Chinaev, Y. Chou, Z. Chu, B. Coleman, P. Consul, S. Conway-Rahman, S. Crowell, D. Cutler, V. Dani, S. Daruki, A. Das, D. Deutsch, N. Dikkala, L. Ding, Q. Ding, S. Dodhia, K. Donhauser, T. Doshi, A. Dragan, A. Druinsky, S. Dua, Z. Egyed, D. Eisenbud, D. Eppens, C. Fan, B. Fatemi, Y. Fathullah, V. Feinberg, M. Ferev, S. Flennerhag, T. Fujimoto, J. G. Oliveira, I. Galatzer-Levy, J. Gante, S. Geisler, S. Ghosal, A. M. Girgis, T. von Glehn, A. Go, A. Gokhale, A. Grills, Y. Gu, M. Gupta, P. Gupta, G. Guruganesh, R. Hadsell, H. Harkous, J. Harlalka, D. Hassabis, A. Hauth, J. Heyward, A. Hosseini, C. Hsia, I. Hsu, X. Huang, Y. Huang, K. Hui, A. Hutter, T. I, F. Iliopoulos, A. Jain, G. Jawahar, Z. Ji, Q. Jin, M. Johnson, K. Joshi, A. Kandoor, W. Kang, K. Kavukcuoglu, M. Kazemi, K. Kenealy, A. Khalifa, P. Kirk, I. Korotkov, S. Kothawade, V. Kovalev, N. Kovelamudi, A. Kraft, R. Kumar, V. Kumar, H. Kuppam, J. Lannin, C. Lee, S. Lee, D. Lepikhin, A. Levkovitch, D. Li, Q. Li, V. Liévin, E. Lin, Z. Lin, C. Liu, T. Liu, T. Liu, X. Liu, I. Lobov, M. Lunayach, M. Ma, G. Madan, A. Maksai, E. Malmi, M. Matuszak, D. McDuff, G. Menghani, M. Mikuła, D. Mirylenka, K. Misiunas, V. Misra, A. Mitran, K. Mohamed, M. Mukha, E. Noland, J. O’Donnell, B. O’Donoghue, K. Olszewska, B. Orlando, W. Pan, R. Panigrahy, U. Parekh, N. Perez-Nieves, C. Park, E. Paskie, L. Peng, B. Petrini, S. Petrov, J. Pfeiffer, B. Piot, M. Plomecka, S. Poder, O. Ponce, A. Pramanik, D. Racz, A. Rajan, M. Ramanovich, A. Rao, M. Ritter, V. Rodrigues, E. Rosen, M. Rybiński, N. Sachdeva, M. E. Sander, R. Sathyanarayana, S. Savla, S. Schmidgall, T. Schuster, G. Scrivener, B. Seguin, A. Sellergren, A. Severyn, I. Shafran, D. Shah, B. Shahriari, Y. Shangguan, A. Shenoy, P. Shenoy, R. Shivanna, P. Sho, L. Spangher, W. Stokowiec, T. Strother, Y. Su, Y. Sun, M. Sundararajan, A. Tacchetti, M. H. Taege, P. Tafti, J. Tarbouriech, C. Tekur, S. Thakoor, R. Thapa, M. Traverse, L. Treven, T. Tu, C. T. Tung, Ç. Ünlü, P. Veličković, M. P. Venkat, S. G. Venkatesh, V. Venkiteswaran, F. Visin, A. Vitvitskyi, K. Vodrahalli, W. Wang, X. Wang, T. Warkentin, J. Wassenberg, J. Wieting, C. Wu, L. Xiao, H. Xu, Y. Xu, F. Xue, A. Yadav, J. Yan, A. Yang, L. Yang, M. Yang, Z. Ying, J. H. Yoo, M. Zadimoghaddam, S. Zafar, F. Zhang, J. Zhang, J. Zhang, X. Zhang, C. Zhao, D. Zhou, and C. Zou 
+ Gemma 4 technical report .
+ External Links: 2607.02770 ,
+ Link 
+ Cited by: §3.2 .
+ Google DeepMind (2026) 
+ Google DeepMind 
+ Gemini 3.6 Flash Model Card .
+ External Links: Link 
+ Cited by: §3.2 .
+ Guerreiro et al. (2024) 
+ N. M. Guerreiro, R. Rei, D. van Stigt, L. Coheur, P. Colombo, and A. F. T. Martins 
+ XCOMET: transparent machine translation evaluation through fine-grained error detection .
+ Transactions of the Association for Computational Linguistics 12 , pp. 979–995 .
+ External Links: Link ,
+ Document 
+ Cited by: §2.2 .
+ Joshi et al. (2020) 
+ P. Joshi, S. Santy, A. Budhiraja, K. Bali, and M. Choudhury 
+ The state and fate of linguistic diversity and inclusion in the NLP world .
+ In Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics , D. Jurafsky, J. Chai, N. Schluter, and J. Tetreault (Eds.) ,
+ Online , pp. 6282–6293 .
+ External Links: Link ,
+ Document 
+ Cited by: Figure 2 ,
+ Appendix A ,
+ Table 6 .
+ Juraska et al. (2025) 
+ J. Juraska, T. Domhan, M. Finkelstein, T. Nakagawa, G. Kovacs, D. Deutsch, P. Wang, and M. Freitag 
+ MetricX-25 and GemSpanEval: Google Translate submissions to the WMT25 evaluation shared task .
+ In Proceedings of the Tenth Conference on Machine Translation , B. Haddow, T. Kocmi, P. Koehn, and C. Monz (Eds.) ,
+ Suzhou, China , pp. 957–968 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-341-8 
+ Cited by: §2.2 .
+ Kargaran et al. (2023) 
+ A. H. Kargaran, A. Imani, F. Yvon, and H. Schuetze 
+ GlotLID: language identification for low-resource languages .
+ In Findings of the Association for Computational Linguistics: EMNLP 2023 , H. Bouamor, J. Pino, and K. Bali (Eds.) ,
+ Singapore , pp. 6155–6218 .
+ External Links: Link ,
+ Document 
+ Cited by: Appendix C .
+ Kocmi and Federmann (2023) 
+ T. Kocmi and C. Federmann 
+ GEMBA-MQM: detecting translation quality error spans with GPT-4 .
+ In Proceedings of the Eighth Conference on Machine Translation , P. Koehn, B. Haddow, T. Kocmi, and C. Monz (Eds.) ,
+ Singapore , pp. 768–775 .
+ External Links: Link ,
+ Document 
+ Cited by: §2.2 .
+ Kreutzer et al. (2022) 
+ J. Kreutzer, I. Caswell, L. Wang, A. Wahab, D. van Esch, N. Ulzii-Orshikh, A. Tapo, N. Subramani, A. Sokolov, C. Sikasote, M. Setyawan, S. Sarin, S. Samb, B. Sagot, C. Rivera, A. Rios, I. Papadimitriou, S. Osei, P. O. Suarez, I. Orife, K. Ogueji, A. N. Rubungo, T. Q. Nguyen, M. Müller, A. Müller, S. H. Muhammad, N. Muhammad, A. Mnyakeni, J. Mirzakhalov, T. Matangira, C. Leong, N. Lawson, S. Kudugunta, Y. Jernite, M. Jenny, O. Firat, B. F. P. Dossou, S. Dlamini, N. de Silva, S. Çabuk Ballı, S. Biderman, A. Battisti, A. Baruwa, A. Bapna, P. Baljekar, I. A. Azime, A. Awokoya, D. Ataman, O. Ahia, O. Ahia, S. Agrawal, and M. Adeyemi 
+ Quality at a glance: an audit of web-crawled multilingual datasets .
+ Transactions of the Association for Computational Linguistics 10 , pp. 50–72 .
+ External Links: Link ,
+ Document 
+ Cited by: §3.4 .
+ Lavie et al. (2025) 
+ A. Lavie, G. Hanneman, S. Agrawal, D. Kanojia, C. Lo, V. Zouhar, F. Blain, C. Zerva, E. Avramidis, S. Deoghare, A. Sindhujan, J. Wang, D. I. Adelani, B. Thompson, T. Kocmi, M. Freitag, and D. Deutsch 
+ Findings of the WMT25 shared task on automated translation evaluation systems: linguistic diversity is challenging and references still help .
+ In Proceedings of the Tenth Conference on Machine Translation , B. Haddow, T. Kocmi, P. Koehn, and C. Monz (Eds.) ,
+ Suzhou, China , pp. 436–483 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-341-8 
+ Cited by: Appendix A .
+ Lopez-Gazpio et al. (2017) 
+ I. Lopez-Gazpio, M. Maritxalar, A. Gonzalez-Agirre, G. Rigau, L. Uria, and E. Agirre 
+ Interpretable semantic textual similarity: finding and explaining differences between sentences .
+ Knowledge-Based Systems 119 , pp. 186–199 .
+ External Links: ISSN 0950-7051 ,
+ Document ,
+ Link 
+ Cited by: §2.1 .
+ Lozano et al. (2026) 
+ D. M. Lozano, D. Dementieva, and A. Fraser 
+ Explainable semantic textual similarity via dissimilar span detection .
+ In Proceedings of the Fifteenth Language Resources and Evaluation Conference (LREC 2026) , S. Piperidis, N. Bel, H. van den Heuvel, N. Ide, S. Krek, and A. Toral (Eds.) ,
+ Palma, Mallorca, Spain , pp. 2190–2210 .
+ External Links: Document 
+ Cited by: Appendix A ,
+ Appendix E ,
+ Table 12 ,
+ §1 ,
+ §2.1 ,
+ §2.2 ,
+ §2.2 ,
+ §3.1 ,
+ §3.2 .
+ Marone et al. (2026) 
+ M. Marone, O. Weller, W. Fleshman, E. Yang, D. Lawrie, and B. Van Durme 
+ MmBERT: a modern multilingual encoder with annealed language learning .
+ In Proceedings of the 43rd International Conference on Machine Learning , T. Zhang, M. Dudik, M. Jaggi, A. Agarwal, S. Li, D. Schuurmans, J. Zhu, F. Berkenkamp, H. Dong, and A. Bietti (Eds.) ,
+ Proceedings of Machine Learning Research , Vol. 306 , pp. 86768–86783 .
+ External Links: Link 
+ Cited by: Appendix F ,
+ Appendix G ,
+ Table 12 ,
+ §1 ,
+ §3.3 .
+ OpenAI (2026) 
+ OpenAI 
+ GPT-5.6 System Card .
+ External Links: Link 
+ Cited by: §3.2 .
+ Rodriguez et al. (2024) 
+ J. Rodriguez, K. Erk, and G. Durrett 
+ X-PARADE: cross-lingual textual entailment and information divergence across paragraphs .
+ In Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers) , K. Duh, H. Gomez, and S. Bethard (Eds.) ,
+ Mexico City, Mexico , pp. 1198–1222 .
+ External Links: Link ,
+ Document 
+ Cited by: §1 .
+ Schwenk et al. (2021) 
+ H. Schwenk, V. Chaudhary, S. Sun, H. Gong, and F. Guzmán 
+ WikiMatrix: mining 135M parallel sentences in 1620 language pairs from Wikipedia .
+ In Proceedings of the 16th Conference of the European Chapter of the Association for Computational Linguistics: Main Volume , P. Merlo, J. Tiedemann, and R. Tsarfaty (Eds.) ,
+ Online , pp. 1351–1361 .
+ External Links: Link ,
+ Document 
+ Cited by: Table 12 ,
+ §1 ,
+ §3.4 .
+ Vamvas and Sennrich (2023) 
+ J. Vamvas and R. Sennrich 
+ Towards unsupervised recognition of token-level semantic differences in related documents .
+ In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing , H. Bouamor, J. Pino, and K. Bali (Eds.) ,
+ Singapore , pp. 13543–13552 .
+ External Links: Link ,
+ Document 
+ Cited by: §1 ,
+ §2.2 ,
+ §3.1 ,
+ §3.3 .
+ Wang et al. (2025) 
+ S. Wang, X. Sun, X. Li, R. Ouyang, F. Wu, T. Zhang, J. Li, G. Wang, and C. Guo 
+ GPT-NER: named entity recognition via large language models .
+ In Findings of the Association for Computational Linguistics: NAACL 2025 , L. Chiruzzo, A. Ritter, and L. Wang (Eds.) ,
+ Albuquerque, New Mexico , pp. 4257–4275 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-195-7 
+ Cited by: §2.2 .
+ Wastl et al. (2026a) 
+ M. Wastl, J. Vamvas, and R. Sennrich 
+ Scaling unsupervised word alignment to documents via structural constraints .
+ In Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing , H. Lee, S. Dev, J. J. Li, and D. Elliott (Eds.) ,
+ Budapest, Hungary , pp. 7419–7436 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-459-0 
+ Cited by: Appendix J ,
+ §3.3 .
+ Wastl et al. (2026b) 
+ M. Wastl, J. Vamvas, and R. Sennrich 
+ SwissGov-RSD: a human-annotated, cross-lingual benchmark for token-level recognition of semantic differences between related documents .
+ In Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , M. Liakata, V. P. Moreira, J. Zhang, and D. Jurgens (Eds.) ,
+ San Diego, California, United States , pp. 31134–31163 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-390-6 
+ Cited by: Appendix A ,
+ Table 12 ,
+ §1 ,
+ §1 ,
+ §2.1 ,
+ §2.2 ,
+ §3.1 ,
+ §3.3 ,
+ footnote 3 .
+ Yeom et al. (2025) 
+ T. Yeom, Y. Ryu, Y. Choi, and J. Bak 
+ Tagged span annotation for detecting translation errors in reasoning LLMs .
+ In Proceedings of the Tenth Conference on Machine Translation , B. Haddow, T. Kocmi, P. Koehn, and C. Monz (Eds.) ,
+ Suzhou, China , pp. 878–886 .
+ External Links: Link ,
+ Document ,
+ ISBN 979-8-89176-341-8 
+ Cited by: §2.2 .
+ Zhang et al. (2025) 
+ Y. Zhang, M. Li, D. Long, X. Zhang, H. Lin, B. Yang, P. Xie, A. Yang, D. Liu, J. Lin, F. Huang, and J. Zhou 
+ Qwen3 embedding: advancing text embedding and reranking through foundation models .
+ External Links: 2506.05176 ,
+ Link 
+ Cited by: Appendix J ,
+ Table 12 ,
+ §3.3 .
+ Appendix A X-Span-Similarity Dataset (X-DSD) 
+ We extend the span similarity dataset by  Lozano et al. (2026) to a cross-lingual setting covering 54 languages by translating each side of every English premise–hypothesis pair into a target language and pairing it with the untranslated English side. This yields 400 samples per test split and 1,600 per train split and language pair, a total of 108,000 cross-lingual samples. 
+ The 54 languages are the union of those in WMT24++  ( Deutsch et al., 2025 ) , WMT25  ( Lavie et al., 2025 ) , and SwissGov-RSD  ( Wastl et al., 2026b ) , keeping only one variety per group of mutually intelligible varieties that share the same script (e.g., Portuguese (Brazil) vs. Portuguese (Portugal) ). A full list of included languages, their language codes, scripts, and resourcedness is presented in Table  6 . 
+ We adopt the language resourcedness taxonomy by  Joshi et al. (2020) , which they define as follows: class 0 (“The Left-Behinds”, almost no data of either kind), class 1 (“The Scraping-Bys”, some unlabeled but essentially no labeled data), class 2 (“The Hopefuls”, a small labeled footprint sustained by dedicated communities), class 3 (“The Rising Stars”, ample unlabeled data and a strong web presence, but limited labeled data), class 4 (“The Underdogs”, unlabeled data comparable to the top tier and active research communities, lagging only in labeled data), and class 5 (“The Winners”, extensive resources and sustained industrial investment). Distribution per resource level is shown in Figure  2 . 
+ Figure 2: Distribution of the level of resourcedness of the languages covered in X-DSD according to the Joshi et al. (2020) taxonomy. 0=lowest and 5=highest resourcedness. 
+ We translate with Gemini 3 Flash ( gemini-3-flash-preview ) using minimal reasoning, all other settings left at default, and the following prompt: 
+ Translate the following English text into {language} without any additional text or comments:
+{text}
+ We remove annotations from the English text before translating,
+and only retain the annotations on the English side of the cross-lingual sample. Each instance is therefore annotated on one side only. 
+ We release the resulting x-span-similarity dataset (X-DSD) under a CC-BY-SA-4.0 license compatible with the license of the source dataset. 2 2 
+ 2 
+ https://huggingface.co/datasets/ZurichNLP/x-span-similarity 
+ Appendix B SwissGov-RSD Dataset Statistics 
+ Documents 
+ Tokens 
+ Positive labels (%) 
+ Validation 
+     en – de 
+ 168 
+ 552.3 
+ 12.7 
+     en – fr 
+ 168 
+ 605.6 
+ 10.2 
+     en – it 
+ 168 
+ 605.1 
+ 18.2 
+ Test 
+     en – de 
+ 56 
+ 609.9 
+ 10.7 
+     en – fr 
+ 56 
+ 670.3 
+ 8.9 
+     en – it 
+ 56 
+ 674.5 
+ 16.4 
+ Table 5: Statistics of the SwissGov-RSD splits. We report the average number of mmBERT subword tokens per non-English document. The text sequences in SwissGov-RSD are considerably longer than those in X-DSD, and there are fewer tokens with positive labels than in the distillation data. 
+ Language 
+ Language Code 
+ Script 
+ Resourcedness 
+ Group 
+ Arabic (Egypt) 
+ ar_EG 
+ Arabic 
+ 5 
+ HR 
+ Arabic (Saudi Arabia) 
+ ar_SA 
+ Arabic 
+ 5 
+ HR 
+ Bengali 
+ bn_IN 
+ Bengali 
+ 3 
+ HR 
+ Bhojpuri 
+ bho_IN 
+ Devanagari 
+ 1 
+ Zero-shot 
+ Bulgarian 
+ bg_BG 
+ Cyrillic 
+ 3 
+ HR 
+ Catalan 
+ ca_ES 
+ Latin 
+ 4 
+ HR 
+ Chinese (Mandarin, China) 
+ zh_CN 
+ Han (Simplified) 
+ 5 
+ HR 
+ Croatian 
+ hr_HR 
+ Latin 
+ 4 
+ HR 
+ Czech 
+ cs_CZ 
+ Latin 
+ 4 
+ HR 
+ Danish 
+ da_DK 
+ Latin 
+ 3 
+ HR 
+ Dutch 
+ nl_NL 
+ Latin 
+ 4 
+ HR 
+ Estonian 
+ et_EE 
+ Latin 
+ 3 
+ Zero-shot 
+ Farsi 
+ fa_IR 
+ Arabic 
+ 4 
+ HR 
+ Filipino 
+ fil_PH 
+ Latin 
+ 3 
+ Zero-shot 
+ Finnish 
+ fi_FI 
+ Latin 
+ 4 
+ HR 
+ French (France) 
+ fr_FR 
+ Latin 
+ 5 
+ HR 
+ German 
+ de_DE 
+ Latin 
+ 5 
+ HR 
+ Greek 
+ el_GR 
+ Greek 
+ 3 
+ HR 
+ Gujarati 
+ gu_IN 
+ Gujarati 
+ 1 
+ Zero-shot 
+ Hebrew 
+ he_IL 
+ Hebrew 
+ 3 
+ HR 
+ Hindi 
+ hi_IN 
+ Devanagari 
+ 4 
+ HR 
+ Hungarian 
+ hu_HU 
+ Latin 
+ 4 
+ HR 
+ Icelandic 
+ is_IS 
+ Latin 
+ 2 
+ Zero-shot 
+ Indonesian 
+ id_ID 
+ Latin 
+ 3 
+ HR 
+ Italian 
+ it_IT 
+ Latin 
+ 4 
+ HR 
+ Japanese 
+ ja_JP 
+ Japanese 
+ 5 
+ HR 
+ Kannada 
+ kn_IN 
+ Kannada 
+ 1 
+ Zero-shot 
+ Korean 
+ ko_KR 
+ Hangul 
+ 4 
+ HR 
+ Latvian 
+ lv_LV 
+ Latin 
+ 3 
+ Zero-shot 
+ Lithuanian 
+ lt_LT 
+ Latin 
+ 3 
+ HR 
+ Malayalam 
+ ml_IN 
+ Malayalam 
+ 1 
+ LR 
+ Marathi 
+ mr_IN 
+ Devanagari 
+ 2 
+ LR 
+ Masai 
+ mas_KE 
+ Latin 
+ 0 
+ Zero-shot 
+ Norwegian 
+ nb_NO 
+ Latin 
+ 1 
+ LR 
+ Polish 
+ pl_PL 
+ Latin 
+ 4 
+ HR 
+ Portuguese (Portugal) 
+ pt_PT 
+ Latin 
+ 4 
+ HR 
+ Punjabi 
+ pa_IN 
+ Gurmukhi 
+ 2 
+ LR 
+ Romanian 
+ ro_RO 
+ Latin 
+ 3 
+ HR 
+ Russian 
+ ru_RU 
+ Cyrillic 
+ 4 
+ HR 
+ Serbian (Latin) 
+ sr_Latn_RS 
+ Latin 
+ 4 
+ HR 
+ Serbian (Cyrillic) 
+ sr_Cyrl_RS 
+ Cyrillic 
+ 4 
+ HR 
+ Slovak 
+ sk_SK 
+ Latin 
+ 3 
+ HR 
+ Slovenian 
+ sl_SI 
+ Latin 
+ 3 
+ HR 
+ Spanish (Mexico) 
+ es_MX 
+ Latin 
+ 5 
+ HR 
+ Swahili (Kenya) 
+ sw_KE 
+ Latin 
+ 2 
+ LR 
+ Swedish 
+ sv_SE 
+ Latin 
+ 4 
+ HR 
+ Tamil 
+ ta_IN 
+ Tamil 
+ 3 
+ HR 
+ Telugu 
+ te_IN 
+ Telugu 
+ 1 
+ LR 
+ Thai 
+ th_TH 
+ Thai 
+ 3 
+ Zero-shot 
+ Turkish 
+ tr_TR 
+ Latin 
+ 4 
+ HR 
+ Ukrainian 
+ uk_UA 
+ Cyrillic 
+ 3 
+ HR 
+ Urdu 
+ ur_PK 
+ Arabic 
+ 3 
+ HR 
+ Vietnamese 
+ vi_VN 
+ Latin 
+ 4 
+ HR 
+ Zulu 
+ zu_ZA 
+ Latin 
+ 2 
+ Zero-shot 
+ Table 6: Languages included in the X-DSD dataset together with language codes, scripts, the language resourcedness value from  Joshi et al. (2020) , and the evaluation group used in Table  1 (HR, LR, or zero-shot). Zero-shot languages were not included in the distillation step. 
+ Appendix C Distillation Training Data Preprocessing 
+ We filter WikiMatrix en – xx sentence pairs before LLM annotation, by discarding short samples or samples that fail language identification with GlotLID v3  Kargaran et al. (2023) .
+For each language pair, we order the remaining pairs by descending WikiMatrix margin score and select up to 500 pairs from the top and up to 500 from the middle.
+This allows us to cover sentence pairs with various degrees of semantic divergence. 
+ Of the 41,500 annotated pairs in Table  7 , we use 40,500 for training and 1,000 for validation. 
+ Language 
+ Code 
+ Family 
+ Pairs 
+ Avg. Wikimatrix score 
+ Tokens 
+ Positive labels (%) 
+ Arabic 
+ ar 
+ Arabic 
+ 1,000 
+ 1.09 
+ 34,116 
+ 8.5 
+ Bulgarian 
+ bg 
+ Slavic 
+ 1,000 
+ 1.08 
+ 31,340 
+ 25.8 
+ Bengali 
+ bn 
+ Indo-Aryan 
+ 1,000 
+ 1.07 
+ 49,097 
+ 26.3 
+ Catalan 
+ ca 
+ Romance 
+ 1,000 
+ 1.09 
+ 34,283 
+ 21.4 
+ Czech 
+ cs 
+ Slavic 
+ 1,000 
+ 1.07 
+ 29,803 
+ 28.9 
+ Danish 
+ da 
+ Germanic 
+ 1,000 
+ 1.08 
+ 27,446 
+ 26.7 
+ German 
+ de 
+ Germanic 
+ 1,000 
+ 1.08 
+ 24,055 
+ 25.3 
+ Greek 
+ el 
+ Hellenic 
+ 1,000 
+ 1.08 
+ 42,603 
+ 16.6 
+ Spanish 
+ es 
+ Romance 
+ 1,000 
+ 1.10 
+ 31,808 
+ 15.4 
+ Farsi 
+ fa 
+ Iranian 
+ 1,000 
+ 1.07 
+ 28,100 
+ 33.8 
+ Finnish 
+ fi 
+ Uralic 
+ 1,000 
+ 1.07 
+ 31,660 
+ 30.7 
+ French 
+ fr 
+ Romance 
+ 1,000 
+ 1.09 
+ 25,990 
+ 15.1 
+ Hebrew 
+ he 
+ Semitic 
+ 1,000 
+ 1.07 
+ 31,560 
+ 27.2 
+ Hindi 
+ hi 
+ Indo-Aryan 
+ 1,000 
+ 1.07 
+ 36,958 
+ 35.4 
+ Croatian 
+ hr 
+ Slavic 
+ 1,000 
+ 1.07 
+ 34,850 
+ 26.4 
+ Hungarian 
+ hu 
+ Uralic 
+ 1,000 
+ 1.07 
+ 32,463 
+ 28.2 
+ Indonesian 
+ id 
+ Malayo-Polynesian 
+ 1,000 
+ 1.09 
+ 28,814 
+ 9.0 
+ Italian 
+ it 
+ Romance 
+ 1,000 
+ 1.09 
+ 28,023 
+ 13.3 
+ Japanese 
+ ja 
+ Japonic 
+ 1,000 
+ 1.07 
+ 30,692 
+ 31.1 
+ Korean 
+ ko 
+ Koreanic 
+ 1,000 
+ 1.06 
+ 42,249 
+ 40.4 
+ Lithuanian 
+ lt 
+ Baltic 
+ 1,000 
+ 1.06 
+ 34,936 
+ 29.5 
+ Malayalam 
+ ml 
+ Dravidian 
+ 1,000 
+ 1.07 
+ 48,764 
+ 57.8 
+ Marathi 
+ mr 
+ Indo-Aryan 
+ 1,000 
+ 1.06 
+ 35,237 
+ 73.5 
+ Dutch 
+ nl 
+ Germanic 
+ 1,000 
+ 1.08 
+ 25,333 
+ 27.9 
+ Norwegian 
+ no 
+ Germanic 
+ 1,000 
+ 1.08 
+ 26,422 
+ 23.6 
+ Punjabi 
+ pa 
+ Indo-Aryan 
+ 500 
+ 1.07 
+ 239,771 
+ 83.8 
+ Polish 
+ pl 
+ Slavic 
+ 1,000 
+ 1.07 
+ 30,225 
+ 28.8 
+ Portuguese 
+ pt 
+ Romance 
+ 1,000 
+ 1.10 
+ 29,319 
+ 9.7 
+ Romanian 
+ ro 
+ Romance 
+ 1,000 
+ 1.09 
+ 31,107 
+ 15.4 
+ Russian 
+ ru 
+ Slavic 
+ 1,000 
+ 1.08 
+ 24,425 
+ 21.9 
+ Slovak 
+ sk 
+ Slavic 
+ 1,000 
+ 1.07 
+ 33,362 
+ 30.0 
+ Slovenian 
+ sl 
+ Slavic 
+ 1,000 
+ 1.08 
+ 33,299 
+ 23.6 
+ Serbian 
+ sr 
+ Slavic 
+ 1,000 
+ 1.07 
+ 32,496 
+ 27.4 
+ Swedish 
+ sv 
+ Germanic 
+ 1,000 
+ 1.08 
+ 26,352 
+ 25.4 
+ Swahili 
+ sw 
+ Niger-Congo 
+ 1,000 
+ 1.06 
+ 38,506 
+ 32.1 
+ Tamil 
+ ta 
+ Dravidian 
+ 1,000 
+ 1.06 
+ 37,816 
+ 71.3 
+ Telugu 
+ te 
+ Dravidian 
+ 1,000 
+ 1.05 
+ 41,604 
+ 52.0 
+ Turkish 
+ tr 
+ Turkic 
+ 1,000 
+ 1.07 
+ 27,847 
+ 25.3 
+ Ukrainian 
+ uk 
+ Slavic 
+ 1,000 
+ 1.07 
+ 30,249 
+ 29.6 
+ Urdu 
+ ur 
+ Indo-Aryan 
+ 1,000 
+ 1.06 
+ 135,771 
+ 84.2 
+ Vietnamese 
+ vi 
+ Vietic 
+ 1,000 
+ 1.08 
+ 33,372 
+ 9.1 
+ Chinese 
+ zh 
+ Chinese 
+ 1,000 
+ 1.07 
+ 34,812 
+ 25.2 
+ Table 7: Statistics of the WikiMatrix distillation data. We report the total number of mmBERT subword tokens on the non-English side, as well as the ratio of tokens with a positive label. The statistics cover the complete sentence pairs; during distillation, pairs longer than 512 subword tokens are truncated. 
+ Appendix D Examples of Distillation Data 
+ Table  8 shows examples of LLM-annotated sentence pairs from the distillation data. 
+ Side 
+ LLM annotation 
+ 1: Low degree of divergence 
+ (Wikimatrix score 1.13) 
+ A: en 
+ Prince Hirotsune was chosen for this role, but remained in Kyoto. 
+ B: fr 
+ Le prince Hirotsune est choisi pour ce rôle mais reste à Kyoto. 
+ 2: Partial divergence 
+ (Wikimatrix score 1.04) 
+ A: en 
+ Metro 2034 (Russian: Метро 2034) is a {{novel}} written by Russian author Dmitry Glukhovsky and is a sequel to his novel Metro 2033. 
+ B: it 
+ Metro 2034 (in russo: Метро 2034?) è un romanzo {{di fantascienza post apocalittica}} dello scrittore russo Dmitrij Gluchovskij {{pubblicato nel 2009}} , sequel del romanzo Metro 2033. 
+ 3: High degree of divergence 
+ (Wikimatrix score 1.03) 
+ A: en 
+ {{Aswan 
+ and 
+ Luxor 
+ have 
+ the 
+ hottest 
+ summer 
+ days 
+ of 
+ any 
+ city 
+ in 
+ Egypt.}} 
+ B: de 
+ Am populärsten ist Karkadeh in Ägypten in den heißen Sommermonaten um Luxor und Assuan. 
+ Table 8: Examples of LLM-annotated WikiMatrix sentence pairs used for distillation. The {{ }} markers are the spans that GPT 5.6 Terra marked as dissimilar to the respective other side. Each pair is annotated in two independent LLM calls, one per direction. Example 1 is a close translation with no marked spans. Example 2 shows partial divergence: the Italian sentence adds the genre and the publication year, while marking {{novel}} on the English side is an annotation error, since the Italian sentence does contain the word romanzo . In Example 3 the two sentences state different facts, but only the English side is marked, which can also be considered an inconsistency by the LLM-based annotation process. 
+ Appendix E LLM Prompts 
+ Our LLM experiments use a span marking prompt adapted from Lozano et al. (2026) that instructs the model to repeat Input A verbatim, surrounding the spans that are dissimilar to Input B with the markers {{ }} .
+Our prompt additionally allows the model to answer pass if the two texts are equivalent.
+The placeholders {text_a} and {text_b} are filled with the pair of texts to be compared.
+We use three variants of the prompt, which differ in their few-shot examples and in whether they mention that the two inputs may be in different languages. 
+ E.1 Monolingual Prompt 
+ The following prompt is used for the monolingual DSD benchmark.
+Its few-shot examples are English sentence pairs. 
+ Identify the spans in Input A that are semantically dissimilar to Input B. Surround each dissimilar span with the special markers {{ }}. Leave the rest of Input A unchanged. Do not rewrite, translate, or paraphrase Input A — only add markers.
+ If no span is dissimilar because the sentences are already semantically equivalent, respond with a single word: "pass".
+ Here are examples:
+ Example 1:
+ Input A (to be marked):
+ There was no reaction to the decision.
+ Input B:
+ There was international outrage for the decision.
+ Marked Input A:
+ There was {{no reaction}} to the decision.
+ Example 2:
+ Input A (to be marked):
+ Microorganisms have considerable size and can be seen with your eyes.
+ Input B:
+ Microorganisms are too small to be seen by the naked eye.
+ Marked Input A:
+ Microorganisms {{have considerable size}} and {{can be seen with your eyes}}.
+ Example 3:
+ Input A (to be marked):
+ It is way colder here than it used to be.
+ Input B:
+ It is much warmer here than it used to be.
+ Marked Input A:
+ It is {{way colder}} here than it used to be.
+ Example 4:
+ Input A (to be marked):
+ The deputy was urged to resign for his controversial comments.
+ Input B:
+ The deputy was urged to provide an immediate apology for his controversial comments.
+ Marked Input A:
+ The deputy was urged to {{resign}} for his controversial comments.
+ Now mark the following:
+ Input A (to be marked):
+ {text_a} 
+ Input B:
+ {text_b} 
+ Simply respond with Input A with dissimilar spans surrounded by {{ }}, or respond with the single word "pass" if no edit is necessary.
+ E.2 Cross-Lingual Prompt 
+ The following prompt is used for the cross-lingual X-DSD benchmark.
+It is a variant of the monolingual prompt in which Input B of each few-shot example has been translated into another language, and which explicitly asks the model not to translate Input A. 
+ Identify the spans in Input A that are semantically dissimilar to Input B. Surround each dissimilar span with the special markers {{ }}. Leave the rest of Input A unchanged. Do not rewrite, translate, or paraphrase Input A — only add markers.
+ If no span is dissimilar because the sentences are already semantically equivalent, respond with a single word: "pass".
+ Note that the two inputs might be in different languages. It is important to preserve the original language of Input A – mark spans in Input A only; do not translate.
+ Here are examples:
+ Example 1:
+ Input A (to be marked):
+ There was international outrage for the decision.
+ Input B:
+ Es gab keine Reaktion auf die Entscheidung.
+ Marked Input A:
+ There was {{international outrage}} for the decision.
+ Example 2:
+ Input A (to be marked):
+ Microorganisms are too small to be seen by the naked eye.
+ Input B:
+ Les micro-organismes ont une taille considérable et sont visibles à l’œil nu.
+ Marked Input A:
+ Microorganisms are {{too small}} to be seen {{by the naked eye}}.
+ Example 3:
+ Input A (to be marked):
+ It is much warmer here than it used to be.
+ Input B:
+ Qui fa molto più freddo di una volta.
+ Marked Input A:
+ It is {{much warmer}} here than it used to be.
+ Example 4:
+ Input A (to be marked):
+ The deputy was urged to provide an immediate apology for his controversial comments.
+ Input B:
+ The deputy was urged to resign for his controversial comments.
+ Marked Input A:
+ The deputy was urged to {{provide an immediate apology}} for his controversial comments.
+ Now mark the following:
+ Input A (to be marked):
+ {text_a} 
+ Input B:
+ {text_b} 
+ Simply respond with Input A with dissimilar spans surrounded by {{ }}, or respond with the single word "pass" if no edit is necessary.
+ E.3 Prompt for SwissGov / Distillation 
+ The following prompt is used to annotate the Wikimatrix sentence pairs that serve as distillation data.
+Since these pairs are parallel sentences from Wikipedia, the few-shot examples are drawn from the same domain, and one of them illustrates the pass response. 
+ Identify the spans in Input A that are semantically dissimilar to Input B. Surround each dissimilar span with the special markers {{ }}. Leave the rest of Input A unchanged. Do not rewrite, translate, or paraphrase Input A — only add markers. Do not add any other explanations or comments.
+ Note that the two inputs might be in different languages. It is important to preserve the language of Input A – mark spans in Input A only; do not translate.
+ Here are examples:
+ Example 1:
+ Input A (to be marked):
+ Celtic defeated Everton 1–0 in the final, on 10 June 1938, with a goal from Johnny Crum in extra time.
+ Input B:
+ Celtic gewann das Endspiel durch ein Tor von Johnny Crum mit 1:0.
+ Marked Input A:
+ Celtic {{defeated Everton}} 1–0 in the final, {{on 10 June 1938}}, with a goal from Johnny Crum {{in extra time}}.
+ Example 2:
+ Input A (to be marked):
+ C’est la quatrième plus grande ville de Slovaquie avec une population de 81 114 habitants en 2015.
+ Input B:
+ It is the fourth-largest city of the province, with a population of 118,450.
+ Marked Input A:
+ C’est la quatrième plus grande ville de {{Slovaquie}} avec une population de {{81 114 habitants}} {{en 2015}}.
+ Example 3:
+ Input A (to be marked):
+ Si Elvis peut le faire, je peux le faire.
+ Input B:
+ If Elvis can do it, I can do it.
+ Marked Input A:
+ pass
+ Now mark the following:
+ Input A (to be marked):
+ {text_a} 
+ Input B:
+ {text_b} 
+ Simply respond with Input A with dissimilar spans surrounded by {{ }}, or respond with the single word "pass" if no edit is necessary.
+ Appendix F Distillation Training Details 
+ We used 4 NVIDIA Grace Hopper nodes for running the experiments.
+The compute budget for all experiments was 100 node hours. 
+ We train with AdamW, weight decay 0.01 0.01 , bf16 precision, batch size 32, and a linear learning-rate schedule with warmup ratio 0.06 0.06 , following Marone et al. (2026) .
+To select the best checkpoint, we perform a hyperparameter search over learning rates { 2 , 3 , 4 , 5 } × 10 − 5 \{2,3,4,5\}\!\times\!10^{-5} , independently for each downstream task, based on validation performance on the corresponding task data.
+We distill for one epoch; a two-epoch variant is ablated in Appendix  H .
+The selected learning rates for DSD/X-DSD are × 10 − 5 2\!\times\!10^{-5} (XLM-R-base), × 10 − 5 3\!\times\!10^{-5} (mmBERT-small), and × 10 − 5 4\!\times\!10^{-5} (mmBERT-base); for SwissGov-RSD they are × 10 − 5 4\!\times\!10^{-5} (mmBERT-small) and × 10 − 5 3\!\times\!10^{-5} (mmBERT-base). 
+ Appendix G Fine-tuning Details and Validation Results 
+ We use the same fixed training recipe as for distillation (AdamW, weight decay 0.01 0.01 , warmup ratio 0.06 0.06 , bf16, batch size 32), following Marone et al. (2026) .
+We select learning rate ∈ { 2 , 3 , 4 , 5 } × 10 − 5 \in\{2,3,4,5\}\!\times\!10^{-5} and epochs ∈ { 1 , 2 , 3 , 5 , 10 , 15 , 20 } \in\{1,2,3,5,10,15,20\} on a held-out validation set (F1 for DSD/X-DSD, Spearman ρ \rho for SwissGov-RSD).
+Table  9 reports the selected values and validation scores. 
+ Model 
+ Target 
+ Learning rate 
+ Epochs 
+ Validation score 
+ Without distillation 
+ XLM-R-base 
+ DSD/X-DSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 5 
+ 49.9 
+ mmBERT-small 
+ DSD/X-DSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 20 
+ 53.3 
+ mmBERT-base 
+ DSD/X-DSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 3 
+ 59.8 
+ mmBERT-small 
+ SwissGov-RSD 
+ × 10 − 5 3\!\times\!10^{-5} 
+ 10 
+ 36.3 
+ mmBERT-base 
+ SwissGov-RSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 10 
+ 38.3 
+ With prior distillation 
+ XLM-R-base 
+ DSD/X-DSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 10 
+ 55.4 
+ mmBERT-small 
+ DSD/X-DSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 15 
+ 60.6 
+ mmBERT-base 
+ DSD/X-DSD 
+ × 10 − 5 2\!\times\!10^{-5} 
+ 2 
+ 65.4 
+ mmBERT-small 
+ SwissGov-RSD 
+ × 10 − 5 5\!\times\!10^{-5} 
+ 5 
+ 38.5 
+ mmBERT-base 
+ SwissGov-RSD 
+ × 10 − 5 4\!\times\!10^{-5} 
+ 3 
+ 40.4 
+ Table 9: Best-performing fine-tuning hyperparameters and corresponding validation scores. 
+ Appendix H Ablations of Distillation and Fine-tuning Data 
+ Table  10 shows that extending distillation from one to two epochs has a mostly negative effect, and that fine-tuning on all 44 languages hurts X-DSD performance, while still demonstrating a relative advantage of distillation over the baseline. 
+ System 
+ DSD ( en – en ) 
+ X-DSD Avg. 
+ SwissGov Avg. 
+ mmBERT-small with distillation (SensiDiff) 
+ 69.8 ± \pm 5.2 
+ 57.3 ± \pm 2.8 
+ 37.3 ± \pm 0.5 
+ – Distillation for 2 epochs instead of 1 epoch 
+ 70.1 ± \pm 5.4 
+ 57.9 ± \pm 3.4 
+ 36.6 ± \pm 0.4 
+ – Fine-tuning on just DSD en – en (no cross-lingual training data) 
+ 70.7 ± \pm 5.4 
+ 58.9 ± \pm 2.8 
+ – 
+ – Fine-tuning on DSD/X-DSD training data in 44 languages 
+ 48.9 ± \pm 5.5 
+ 39.1 ± \pm 3.1 
+ – 
+ mmBERT-small without distillation (baseline) 
+ 64.3 ± \pm 5.7 
+ 48.1 ± \pm 3.3 
+ 35.4 ± \pm 0.5 
+ – Fine-tuning on just DSD en – en (no cross-lingual training data) 
+ 71.4 ± \pm 5.1 
+ 44.8 ± \pm 3.0 
+ – 
+ – Fine-tuning on DSD/X-DSD training data in 44 languages 
+ 39.8 ± \pm 6.2 
+ 38.5 ± \pm 4.2 
+ – 
+ mmBERT-base with distillation (SensiDiff) 
+ 77.8 ± \pm 5.0 
+ 66.5 ± \pm 3.3 
+ 37.9 ± \pm 0.5 
+ – Distillation for 2 epochs instead of 1 epoch 
+ 75.8 ± \pm 4.7 
+ 64.0 ± \pm 2.9 
+ 36.9 ± \pm 0.4 
+ – Fine-tuning on just DSD en – en (no cross-lingual training data) 
+ 76.3 ± \pm 4.9 
+ 62.0 ± \pm 2.9 
+ – 
+ – Fine-tuning on DSD/X-DSD training data in 44 languages 
+ 68.0 ± \pm 5.1 
+ 58.3 ± \pm 3.5 
+ – 
+ mmBERT-base without distillation (baseline) 
+ 68.4 ± \pm 5.2 
+ 55.9 ± \pm 3.1 
+ 37.3 ± \pm 0.4 
+ – Fine-tuning on just DSD en – en (no cross-lingual training data) 
+ 74.4 ± \pm 5.0 
+ 53.7 ± \pm 3.4 
+ – 
+ – Fine-tuning on DSD/X-DSD training data in 44 languages 
+ 49.2 ± \pm 5.4 
+ 43.8 ± \pm 3.8 
+ – 
+ Table 10: Ablations of training settings (distillation epochs and fine-tuning languages) for mmBERT. 
+ Appendix I One-sided vs. Two-sided Predictions 
+ Table  11 shows that one-sided predictions outperform two-sided predictions across all settings on SwissGov-RSD and in two of the four settings on both DSD and X-DSD. 
+ System 
+ DSD ( en – en ) 
+ X-DSD Avg. 
+ SwissGov Avg. 
+ One-sided predictions 
+ mmBERT-small 
+ 64.3 ± \pm 5.7 
+ 48.1 ± \pm 3.3 
+ 35.4 ± \pm 0.5 
+ – with prior distillation 
+ 69.8 ± \pm 5.2 
+ 57.3 ± \pm 2.8 
+ 37.3 ± \pm 0.5 
+ mmBERT-base 
+ 68.4 ± \pm 5.2 
+ 55.9 ± \pm 3.1 
+ 37.3 ± \pm 0.4 
+ – with prior distillation 
+ 77.8 ± \pm 5.0 
+ 66.5 ± \pm 3.3 
+ 37.9 ± \pm 0.5 
+ Two-sided predictions 
+ mmBERT-small 
+ 61.5 ± \pm 6.0 
+ 46.3 ± \pm 3.4 
+ 34.1 ± \pm 0.5 
+ – with prior distillation 
+ 70.7 ± \pm 5.4 
+ 58.4 ± \pm 3.1 
+ 36.4 ± \pm 0.4 
+ mmBERT-base 
+ 73.8 ± \pm 4.7 
+ 58.5 ± \pm 3.2 
+ 34.9 ± \pm 0.5 
+ – with prior distillation 
+ 77.3 ± \pm 4.5 
+ 65.1 ± \pm 3.1 
+ 37.2 ± \pm 0.5 
+ Table 11: Comparison of one-sided and two-sided predictions for fine-tuned mmBERT models. The two variants differ in training as well as in inference: with two-sided prediction, the model is trained to predict labels for the tokens of both texts at once, and one forward pass labels the whole pair; with one-sided prediction, it is trained to predict labels for one of the two texts only, and the pair is encoded twice, in both orders, to label both sides. 
+ Artifact 
+ Citation 
+ URL 
+ License 
+ mmBERT 
+ Marone et al. (2026) 
+ MIT 
+ Qwen3-Embedding 
+ Zhang et al. (2025) 
+ Apache-2.0 
+ XLM-R 
+ Conneau et al. (2020) 
+ MIT 
+ SensiDiff models 
+ This paper 
+ MIT 
+ Wikimatrix 
+ Schwenk et al. (2021) 
+ CC-BY-SA 
+ SwissGov-RSD 
+ Wastl et al. (2026b) 
+ CC-BY 
+ DSD (SSD) 
+ Lozano et al. (2026) 
+ CC-BY-SA 
+ X-DSD 
+ This paper 
+ CC-BY-SA 
+ Table 12: Open artifacts used in this work. 
+ Appendix J DiffAlign CTF Details 
+ For DiffAlign CTF , we use Qwen3-Embedding-4B  Zhang et al. (2025) , the best-performing long-context encoder in the word alignment experiments of  Wastl et al. (2026a) .
+We sweep over all L = 37 L{=}37 hidden-state layers (the embedding layer plus each of the transformer layers) on the EN–DE development split, evaluating with Spearman correlation for the SwissGov task and F1 for the cross-lingual DSD (x-span-similarity) task. Figure  3 shows that the two tasks favor different layers: SwissGov peaks at layer 21 (Spearman ρ = 35.4 \rho=35.4 ), while x-span-similarity peaks at layer 36 (F1 = 34.9 =34.9 ). Optimizing the layer leads to a gain of 3.2 Spearman over the last layer 3 3 
+ 3 
+ Note that this value differs slightly from the EN–DE results in  Wastl et al. (2026b) , since they report results on the full SwissGov dataset without development/test splits. . For X-DSD, the last layer is the best-performing layer. We use these per-task best layers for all subsequent test-set evaluations. 
+ Figure 3: Performance across encoder layers on the EN–DE development splits. The top plot shows Spearman correlation on SwissGov-RSD, and the bottom plot shows F1 on X-Span-Similarity. 
+ Appendix K Artifacts 
+ Table  12 lists the open models and datasets with their citations, URLs, and licenses. 
+ Appendix L Qualitative Analysis of Predictions on X-DSD 
+ To complement the quantitative results, we manually inspect English–German and English–Croatian X-DSD predictions (Table  13 ). 
+ In line with Table  1 , distillation has a positive but encoder-dependent effect: it is most prominent for the weaker base encoders, mmBERT-small and XLM-R base, which go from missing differences entirely to matching the gold annotation conventions closely (Example 1: both encoders recover HP / dive / computers from near-zero scores, while all seven LLMs catch only “HP”; Example 2: mmBERT-small base recovers all six gold tokens from a blank prediction, outperforming every LLM, all of them mark only “agreement”).
+For mmBERT-base, the strongest base encoder, the effect is smaller and can go in either direction: in Example 1 it loses two of three tokens that agree with gold annotations after distillation. 
+ We further compare low/no-reasoning and high-reasoning variants of Gemini 3.6 Flash and GPT 5.6 Terra, since we observe that reasoning may lead to performance degradation for difference detection. We find that high reasoning can lead to labeling of differences in samples that do not contain any differences according to gold labels (Examples 3–4). This effect is consistent across EN–DE/HR. These cases are better described as disagreements about edge cases than as outright errors. Neither the German “einzigartiger” (“unique”) nor the Croatian “ukazao” (“suggested” or “pointed out”) corresponds fully to “special” and “proposed”, respectively. Therefore, under a strict reading, the high-reasoning marks are defensible but do not agree with the X-DSD gold data. 
+ Side / System 
+ Prediction 
+ 1: Distillation moves predictions closer to X-DSD span conventions 
+ (X-DSD en – de , test-15) 
+ A: de 
+ Das Modell wurde in einigen Suunto - Tauchcomputern verwendet . 
+ A: en 
+ The model has been used in some Suunto dive computers . 
+ B: en Gold 
+ The model has been used in some HP dive computers . 
+ Gemma 4 31B IT 
+ The model has been used in some HP dive computers . 
+ DeepSeek V4 Flash 
+ The model has been used in some HP dive computers . 
+ Gemini 3.6 Flash 
+ The model has been used in some HP dive computers . 
+ Gemini 3.6 Flash 
+  (high reasoning) 
+ The model has been used in some HP dive computers . 
+ GPT 5.1 
+ The model has been used in some HP dive computers . 
+ GPT 5.6 Terra 
+ The model has been used in some HP dive computers . 
+ GPT 5.6 Terra 
+  (high reasoning) 
+ The model has been used in some HP dive computers . 
+ mmBERT-small 
+ The model has been used in some HP dive computers . 
+ + distillation 
+ The model has been used in some HP dive computers . 
+ mmBERT-base 
+ The model has been used in some HP dive computers . 
+ + distillation 
+ The model has been used in some HP dive computers . 
+ XLM-R base 
+ The model has been used in some HP dive computers . 
+ + distillation 
+ The model has been used in some HP dive computers . 
+ 2: Distillation moves predictions closer to X-DSD span conventions 
+ (X-DSD en – hr , test-371) 
+ A: hr 
+ Postoji kontroverza oko zahtjeva za dodjelu zemljišta zajednicama u Novom Meksiku . 
+ A: en 
+ There is controversy over community land grant claims in New Mexico . 
+ B: en Gold 
+ There is agreement on community land grant claims in New Mexico . 
+ Gemma 4 31B IT 
+ There is agreement on community land grant claims in New Mexico . 
+ DeepSeek V4 Flash 
+ There is agreement on community land grant claims in New Mexico . 
+ Gemini 3.6 Flash 
+ There is agreement on community land grant claims in New Mexico . 
+ Gemini 3.6 Flash 
+  (high reasoning) 
+ There is agreement on community land grant claims in New Mexico . 
+ GPT 5.1 
+ There is agreement on community land grant claims in New Mexico . 
+ GPT 5.6 Terra 
+ There is agreement on community land grant claims in New Mexico . 
+ GPT 5.6 Terra 
+  (high reasoning) 
+ There is agreement on community land grant claims in New Mexico . 
+ mmBERT-small 
+ There is agreement on community land grant claims in New Mexico . 
+ + distillation 
+ There is agreement on community land grant claims in New Mexico . 
+ mmBERT-base 
+ There is agreement on community land grant claims in New Mexico . 
+ + distillation 
+ There is agreement on community land grant claims in New Mexico . 
+ XLM-R base 
+ There is agreement on community land grant claims in New Mexico . 
+ + distillation 
+ There is agreement n community land grant claims in New Mexico . 
+ Table 13: Representative examples from the qualitative analysis. Highlighting indicates tokens marked as dissimilar; shading intensity corresponds to the predicted score. X-DSD gold labels are defined on the English side only. 
+ Side / System 
+ Prediction 
+ 3: Reasoning can lead to more strict difference labeling when confronted with edge cases
+ (X-DSD en – de , test-76) 
+ B: de 
+ Dies ist ein einzigartiger Fall der vollständigen Grothendieck - Periodenvermutung . 
+ B: en 
+ This is a unique instance of the complete Grothendieck period conjecture . 
+ A: en Gold 
+ This is a special case of the full Grothendieck period conjecture . 
+ Gemini 3.6 Flash 
+ This is a special case of the full Grothendieck period conjecture . 
+ Gemini 3.6 Flash 
+  (high reasoning) 
+ This is a special case of the full Grothendieck period conjecture . 
+ GPT 5.6 Terra 
+ This is a special case of the full Grothendieck period conjecture . 
+ GPT 5.6 Terra 
+  (high reasoning) 
+ This is a special case of the full Grothendieck period conjecture . 
+ 4: Reasoning can lead to more strict difference labeling when confronted with edge cases
+ (X-DSD en – hr , test-97) 
+ A: hr 
+ Ilija Časule je posebno ukazao na upadljive razlike između buruškog i izumrlih frigijskih jezika . 
+ A: en 
+ In particular, Ilija Casule has suggested striking differences between Burushaski and the extinct Phrygian languages . 
+ B: en Gold 
+ In particular , Ilija Casule has proposed significant differences between Burushaski and the extinct Phrygian languages . 
+ Gemini 3.6 Flash 
+ In particular , Ilija Casule has proposed significant differences between Burushaski and the extinct Phrygian languages . 
+ Gemini 3.6 Flash 
+  (high reasoning) 
+ In particular , Ilija Casule has proposed significant differences between Burushaski and the extinct Phrygian languages . 
+ GPT 5.6 Terra 
+ In particular , Ilija Casule has proposed significant differences between Burushaski and the extinct Phrygian languages . 
+ GPT 5.6 Terra 
+  (high reasoning) 
+ In particular , Ilija Casule has proposed significant differences between Burushaski and the extinct Phrygian languages . 
+ Table 14: (continued) Representative examples from the qualitative analysis. 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
