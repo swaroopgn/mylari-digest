@@ -1,0 +1,102 @@
+{
+  "items": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "start_time_ms": 0
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 1000,
+        "duration_ms": 21229,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-09/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Freiburg - about fifty labels",
+        "start_time_ms": 23229
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 24229,
+        "duration_ms": 52901,
+        "url": "https://arxiv.org/abs/2612.05231"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Di Tella - when your own model pays off",
+        "start_time_ms": 78130
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 79130,
+        "duration_ms": 51777,
+        "url": "https://arxiv.org/abs/2612.03778"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Roblox - decision models or fixed heads",
+        "start_time_ms": 131907
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 132907,
+        "duration_ms": 52744,
+        "url": "https://arxiv.org/abs/2612.08250"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Scale AI and Ashoka - judges need a reference",
+        "start_time_ms": 186651
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 187651,
+        "duration_ms": 26185,
+        "url": "https://arxiv.org/abs/2612.12159"
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 214836,
+        "duration_ms": 26185,
+        "url": "https://arxiv.org/abs/2612.09244"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Stavanger - let code read what code can read",
+        "start_time_ms": 242022
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 243022,
+        "duration_ms": 42007,
+        "url": "https://arxiv.org/abs/2612.09022"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "start_time_ms": 286029
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 287029,
+        "duration_ms": 28157,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-09/"
+      }
+    }
+  ]
+}
