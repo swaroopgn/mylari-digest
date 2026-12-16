@@ -1,0 +1,956 @@
+2989
+2605.04721 | Wed, 16 Dec 202 | CoMaR: Defending Specific Emitter Identification Against Label Noise and Targeted Poisoning via Physics-Preserving Contrastive Margin
+2606.03835 | Fri, 11 Dec 202 | Formalizing all indexed mathematics as a benchmark for general reasoning, with the example of implementing dilatations of categories
+2609.09867 | Thu, 10 Dec 202 | Contextual Utility of Quantization Moves in Extreme Low-Bit LLMs
+2612.13712 | Thu, 10 Dec 202 | Large Multimodal Model-based V2X Communication with Quantized Feature Enhancement
+2612.13719 | Thu, 10 Dec 202 | MoEWeaver: Efficient and Accurate MoE Inference on Resource-Constrained Devices
+2612.13720 | Thu, 10 Dec 202 | LigerMoE: Efficient Expert Parallelism via Warp-Specialized Communication-Compute Fusion
+2612.13725 | Thu, 10 Dec 202 | EdgeEnergyBench Technical Report: Power-Trace Alignment and Energy-Efficiency Analysis for Heterogeneous Mobile SoCs
+2612.13730 | Thu, 10 Dec 202 | KTransformers-FineTune: Beyond Offload with Layout-Aware and Schedule-Optimized Heterogeneous MoE Fine-Tuning
+2612.13750 | Thu, 10 Dec 202 | FineSum: Compact LLM Adaptation for Enterprise Issue Summarization and KB Retrieval
+2612.13753 | Thu, 10 Dec 202 | Exploring the Performance of Lightweight LLMs for Portfolio Optimization
+2612.13755 | Thu, 10 Dec 202 | Dial2Lang: Distilling Linguistic Memory for Emergent Language and Zero-Shot Transfer with LLMs
+2612.13756 | Thu, 10 Dec 202 | SeaMem: Structured Evidence Access for Long-Term Agent Memory
+2612.13757 | Thu, 10 Dec 202 | Supervised Machine Learning for Predicting Intimate Partner Violence from Population-Based Survey Data
+2612.13758 | Thu, 10 Dec 202 | PIKA: A Physics-Informed Koopman Autoencoder for Glacier Mass Balance Forecasting
+2612.13759 | Thu, 10 Dec 202 | Next-Generation ETA Prediction: Uncertainty-Aware Probabilistic Multi-Task Modeling for On-Demand Delivery
+2612.13761 | Thu, 10 Dec 202 | Darwinian Training: History-Dependent Soft Reweighting for Learning with Noisy Labels
+2612.13762 | Thu, 10 Dec 202 | Continuous Quantification of Intervertebral Disc Degeneration on T2-Weighted MRI Using Interpretable Additive Models
+2612.13786 | Thu, 10 Dec 202 | SkewGuard: Lineage-Guided Localization of Silent Feature Inconsistencies in Forecasting Pipelines
+2612.13788 | Thu, 10 Dec 202 | PKET: A Transformer with Photonic Kernel Self-Attention for Rotating Machinery Fault Diagnosis
+2612.13802 | Thu, 10 Dec 202 | The Kate Chopin experiment: comparing generative AI and human creative writing fictional narrative processes
+2612.13814 | Thu, 10 Dec 202 | SDGYM Benchmarking generative relational models for synthetic data generation
+2612.13815 | Thu, 10 Dec 202 | Ranking Is Not Deciding: Anytime Regret Guarantees for Robot Policy Deployment
+2612.13884 | Thu, 10 Dec 202 | Dynamism of a Trajectory: Encoding Coarse Intent into the Source of Flow-Matching Policies
+2612.13892 | Thu, 10 Dec 202 | Who Killed the Refinement Model? Revisiting the Transformer-based Architecture for Sequence Labeling
+2612.13899 | Thu, 10 Dec 202 | CaP-Safe: Benchmarking Adversarial Robustness of Agent-Generated Robot Programs
+2612.13901 | Thu, 10 Dec 202 | ELIAS: Efficient LLM Inference via Adaptive Speculative Decoding in the Collaborative Edge-Cloud Continuum
+2612.13930 | Thu, 10 Dec 202 | Agreement and Run-to-Run Stability of LLM-Generated Programming Skill Profiles: An Exploratory Study
+2612.13931 | Thu, 10 Dec 202 | A Text-Attentive GCN for Scholarly Paper Recommendation on the AMiner Citation Network
+2612.13946 | Thu, 10 Dec 202 | Automated Rubric-Based Grading of Handwritten Programming Examinations with Multimodal LLMs
+2612.13965 | Thu, 10 Dec 202 | Aldebaran: Algorithm-system Co-design via Micro-cluster Balancing and Adaptive Query Searching for Retrieval-Augmented Generation
+2612.13980 | Thu, 10 Dec 202 | Who Said That? Identity and Intent in Coding-Agent Handoffs
+2612.13983 | Thu, 10 Dec 202 | Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models
+2612.13986 | Thu, 10 Dec 202 | MaxSim Is Not One Function: LIRK-Bench, a Benchmark of CPU Late-Interaction Kernels for ColBERT-Style Reranking
+2612.13992 | Thu, 10 Dec 202 | ANIMACT: What Breaks When Characters Meet? A Capability Taxonomy for Multi-Reference Animated Video Generation
+2612.14003 | Thu, 10 Dec 202 | RubricShift: How Observing Outputs Changes Visual Generation Evaluation
+2612.14018 | Thu, 10 Dec 202 | Mapping Retailer Assortments onto Aid Categories: Multilingual Product Categorisation on the CPU for Cash and Voucher Assistance
+2612.14033 | Thu, 10 Dec 202 | Knowledge distillation on regression tasks for healthcare time series using neural ordinary differential equations
+2612.14076 | Thu, 10 Dec 202 | Evaluating Vector Search at Fixed Retrieval Quality: A Cross-Architecture CPU Benchmark of ANN Libraries
+2612.14080 | Thu, 10 Dec 202 | GAIT: Verifying AI Agents' Conduct Against Their Declared Intent with Goal-Conditioned World Models and Anytime-Valid Tests
+2612.14092 | Thu, 10 Dec 202 | Instruction Distillation for Startup Pitch Ranking: LLMs as a Scalable First-Pass Filter
+2612.14101 | Thu, 10 Dec 202 | CMA-MAPPO: Integrating Covariance Matrix Adaptation Evolution Strategy with Multi-Agent Proximal Policy Optimization for enhanced exploration in sparse-reward environments
+2612.14144 | Thu, 10 Dec 202 | What Does a Frozen Encoder Cost? A Paired, In-Domain Test of Language Adaptation on Child Head-Camera Video
+2612.14174 | Thu, 10 Dec 202 | Objective vs. Subjective Content Understanding: Quantifying the Gap Between World Knowledge in Foundation Models And User Behavior For Short-Video Engagement Forecast
+2612.14176 | Thu, 10 Dec 202 | NOVA: Neural Observation for Informative-Redundant View Auditing in Learning with Noisy Labels
+2612.14180 | Thu, 10 Dec 202 | Out of Nowhere: Geometry-Grounded, Training-Free Insertion of Vulnerable Road Users for Stress-Testing Driving Models
+2612.14191 | Thu, 10 Dec 202 | How Missing Labels Change Focal-Loss Comparisons in Pedestrian Attribute Recognition
+2612.14201 | Thu, 10 Dec 202 | Metamorphic and Reference-Free Evaluation of a Hybrid LLM Causal Discovery Pipeline on Alzheimer's Cohorts
+2612.14206 | Thu, 10 Dec 202 | Toward Trustworthy Risk Detection: Evaluating Prompting Strategies for Compact Vision-Language Models
+2612.14231 | Thu, 10 Dec 202 | QUASAR: Query-Adaptive Sparse Attention with Recovery for Video Generation
+2612.14237 | Thu, 10 Dec 202 | Rolling KV Caches for Efficient Streaming Inference of Time-Series Foundation Models
+2612.14239 | Thu, 10 Dec 202 | Knack: Sample-Efficient On-the-Job Learning for Fixed-Option and Ranking Tasks
+2612.14246 | Thu, 10 Dec 202 | BadCarrier: Exploiting GraphRAG Retrieval Interfaces for Prompt Injection
+2612.14249 | Thu, 10 Dec 202 | Auditing Title-Style Exposure Shifts in LLM Recommenders with Item Title Generation
+2612.14262 | Thu, 10 Dec 202 | Data-Efficient Attribute Classification for Wildlife Re-Identification with Vision Foundation Models
+2612.14268 | Thu, 10 Dec 202 | Autoencoders with Learnable Activation Achieve Optimal Reconstruction on Nonlinear Manifolds
+2612.14276 | Thu, 10 Dec 202 | TACT: Tactile Adaptive Control by Tuning Generative Noise for Dexterous Hands
+2612.14284 | Thu, 10 Dec 202 | Layout Complexity Does Not Predict Extraction Loss: A Pre-Registered Test of a Routing Signal for Small and Large Language Models
+2612.14291 | Thu, 10 Dec 202 | Larynx segmentation in mid-sagittal speech production real-time MRI
+2612.14296 | Thu, 10 Dec 202 | Hierarchical Probing of Cognitive Biomarkers: Acoustic-Phonetic Signal Extraction in Speech Transformers
+2612.14305 | Thu, 10 Dec 202 | Price, Don't Erase: An Amplitude Budget That Generalizes Per-Token Normalization
+2612.14316 | Thu, 10 Dec 202 | IntentSep: Semantic Intent-Guided Speech Separation with Contrastive Alignment
+2612.14317 | Thu, 10 Dec 202 | Easy to Reconstruct, Hard to Generate: Measuring the Writability of Speech Generation Targets
+2612.14337 | Thu, 10 Dec 202 | Cross-Lingual Voice-Preservation Evaluation in Speech-to-Speech Translation
+2612.14346 | Thu, 10 Dec 202 | Talking to Your Home's Data: Label-Free Question Answering over Ambient Sensor Data with HomeAsk
+2612.14378 | Thu, 10 Dec 202 | Dataset as Policy: Generalizing Dexterity through Agentic Composition
+2612.14381 | Thu, 10 Dec 202 | CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction for Memory-Constrained LLM Agent Serving
+2612.14382 | Thu, 10 Dec 202 | GMM-RAG:A Cross-Modal Retrieval-Augmented Generation Framework via Graph Enhancement and Unified Multimodal Embedding
+2612.14387 | Thu, 10 Dec 202 | The Implicit Bias of Normalized Momentum Mirror Descent for Separable Linear Classification
+2612.14410 | Thu, 10 Dec 202 | Depiction Is Not Understanding: Diagnostic Evaluation of Idiom Image Generation with the IRIS Framework
+2612.14415 | Thu, 10 Dec 202 | ProofKV: Compiling Complete Evidence Chains into Reusable KV Memory for Structured-Evidence QA
+2612.14423 | Thu, 10 Dec 202 | NablaEngine: Efficient Differentiable Simulation with Exact Gradients of Convex Soft-Contact Dynamics for Robotics
+2612.14428 | Thu, 10 Dec 202 | ShadowSched: Optimizing LLM Scheduling Continually with In-Production Shadow Simulation
+2612.14441 | Thu, 10 Dec 202 | Decoupling Preconditioning from Prioritization: Covariance-Aligned Flow Matching for Representation Autoencoders
+2612.14442 | Thu, 10 Dec 202 | CTC-Based Token-to-Frame Knowledge Distillation for End-to-End Speech Translation
+2612.14451 | Thu, 10 Dec 202 | QuMUSE: Generative Pretraining from Local Measurements for Characterizing Quantum Many-Body Ground States
+2612.14464 | Thu, 10 Dec 202 | REFILL: Post-Answer Cache Completion with Pixel Pre-Pruning for Efficient Multi-Turn Vision-Language Models
+2612.14468 | Thu, 10 Dec 202 | An Accelerated and Parallelized Algorithm for Generalized Piecewise-Constant Additive Models
+2612.14470 | Thu, 10 Dec 202 | Hierarchical Central Pattern Generators for Zero-Shot Multi-Task Transfer of Evolved Morphologies and Controllers
+2612.14480 | Thu, 10 Dec 202 | Graph-grounded LLM Agent for Self-evolving Analog Testbench Generation
+2612.14481 | Thu, 10 Dec 202 | Text-to-Image Diffusion Distillation with Conditional Attraction and Marginal Repulsion
+2612.14482 | Thu, 10 Dec 202 | Label-Free Consistency Correction for Weak-to-Strong Generalization
+2612.14499 | Thu, 10 Dec 202 | Multimodal Intent Modeling in Visual Analytics: Channels, Context, and Interpretation Before and After LLMs
+2612.14511 | Thu, 10 Dec 202 | Fine-Tuning a Pretrained Actigraphy Transformer for Interpretable Mild Cognitive Impairment Classification
+2612.14516 | Thu, 10 Dec 202 | CIDER: Progressive Cell-Conditioning for Drug Synergy Prediction
+2612.14519 | Thu, 10 Dec 202 | LoopChem: Addressing Representation Alignment and Derivation-State Decay across Loops in Molecular String Generation
+2612.14563 | Thu, 10 Dec 202 | LoST: Localized Sparse Fine-Tuning for Large-Scale Pre-Trained Models
+2612.14592 | Thu, 10 Dec 202 | ReDefiNER: Rule-Defined Named Entity Recognition
+2612.14596 | Thu, 10 Dec 202 | Geometric Signatures of Compounding Error in Sequential Recommendation
+2612.14597 | Thu, 10 Dec 202 | Exact Request Reuse for Regression Testing in Retrieval-Augmented Generation
+2612.14598 | Thu, 10 Dec 202 | VistaSpec: Preventing Speculative Decoding Degradation in Long-Horizon Multimodal Agents
+2612.14602 | Thu, 10 Dec 202 | Content-Stratified Evaluation of Adapted Neural-Codec TTS for Health Communication in Low Resource Languages
+2612.14604 | Thu, 10 Dec 202 | Automated Diagnosis and Repair of Failing Tests in Continuous Integration: A Production System
+2612.14611 | Thu, 10 Dec 202 | GeoHyper: A Geometry-Constrained Hypernetwork for Context-Conditioned LoRA Generation in Multimodal Jailbreak Defense
+2612.14632 | Thu, 10 Dec 202 | Class-Aware Fuzzy Prototype-Based EEG Workload Classification with Cross-Subject and Cross-Session Generalization
+2612.14638 | Thu, 10 Dec 202 | SAFE: A Shared-Anchored Framework with Reliable Residual Correction for Incomplete Multimodal Learning
+2612.14640 | Thu, 10 Dec 202 | Measured Intervention Value Depends on the Evaluation Setting: Attribution in Discriminative VLM Hallucination Benchmarks
+2612.14657 | Thu, 10 Dec 202 | VEC-TTA: Visual-Evidence-Calibrated Test-Time Adaptation for Compact Multimodal Language Models
+2612.14667 | Thu, 10 Dec 202 | Enhancing Multimodal Emotion Recognition with Swin Transformers and Dynamic Weighted Gating for Federated Learning on Edge Devices
+2612.14689 | Thu, 10 Dec 202 | Attention and Saliency in AI Weather Forecasts for Multi-Regional Energy System Modeling
+2612.14698 | Thu, 10 Dec 202 | Zero-shot spectral unmixing of mixtures with unknown constituents by a hypernetwork autoencoder
+2612.14699 | Thu, 10 Dec 202 | FARRMAC: Fast Approximate Runtime Robustness Metric with Adversarial Calibration
+2612.14710 | Thu, 10 Dec 202 | Vectaix C1: Bilingual and Multimodal Chemistry Reasoning, Calibrated Verification, and Budget-Optimal Multi-Model Fusion
+2612.14711 | Thu, 10 Dec 202 | Olympus: A Modular Framework for Training Deployment-Ready Reinforcement Learning-Based Congestion Control
+2612.14727 | Thu, 10 Dec 202 | Finite-Sample Limits of Clone-Invariant Game-Theoretic AI Evaluation
+2612.14732 | Thu, 10 Dec 202 | MemoryPSI: Rethinking Capacity in Lightweight 3D Medical Image Segmentation
+2612.14740 | Thu, 10 Dec 202 | Qwen-Audio-3.1-Captioner Technical Report
+2612.14756 | Thu, 10 Dec 202 | Data-Driven Diagnosis Model Learning through Discretization and Dependency Extraction
+2612.14803 | Thu, 10 Dec 202 | VoxNexus-ASR-v1: Compact On-Device Streaming Speech Recognition
+2612.14819 | Thu, 10 Dec 202 | Towards Training Compact Encoders on Large Language Model Annotated Labels to Check Disclosures in Financial Reports
+2612.14821 | Thu, 10 Dec 202 | LoRA Scope: Semantic Change Probing for LoRA Search and Evaluation
+2612.14835 | Thu, 10 Dec 202 | Linguistic Competence as Knowledge of Paradigms: Pattern-Structured Evaluation of LLMs
+2612.14843 | Thu, 10 Dec 202 | Multi-Reference Steering of Frozen Image Generators via Learned Feedback and Spatial Composition
+2612.14852 | Thu, 10 Dec 202 | Beyond Silence: How Duration and Input Padding Affect the Evaluation of Spoofing Countermeasures Against Voice Clones
+2612.14857 | Thu, 10 Dec 202 | Information-Extraction Enhanced Retrieval-Augmented Generation for Input-Query Determination of Surgical Risk Calculation Tools
+2612.14861 | Thu, 10 Dec 202 | SpreadRAG: Evidence Spread as a Difficulty Axis for Multi-Evidence Retrieval
+2612.14867 | Thu, 10 Dec 202 | Beyond the Cookie Theft: Topic Modelling for Stimulus-Agnostic CIU Derivation in Picture Description Tasks
+2612.14873 | Thu, 10 Dec 202 | From Trajectories to Skills: Temporal Skill Reuse for Efficient Exploration in Cooperative MARL
+2612.14875 | Thu, 10 Dec 202 | What and How: A Content-Style Dual-View Framework for Machine-Revised Text Detection
+2612.14880 | Thu, 10 Dec 202 | Alfa 1: Efficient Pretraining of a Small Bilingual Spanish/English Model
+2612.14886 | Thu, 10 Dec 202 | PRESAGE: Predictive RErouting for Safe Action GEneration
+2612.14895 | Thu, 10 Dec 202 | BeamMamba: Multi-Scale State Space Modeling for Efficient Wi-Fi Beamforming Feedback Classification
+2612.14899 | Thu, 10 Dec 202 | MT-RWM: A Multi-Terrain Robotic World Model for Sample-Efficient Training of Quadrupedal Locomotion Policies
+2612.14920 | Thu, 10 Dec 202 | Automated Arabic Employment Contract Compliance Review under the Saudi Labor Law: The AraEmpCont Dataset and a Comparison of Fine-Tuning, RAG, and Hybrid LLM Approaches
+2612.14923 | Thu, 10 Dec 202 | CARLAcoustics: An Open-Source, Modular Approach to Dynamic Acoustic Generation for the CARLA Simulator
+2612.14931 | Thu, 10 Dec 202 | Lock the Start, Soften the Rest: Split-Position Knowledge Distillation for Input-Free Continual Learning
+2612.14958 | Thu, 10 Dec 202 | Sparrow: Resource-Efficient On-Device Learning from Limited Outcome Information
+2612.14961 | Thu, 10 Dec 202 | AnomCraft: A Data Pipeline and Benchmark for Mask-Free Reference-Guided Anomaly Generation
+2612.14993 | Thu, 10 Dec 202 | OPSDM: On-policy self-distillation for personalized agent memory via dual-perspective supervision
+2612.14996 | Thu, 10 Dec 202 | CompassRAG: Navigating Multi-Turn GraphRAG with Dynamic Evidence Memory and Retrieval
+2612.15005 | Thu, 10 Dec 202 | LoopDAS: Delta-Guided Activation Sparsity for Efficient Inference in Looped Language Models
+2612.15008 | Thu, 10 Dec 202 | AMODE: Action-Grounded Motion Decomposition for Efficient Visual World Models
+2612.15016 | Thu, 10 Dec 202 | Multi-LoRA Training: Synchronization Is All Devices Don't Need
+2612.15018 | Thu, 10 Dec 202 | Aligning Denoising Generative Models with Reinforcement Learning for Structure-based Drug Design
+2612.15037 | Thu, 10 Dec 202 | Latent Geometry Compression for Spatially Intelligent Multimodal LLMs
+2612.15047 | Thu, 10 Dec 202 | Pot of Gold: Efficient and Performant Evolutionary Policy Mixtures for Deep Reinforcement Learning
+2612.15075 | Thu, 10 Dec 202 | Graph-Based Evidence Retrieval and System 1 Decisions for Insurance Question Answering in Persian and English
+2612.15102 | Thu, 10 Dec 202 | W3-PPG: A synchronized multimodal dataset of PPG and inertial signals from multiple wearable devices
+2612.15111 | Thu, 10 Dec 202 | AGX Cave: A Physics-Based Learning Framework for Autonomous Heavy Machinery and Mobile Robots
+2612.15128 | Thu, 10 Dec 202 | Learning-Free Attribute Hypergraphs for Relational Retrieval
+2612.15129 | Thu, 10 Dec 202 | Multi-level Equivalent Parallel Exam Papers Generation via Heterogeneous Graph-based Reinforcement Learning
+2612.15131 | Thu, 10 Dec 202 | MIRA: Multimodal Interleaved Reasoning with Adaptive Visual Tokens
+2612.15153 | Thu, 10 Dec 202 | RFspkSSM: Spiking State Space Models for Efficient Radar Target Recognition
+2612.15159 | Thu, 10 Dec 202 | Fairness in Cooperative Coevolution: Ownership, Order, and Share
+2612.15167 | Thu, 10 Dec 202 | Static Benchmarks Are Not Enough: The Need for Dynamic, Adversarial Evaluation of PHI-Handling Medical Agents
+2612.15170 | Thu, 10 Dec 202 | When Gates Block Context: Faint Visual Inputs in Multimodal Models
+2612.15171 | Thu, 10 Dec 202 | FAIRER: False-Negative Mining with Representation-based Classifiers and Raw-signal Priors for Multi-sensor Time Series Contrastive Learning
+2612.15180 | Thu, 10 Dec 202 | Decomposition-Adaptive 2-FWL: Efficient Graph Representation Learning via Cut Vertices and Separation Pairs
+2612.15207 | Thu, 10 Dec 202 | Rank Directions Matter: Retaining, Reallocating, and Reactivating LoRA Directions for Continual Learning
+2612.15221 | Thu, 10 Dec 202 | DiZO: Sample-Heterogeneity-Aware Direction Reweighting for Zeroth-Order Fine-Tuning of Large Language Models
+2612.15222 | Thu, 10 Dec 202 | When a Teacher Contradicts Its Own Rules: Rule-Constrained On-Policy Distillation
+2612.15249 | Thu, 10 Dec 202 | HarnessWorld: Learning to Look Ahead for Efficient Recursive Self-Improvement of Agent Harnesses
+2612.15254 | Thu, 10 Dec 202 | A Benchmark for Zero-Shot Temporal Action Detection with Multimodal Large Language Models
+2612.15265 | Thu, 10 Dec 202 | Graph-Coupled Cyber-Operations Planning: A Colored Petri-Net Planner over a Property-Graph Operational Memory
+2612.15280 | Thu, 10 Dec 202 | What's in a Sign Token? Designing Motion Tokens for Multilingual Sign Language Generation
+2612.15285 | Thu, 10 Dec 202 | Each Base Learner Should Have Unique Features: Interpretable Stacked Generalization in Audio-based Developmental Health Screening
+2612.15336 | Thu, 10 Dec 202 | Rethinking Calibration for Vision-Language Model Weight Pruning: Source Selection, Stream Design, and Module-Specific Sensitivity
+2612.15347 | Thu, 10 Dec 202 | EvoHint: Evolving Agent Harnesses through a Learnable Hint Generator
+2612.15362 | Thu, 10 Dec 202 | Quantum Reservoir Computing as a Denoiser for Diffusion-Based Quantum-State Reconstruction and Image Generation
+2612.15364 | Thu, 10 Dec 202 | DP-RAG: Dual-Database Document Supply-Chain Poisoning in Retrieval-Augmented Generation
+2612.15379 | Thu, 10 Dec 202 | FR-FP4: Designing a Fault-Resilient FP4 Quantization for LLMs
+2612.15417 | Thu, 10 Dec 202 | A Spatially Structured Field-to-LLM Interface for Scientific Numerical Reasoning
+2612.15419 | Thu, 10 Dec 202 | When English Says Only "You": Script and Social Register in LLM Generation
+2612.15424 | Thu, 10 Dec 202 | OmniSyntax: Code as a Unified Multimodal Representation for Agents
+2612.15426 | Thu, 10 Dec 202 | Conformal Uncertainty Calibration for 3D Gaussian Splatting
+2612.15448 | Thu, 10 Dec 202 | Pretraining Generalizable Optimizers for Constrained Multi-Objective Optimization
+2612.15470 | Thu, 10 Dec 202 | Phycoder: Physical Coding Model via Efficient Reinforcement Learning for Generalizable and Native Robot-Use
+2612.15475 | Thu, 10 Dec 202 | CLEER-Text: An Empirical Framework for Estimating Closed-Model Inference Energy from Pruned Proxies
+2612.15491 | Thu, 10 Dec 202 | Let's Fail Step by Step: Better Contrastive Distillation with Reliable Worse Teachers
+2612.15511 | Fri, 11 Dec 202 | ChronoRAG-G: Slot-Grounded Temporal Evidence Resolution With Ordered Obligations Over a Graph-Structured Context Corpus
+2612.15525 | Fri, 11 Dec 202 | SwiftMem: Towards Lightweight and Efficient Memory for LLM Agents
+2612.15526 | Fri, 11 Dec 202 | VAIA Finance Readiness Benchmark: A Comprehensive Evaluation Framework for Enterprise Finance and Sustainability
+2612.15546 | Fri, 11 Dec 202 | Sycophancy or Information Extraction? Evidence from Real-world Human-GAI Interactions
+2612.15548 | Fri, 11 Dec 202 | Plausible but Not Valid: Why Negotiation Evaluation Needs Counterparties That Respond
+2612.15551 | Fri, 11 Dec 202 | GLAT-CN: Nationwide Validation of the Chinese Generative AI Literacy Assessment Test among Higher Education Students
+2612.15576 | Fri, 11 Dec 202 | Darija Transformer: A From-Scratch Transformer Encoder for Algerian Dialect Sentiment Classification
+2612.15578 | Fri, 11 Dec 202 | Evaluation of Safety Behavior in Large Audio-Language Models under Linguistic Framing and Acoustic Perturbations
+2612.15580 | Fri, 11 Dec 202 | Sampling or Coordination? Cost-Accuracy Frontiers for Homogeneous Small-Model LLM Agent Workflows
+2612.15586 | Fri, 11 Dec 202 | Learning Transition States and Reaction Barriers Efficiently through Uncertainty-Driven Dynamics with Machine Learning Interatomic Potentials
+2612.15599 | Fri, 11 Dec 202 | Are Evaluation Outcomes Artifacts of Design Choices? Lessons from Audit Studies of Generative AI Resume Screening
+2612.15625 | Fri, 11 Dec 202 | ChEBI2Logic: Natural Language to Logic Translation for Chemical Classification
+2612.15631 | Fri, 11 Dec 202 | Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation
+2612.15711 | Fri, 11 Dec 202 | ARAL RGB+D: A Multi-View Surveillance Benchmark for Generalizable Action Recognition
+2612.15722 | Fri, 11 Dec 202 | Possible Words: Morphological Productivity of LLM Italian Neologisms
+2612.15723 | Fri, 11 Dec 202 | Teach One Model, Read It in Another: Moving Fine-Tuned Facts Between LLMs Without Training
+2612.15725 | Fri, 11 Dec 202 | CoRefact: Compute-Efficient Claim Extraction from Prose, Tables, and Everything in Between
+2612.15729 | Fri, 11 Dec 202 | Auditing Evidence Use in LLM Judges: An Evidence-Contract Pilot
+2612.15750 | Fri, 11 Dec 202 | Unsupervised Compositional Generalization with Linear Additive Energy Models
+2612.15755 | Fri, 11 Dec 202 | Inter-domain Inference for Gaussian Process Variational Autoencoders
+2612.15763 | Fri, 11 Dec 202 | Clustering Analysis for Error Detection in Named Entity Recognition Datasets
+2612.15773 | Fri, 11 Dec 202 | DecisionScore: Exploring Decision Models for Summarization Evaluation
+2612.15807 | Fri, 11 Dec 202 | Performant Generative AI with Quantum Priors
+2612.15808 | Fri, 11 Dec 202 | CellDev-LLM: A Multimodal Large Language Model Framework for Predicting Cellular Dynamics during Caenorhabditis elegans Embryogenesis
+2612.15820 | Fri, 11 Dec 202 | AI Goes Mainstream: The Scaling Era and the Rise of Generative AI
+2612.15840 | Fri, 11 Dec 202 | Preserving Classifiers Across Encoder Updates Without Labels
+2612.15841 | Fri, 11 Dec 202 | VeriTune: Synthesis-Driven Preference Alignment for LLM-Based RTL Code Generation
+2612.15846 | Fri, 11 Dec 202 | A Systematic Evaluation of Fine-Tuning Strategies for Selected Graph Foundation Models in Molecular Property Prediction
+2612.15876 | Fri, 11 Dec 202 | RoLGaL: Robust Learning for CVR Prediction via Guardrail-Guided Labeling
+2612.15879 | Fri, 11 Dec 202 | Latent Quantization and Entropy Coding for CSI Feedback in Time-Varying Massive MIMO
+2612.15894 | Fri, 11 Dec 202 | Geometric Calibration for Phase-free Sensing: Correlation on Groups, Fusion on Graphs
+2612.15895 | Fri, 11 Dec 202 | Beyond Speedups: Capability, Correctness, and Coverage in Agentic Kernel Generation
+2612.15905 | Fri, 11 Dec 202 | LASER: Layered Assessment of Supply-Chain Exposure and Recovery for Critical Energy Systems
+2612.15929 | Fri, 11 Dec 202 | From Stable Semantics to Fine-grained Signals: Hierarchical Semantic Residual Learning for Scalable, Robust and Predictable Recommendation
+2612.15943 | Fri, 11 Dec 202 | Look Ahead, Speak Once: Latent Reasoning Distilled from Privileged Solver Plans for Long-Horizon Visual Puzzles
+2612.15956 | Fri, 11 Dec 202 | Does Answer Correctness Mean Knowledge Mastery? LLMs-Assisted Code Annotation for Knowledge Diagnosis
+2612.15964 | Fri, 11 Dec 202 | BAE: Machine Translation Evaluation Beyond Semantic Adequacy
+2612.15974 | Fri, 11 Dec 202 | When Logits Lie: Attacking and Defending Federated LLM Distillation
+2612.15987 | Fri, 11 Dec 202 | Optimal Crystal Flow for Fast and Reliable Crystal Generation
+2612.15994 | Fri, 11 Dec 202 | Finding Your Mastery Frontier: Prerequisite Graphs for Shorter Cold-Start Placement on Generated Course Ontologies
+2612.15995 | Fri, 11 Dec 202 | On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
+2612.15996 | Fri, 11 Dec 202 | Edge-Expert VLA: Efficient Multi-View Integration for Vision-Language-Action Models
+2612.16005 | Fri, 11 Dec 202 | CoMeL: Core Entity-Driven Medical Knowledge Extraction with Large Language Models
+2612.16010 | Fri, 11 Dec 202 | DR-Detect: Distributionally Robust Optimization for Machine-Generated Text Detection
+2612.16034 | Fri, 11 Dec 202 | GitHubAD: A Full-History Test Collection for Tracing Vulnerabilities to Their Fixing Commits
+2612.16044 | Fri, 11 Dec 202 | STextGrad: Stable TextGrad for Open-Ended Generation via Textual Gradient Magnitudes and Batch Gradient Accumulation
+2612.16045 | Fri, 11 Dec 202 | How to Train Your Recommender: Ensuring Long-term Fairness
+2612.16054 | Fri, 11 Dec 202 | A Four-Layer Neurosymbolic Hyperontology Architecture for Local Retrieval-Augmented Generation: Integrating Syntactic n-Grams, Soft Cosine Similarity, Meaning-Text Lexical Functions, and Arithmetic Congruence Indexing
+2612.16076 | Fri, 11 Dec 202 | Video-CER: Annotation-Free Grounded Video Understanding via Counterfactual Evidence Rewards
+2612.16084 | Fri, 11 Dec 202 | APRO-MoE: Adaptive Precision Offloading for Efficient SSD-backed MoE Serving
+2612.16102 | Fri, 11 Dec 202 | Don't Waste Tokens: Relaxed Resampling Speculative Decoding (RRSD) for Autoregressive Image Generation
+2612.16129 | Fri, 11 Dec 202 | Generative Clustering of Irregularly Sampled Time Series with Latent ODEs
+2612.16135 | Fri, 11 Dec 202 | AudioMixdown: Specialize with Multi-Reward RL, Then Distill into One Video-to-Audio Generative Model
+2612.16148 | Fri, 11 Dec 202 | Adaptive Memory-Augmented Large Multimodal Model for Unified Video Segmentation and Understanding
+2612.16149 | Fri, 11 Dec 202 | A novel Toulmin knowledge graph framework for addressing ill-posed problems in geology: controlled experimental evaluation
+2612.16205 | Fri, 11 Dec 202 | EEG-Based Four-Level Fear Classification: Protocol-Dependent Performance and Variability in Few-Trial Personalization
+2612.16207 | Fri, 11 Dec 202 | Emelia: An Exploration-Mastery-Distillation Loop for Generalizable Humanoid Locomanipulation
+2612.16213 | Fri, 11 Dec 202 | Early Hallucination Detection in Small Language Models via Confidence Trajectories
+2612.16219 | Fri, 11 Dec 202 | LTD3: Long-Tailed Dataset Distillation with Diverse Experts
+2612.16243 | Fri, 11 Dec 202 | KVCC: Compiling KV Cache Optimizations into Production Inference Engines
+2612.16265 | Fri, 11 Dec 202 | Equations, Not Networks: LLM-Written Robot Models for Data-Efficient Control from One Video
+2612.16283 | Fri, 11 Dec 202 | Reference Contamination in Time-Series Anomaly Detection: Lessons from a 28,700-Meter Water Utility Deployment
+2612.16296 | Fri, 11 Dec 202 | RoCA: Recover-or-Calibrate Ambiguity-Aware Decoding for Hallucination Mitigation in Large Vision-Language Models
+2612.16310 | Fri, 11 Dec 202 | Into the Continuum: Efficient Semi-Continuous Diffusion LLMs
+2612.16338 | Fri, 11 Dec 202 | From Change Captions to Semantic Tags: Multi-Task Change Understanding in Remote Sensing
+2612.16370 | Fri, 11 Dec 202 | Gender-Aware Explainable AI for Parkinson's Disease Detection from Speech: A Speaker-Level Re-evaluation with Bias Mitigation
+2612.16376 | Fri, 11 Dec 202 | Jamming Utilization: An Evaluation Hazard in Learned Frequency-Hopping Receivers
+2612.16386 | Fri, 11 Dec 202 | Beyond Reconstruction: A Multi-Level Benchmark with SVG-Specific Quality Metrics for Image-to-SVG Generation
+2612.16389 | Fri, 11 Dec 202 | Trans-KV: Geometry-Decoupled Dual-Regime Streaming Quantization for Heterogeneous Long-Context KV Caches
+2612.16393 | Fri, 11 Dec 202 | CoRoll: Fast and Memory-Efficient Mixed-Version Rollout for Asynchronous RL Post-Training
+2612.16417 | Fri, 11 Dec 202 | Activity Recognition Using Multimodal Data and Artificial Intelligence: Application to the Detection of the Impact Moment in Human Falls
+2612.16435 | Fri, 11 Dec 202 | Cross-Path Sub-Hierarchy Decoding with Negative Supervision for Hierarchical Text Classification
+2612.16437 | Fri, 11 Dec 202 | Lost in the Canvas: Suppress-Release Decoding Against Length-Induced Degeneration in Diffusion Language Models
+2612.16438 | Fri, 11 Dec 202 | GeoRefiner: Geometry-Conditioned Plug-and-Play Action Refinement for Vision-Language-Action Models
+2612.16446 | Fri, 11 Dec 202 | MT-Sidon: Speaker-Activity-Guided Joint Target Speech Extraction and Restoration
+2612.16449 | Fri, 11 Dec 202 | Generative Search Steps for Black-Box Optimization
+2612.16455 | Fri, 11 Dec 202 | Post-hoc refinement of multi-task jet flavour tagging with auxiliary readouts
+2612.16458 | Fri, 11 Dec 202 | GRAND: Reframing and Mitigating Domain Shift from a Role-and-Normality Perspective for Generalist Graph Anomaly Detection
+2612.16462 | Fri, 11 Dec 202 | Near-Miss Detection Verification with Retrieval-Augmented Vision Language Models
+2612.16476 | Fri, 11 Dec 202 | Accurate Rounding Needn't Be Slow: FastRound for Post-Training Quantization of Vision Transformers
+2612.16478 | Fri, 11 Dec 202 | Outlier-Preserved Quantization for Speculative Decoding
+2612.16493 | Fri, 11 Dec 202 | Label-Efficient Few-Shot Adaptation of Foundation Models
+2612.16496 | Fri, 11 Dec 202 | Unlocking Compositional Visual Generation via Reinforcement Learning
+2612.16498 | Fri, 11 Dec 202 | Fill in the Blanks: Efficient Cloze-Based User Profiling for Personalized Recommendation
+2612.16507 | Fri, 11 Dec 202 | Cheap to Adapt, Easy to Attack: Shared Adversarial Vulnerabilities Across Typed Decision Models
+2612.16555 | Fri, 11 Dec 202 | AgeSafer: Aligning Interests and Age-appropriate Regulation in Child-oriented Trustworthy Recommendation Systems
+2612.16558 | Fri, 11 Dec 202 | Efficient Phishing Website Detection with Typed Decision Models
+2612.16559 | Fri, 11 Dec 202 | Small Language Models for Verified OpenQASM State Preparation
+2612.16560 | Fri, 11 Dec 202 | Context-Aware Intrinsic Reward for LLM Exploration
+2612.16568 | Fri, 11 Dec 202 | Beyond Asset Recurrence: Transition-Specific Evaluation for Signed Next-Basket Recommendation
+2612.16576 | Fri, 11 Dec 202 | Open-Ended Autonomous Model Research for Recommendation Systems
+2612.16581 | Fri, 11 Dec 202 | CDO: Conditioning Deformation Operators for Adaptive Multi-Task Trajectory Generation
+2612.16595 | Fri, 11 Dec 202 | Current Data and Evaluation Practice Fail to Show Whether Content-Based Detection of LLM-Era Bots Works
+2612.16596 | Fri, 11 Dec 202 | CS-LoRA: Gradient-Guided Channel Aggregation and Sparse Output Mapping for Low-Rank Adaptation
+2612.16618 | Fri, 11 Dec 202 | MAGNET: Accurate and Efficient Multi-Hop Question Answering via Evidence-Conditioned State Tracking
+2612.16644 | Fri, 11 Dec 202 | Implicit Orthogonal Routing in LoRA Merging
+2612.16645 | Fri, 11 Dec 202 | Stabilization and Acceleration of Single-Observation Gradient-Free Optimization via State-Dependent Exploration and Zig-Zag Probing
+2612.16666 | Fri, 11 Dec 202 | Let the Weak Judge: Annotation-Free Process Rewards for Multimodal E-commerce Relevance
+2612.16678 | Fri, 11 Dec 202 | A General Framework for Premise-Centric Evaluation of Argument Strength
+2612.16700 | Fri, 11 Dec 202 | Adaptive Fusion of Fuzzy and Crisp Regimes for Renewable-Energy Forecasting: A Neutrosophic Random Forest Framework
+2612.16710 | Fri, 11 Dec 202 | Marc: Compressing Residuals While Preserving Weighted Residual Energy
+2612.16715 | Fri, 11 Dec 202 | HiModSHAP: Hierarchical Multimodal SHAP for Exact Cross-Modal Interactions of Any Order
+2612.16726 | Fri, 11 Dec 202 | When Reasoning Overrides Seeing: Diagnosing Conflicts Between Visual Evidence and Reasoning Chains in Multimodal Judges
+2612.16736 | Fri, 11 Dec 202 | Length Generalisation Failure in Differentiable Stacks
+2612.16738 | Fri, 11 Dec 202 | When Good Plans Rank Low: A Geometry-Guided Planner for Visual World Models
+2612.16742 | Fri, 11 Dec 202 | When the Gain Is in the Ruler: Criteria, Sampling, and Models: Quantifying Measurement Sensitivity in Post-Training and Agent Evaluation
+2612.16743 | Fri, 11 Dec 202 | Stepwise Semantic Uncertainty in Long-Form Language Generation
+2612.16783 | Fri, 11 Dec 202 | CARE-OPD: CAlibrated Reward Extrapolation for Multi-Teacher On-Policy Distillation of Flow-Matching Models
+2612.16786 | Fri, 11 Dec 202 | CAMEO: A Black-Box Behavioral Diagnostic for Evaluation-Aware Concealment in Language Models
+2612.16789 | Fri, 11 Dec 202 | FragMCTS: Fragment-Constrained LLM Sampling Guided by MCTS for Multi-Objective Molecule Generation
+2612.16803 | Fri, 11 Dec 202 | VIGIL: Variance-Informed Latent Guidance for Private Time Series Generation
+2612.16821 | Fri, 11 Dec 202 | TGSA: Topology-Guided Semantic Adaptation for Zero-Shot Node Classification on Text-Attributed Graphs with LLMs
+2612.16824 | Fri, 11 Dec 202 | When Gradient Agreement Misleads: Cross-Domain Transfer for Parameter-Efficient Adaptation of Grounding DINO
+2612.16826 | Fri, 11 Dec 202 | EvidenceQuest: A Woven, Deterministically Graded Benchmark for Reproducible Evaluations of Web Agents
+2612.16834 | Fri, 11 Dec 202 | Benchmarking Causal Machine Learning for Heterogeneous Dose-Response in African Smallholder Agriculture
+2612.16836 | Fri, 11 Dec 202 | Cross-Measuring the Topics and Characters of Othello via Dynamic Networks
+2612.16864 | Fri, 11 Dec 202 | Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention
+2612.16905 | Fri, 11 Dec 202 | Improved Cross Tokenizer Distillation via Sequence Alignment Maximization
+2612.16907 | Fri, 11 Dec 202 | MatScout: Evidence-Grounded Materials Property Extraction from Scientific Literature
+2612.16916 | Fri, 11 Dec 202 | Benchmarking Discriminative Fine-Tuning vs. Generative In-Context Prompting for Nepali Named Entity Recognition on the EverestNER Corpus
+2612.16923 | Fri, 11 Dec 202 | Cross-Lingual Parity in Candidate-Job Matching: Twin-Rank Evaluation of Multilingual Resume Retrieval
+2612.16942 | Fri, 11 Dec 202 | Propagation of chaos for normalized Gaussian attention: noncompact laws and joint limits
+2612.16945 | Fri, 11 Dec 202 | DataGEMS - Next Generation Intelligent Dataset Search
+2612.16981 | Fri, 11 Dec 202 | Concordia Island: A Sandbox World for Evaluating Psychology with Generative Agents
+2612.16992 | Fri, 11 Dec 202 | I've Seen Noise You People Wouldn't Believe: A Training-Free Quadtree-based Approach for Detecting AI-Generated Images
+2612.17023 | Fri, 11 Dec 202 | RSIGames-PlayBench: Versioned Real-Time Game Evaluation Data, Score Recalculation, and Evidence Boundaries
+2612.17024 | Fri, 11 Dec 202 | DoS-VLA: Distilling Optimized Safety Policies into Vision-Language-Action Models
+2612.17026 | Fri, 11 Dec 202 | Taxonomy-Augmented Synthetic Training Improves Dense Candidate-Job Retrieval: An ESCO Fine-Tuning Study with Multi-Judge LLM Evaluation
+2612.17051 | Fri, 11 Dec 202 | Evidence-Grounded OTC Medication Identification with Compact Models and a Large Language Model
+2612.17052 | Fri, 11 Dec 202 | Diagnose Before You Distill: Few-Step World-Action Models Without Training
+2612.17062 | Fri, 11 Dec 202 | From Contrastive Embeddings to Generative Manifolds: Vocabulary-Free Output Heads for Small Language Models
+2612.17071 | Fri, 11 Dec 202 | DriveVerse: Agentic Driving World Modeling for Generation, Simulation and Evaluation
+2612.17109 | Fri, 11 Dec 202 | Coling-UniA at GermEval 2025 Shared Task on Candy Speech Detection: Retrieval Augmented Generation for Identifying Expressions of Positive Attitudes in German YouTube Comments
+2612.17119 | Fri, 11 Dec 202 | CAFE: Cost-efficient Agentic Explanation of SAE Features via Stagnation-aware Early Stopping
+2612.17122 | Fri, 11 Dec 202 | When Agent Responses Shape What Follows: Safety in a Deployed AI Teammate
+2612.17139 | Fri, 11 Dec 202 | Validating the Decision Basis of LLM Resume Screeners
+2612.17143 | Fri, 11 Dec 202 | Generalizing Across Networks: Evaluating Model Transferability for Intrusion Detection
+2612.17154 | Fri, 11 Dec 202 | IsoCal-TTA: Label-Free Online Calibration for Test-Time Adaptation (Student Abstract)
+2612.17175 | Fri, 11 Dec 202 | Enhanced Scalable, Generalizable, and Transferrable Cross-Domain Invariant Network Analysis and Intrusion Detection System Using Deep Learning
+2612.17177 | Fri, 11 Dec 202 | Cauchy-Riemann Regularization for Extrapolation and Structured Representations
+2612.17188 | Fri, 11 Dec 202 | Calibrated on Average, Biased for the Class: Peer-Informed Recalibration of Knowledge-Tracing Forecasts
+2612.17189 | Fri, 11 Dec 202 | Weighted Copula-Veto for Robust and Efficient Layer Pruning of Large Language Models
+2612.17201 | Fri, 11 Dec 202 | RealHDR: AIGC-Synthesized Realistic Degradations and Radical-Aware DiTs for Color Historical Document Restoration
+2612.17203 | Fri, 11 Dec 202 | Iterative Value-Guided Tilting for Fine-Tuning Discrete Diffusion Models
+2612.17207 | Fri, 11 Dec 202 | Algebraic Velocity Fields: Structured Neural Parameterizations for Flow Matching
+2612.17228 | Fri, 11 Dec 202 | AgentOpt v0.2 Technical Report: Cost-Efficient Multi-Objective Client-Side Optimization for LLM Agent Systems
+2612.17231 | Fri, 11 Dec 202 | Typed Plans, Lightweight Judges: Rethinking Representation and Verification in Tool-Calling Agents
+2612.17256 | Fri, 11 Dec 202 | Anytime-Valid LLM Evaluation with Cost-Aware Adaptive Generation Depth
+2612.17277 | Fri, 11 Dec 202 | DocTwin: A Paired, Factorized Dataset for Generative Document Forgery Detection
+2612.17285 | Fri, 11 Dec 202 | Do Generators Think in Pixels? Locating Reasoning in Image and Video Generators
+2612.17306 | Fri, 11 Dec 202 | Smoke on the AI Waters: Benevolent Intentions, Unintended Consequences. A Perspective on AI Alignment through Representational Shifts
+2612.17319 | Fri, 11 Dec 202 | On-Policy Self Distillation As Automatisation: When and Why Thinking Collapses in Reasoning Models
+2612.17344 | Fri, 11 Dec 202 | SoPhy: Physically Plausible Video Generation via Self-Distillation
+2612.17347 | Fri, 11 Dec 202 | MI-MMSearch: Multi-Image Vision Centric Benchmark for Multimodal Agentic Search
+2612.17348 | Mon, 14 Dec 202 | The Answer Is Always First, and That Is Where Small Models Are Weakest: Position Bias in LLM Tool Selection on MetaTool Task2
+2612.17349 | Mon, 14 Dec 202 | Not All Linguistic Capabilities Degrade Equally Under Quantization
+2612.17352 | Mon, 14 Dec 202 | An Empirical Study of Intersectional Fairness and Bias Mitigation in Job Recommendation Systems
+2612.17354 | Mon, 14 Dec 202 | Economic Impact of Load Forecast Errors on MPC-Based Industrial Energy Management under Peak-Demand Tariffs
+2612.17355 | Mon, 14 Dec 202 | Beyond Behavioral Similarity: DecisionCentered Evaluation of Student Simulation
+2612.17374 | Mon, 14 Dec 202 | Inverse Student Simulation for Validating Structured Student-State Representations
+2612.17377 | Mon, 14 Dec 202 | DASC-SQL: Difficulty-aware and Structure-controllable Approach for Efficient Text-to-SQL Data Synthesis
+2612.17387 | Mon, 14 Dec 202 | Diagnosis of ITSC Faults in Stator Windings of Controlled PMSM: Entropy-Based Feature Extraction and MLP Classifier
+2612.17389 | Mon, 14 Dec 202 | Evaluation Choices Account for the Reported Edge of an LLM Trading Pipeline
+2612.17391 | Mon, 14 Dec 202 | A Qualitative Study of Ethical Practices in Production Machine Learning Systems
+2612.17400 | Mon, 14 Dec 202 | Modelling Systemic Effects of Detecting and Reclassifying Under-Triaged Patients in a Pediatric Emergency Department
+2612.17405 | Mon, 14 Dec 202 | LLMs as Automated Trading Strategy Generators
+2612.17422 | Mon, 14 Dec 202 | Disentangling Answer Correctness and Evidence Provenance in Retrieval-Augmented Generation for Engineering Standards
+2612.17432 | Mon, 14 Dec 202 | Automatic Rule Generation for Network Intent Assurance Using Decision Trees
+2612.17452 | Mon, 14 Dec 202 | Who Said What? Decomposing Modality Information in Multimodal Chain of Thought
+2612.17455 | Mon, 14 Dec 202 | Classifying and Explaining Treatment Access for Children with Visual Disability in India: A Machine Learning and Fairness Auditing Study
+2612.17464 | Mon, 14 Dec 202 | MaLaCo: Masked Latent Completion for Efficient Generative Recommendation
+2612.17467 | Mon, 14 Dec 202 | DSALT: Sparse Attention with Adaptive Windows and Content-Selected Landmarks
+2612.17468 | Mon, 14 Dec 202 | Millrace: Efficient Pipelined Training for Speculative Decoding
+2612.17474 | Mon, 14 Dec 202 | Selective Tool-Context Calibration for MCP Agents
+2612.17476 | Mon, 14 Dec 202 | SynthDocQA: Infinite Ground Truth for File-Grounded Enterprise LLM Evaluation
+2612.17493 | Mon, 14 Dec 202 | DAG-KBQA: Generating and Retrieving Logical Forms for Knowledge Base Question Answering via Directed Acyclic Graph Topology
+2612.17500 | Mon, 14 Dec 202 | Beyond Cryptographic Vulnerability: The Economic Limits of Quantum Attacks on Bitcoin
+2612.17521 | Mon, 14 Dec 202 | Reading the Bench: Forecasting Appellate Outcomes from Judges' Words and Voices with Large Language Models
+2612.17524 | Mon, 14 Dec 202 | Detecting memorization in jet generative models with neural scaling laws
+2612.17541 | Mon, 14 Dec 202 | Benchmarking and Improving Robot Policies under Timing Shifts of Uncontrolled Partners
+2612.17564 | Mon, 14 Dec 202 | Quantum vs. Pseudo-Random Number Generation in Randomized Machine Learning Algorithms: A Controlled Empirical Study
+2612.17576 | Mon, 14 Dec 202 | Lightweight Transformer Autoencoders Efficiently Compress 3D Molecular Structures
+2612.17579 | Mon, 14 Dec 202 | SMSPsych: Automated Multi-Label Mapping of Psychological Techniques and Factors in SMS Texts
+2612.17597 | Mon, 14 Dec 202 | EfficientJev: Data-Free Typed Decision Acceleration with Binary Balanced Permutations for LLM Agents
+2612.17611 | Mon, 14 Dec 202 | Factorizing Sequences for Generative Recommendation
+2612.17627 | Mon, 14 Dec 202 | Is Multi-View Always Better? PRISM-ECG:Evaluating Representations for ECG Classification
+2612.17631 | Mon, 14 Dec 202 | Hardware-Efficient Recurrent Neural Decoders for Surface Codes: Toward Real-Time FPGA Deployment
+2612.17656 | Mon, 14 Dec 202 | ObjBridge: Bridging Object-Level Language-3D Models to Text-to-Scene Retrieval
+2612.17661 | Mon, 14 Dec 202 | Label-Free Corrections for Embedding Routers and Decision Models
+2612.17664 | Mon, 14 Dec 202 | Configuring Project-then-Quantize Embedding Compression: An Exact Distortion-Rate Law and Recall Prediction
+2612.17669 | Mon, 14 Dec 202 | Putting Out-of-Distribution Detection into Clinical Practice: Safeguarding ADFICE_IT Fall Risk Predictions for Underrepresented Patients
+2612.17673 | Mon, 14 Dec 202 | From Patient Journeys to Medical Evidence Graphs - Optimizing Clinical Question Answering with Structured Memory
+2612.17675 | Mon, 14 Dec 202 | From Performance to Decision: Evaluation, Not Architecture, Drives Virtual-Screening Conclusions
+2612.17676 | Mon, 14 Dec 202 | Fix the Code, Tune the Gain: A Gain--Shape Family for Embedding Quantization
+2612.17680 | Mon, 14 Dec 202 | EMMA: Energy Matching on Manifolds through Ambient Perturbations
+2612.17685 | Mon, 14 Dec 202 | Localized Uncertainty in LLM-Generated Code: Hidden-State Signals for Hallucination Detection
+2612.17696 | Mon, 14 Dec 202 | P4Ms: Privacy Measurements for Multistage and Multimodal Models
+2612.17710 | Mon, 14 Dec 202 | StemCue: Editor-Controlled Video-to-Audio Generation with Per-Stem Timelines for Film Post-Production
+2612.17722 | Mon, 14 Dec 202 | The Arithmetic of LLM Post-Training: Merging and Distillation on a Moving Recipient
+2612.17732 | Mon, 14 Dec 202 | ReWARD: Cross-Domain Reward Estimation with Aligned Representation Directions for Level Generation via Reinforcement Learning
+2612.17751 | Mon, 14 Dec 202 | IIT Patna at "ICDAR 2026 Competition on Information Extraction from Atomic Layer Deposition/Etching (ALD/E) Scientific Figures"
+2612.17756 | Mon, 14 Dec 202 | SpectraNet: An Experimental Multimodal Spectroscopy Benchmark for Material Identification
+2612.17774 | Mon, 14 Dec 202 | Distilling Tabular Outlier Foundation Models into Efficient Logic Circuits
+2612.17775 | Mon, 14 Dec 202 | Locate, Then Orient: Factorized Supervision for Situated Pose Retrieval in 3D Scenes
+2612.17787 | Mon, 14 Dec 202 | Recovering Affective Signals in Baroque Opera: A Comparative Evaluation of Human and LLM Annotation
+2612.17801 | Mon, 14 Dec 202 | How Humans Search the Scientific Landscape: Exploration, Impact, and Lessons for Autonomous AI Scientists
+2612.17802 | Mon, 14 Dec 202 | Learning Gaussian mixtures with deep networks: a near optimal classification accuracy
+2612.17804 | Mon, 14 Dec 202 | From Chatbot to Agent Fleet: A Deployment Pattern Taxonomy for Enterprise LLM Systems
+2612.17805 | Mon, 14 Dec 202 | CLAMPS: Trans-Dimensional Uncertainty Calibration for Contact-Rich Tasks
+2612.17808 | Mon, 14 Dec 202 | Critical phase-field fracture dynamics learnt by fine-tuning vision transformers with crack driving forces
+2612.17813 | Mon, 14 Dec 202 | Planeswalkers: Grassmannian Learning for Parameter-Efficient Fine-Tuning
+2612.17823 | Mon, 14 Dec 202 | Representing Unseen Tokens by Direct Weight Editing: An LLM-Agent Study on Security-Patch Classifiers
+2612.17833 | Mon, 14 Dec 202 | Dual-Stream Text-Guided Generation for Paired Radiographs and Segmentation Masks in Low-Data Settings
+2612.17837 | Mon, 14 Dec 202 | Conditional Classification of Structured Light Propagating in Turbulent Media
+2612.17844 | Mon, 14 Dec 202 | ET$^5$: Efficient Initialization for Linearizing Vision Transformers with Test-Time Training
+2612.17852 | Mon, 14 Dec 202 | Interpretable Bangla Fake News Classification Using BERT and Traditional Machine Learning Approaches
+2612.17853 | Mon, 14 Dec 202 | CaliDoc: Calibrated Field-Level Risk and Annotation Auditing for Document Information Extraction
+2612.17860 | Mon, 14 Dec 202 | CHARMED: Coordinating Harnesses and Agentic Retrieval for Medication Recommendation
+2612.17862 | Mon, 14 Dec 202 | Where Does 4-Bit Quantization Break the Safety of Vision-Language Models?
+2612.17871 | Tue, 15 Dec 202 | Orbit Privacy for Markov Processes: Curvature, Mixing, and Adaptive Release Calibration
+2612.17884 | Mon, 14 Dec 202 | NIQIA: A General Non-Intrusive Framework for Speech Quality and Intelligibility Assessment
+2612.17887 | Mon, 14 Dec 202 | FedHyperM: Modality-Sensitive Federated Hypergraph Learning for Heterogeneous Multimodal Edge Intelligence
+2612.17917 | Mon, 14 Dec 202 | QuantEL: Quantization-Informed Activation Editing Localization for Hallucination Mitigation in Quantized LLMs
+2612.17933 | Mon, 14 Dec 202 | MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation
+2612.17958 | Mon, 14 Dec 202 | FragBART: fragment-masked denoising for molecular generation with SAFE
+2612.17976 | Mon, 14 Dec 202 | On the Observability of Heterogeneous Federated LoRA under Secure Aggregation via Tangent-Space Error Feedback
+2612.17989 | Mon, 14 Dec 202 | SplitFT: Device-Server Pipeline Parallelism for Heterogeneity-Aware Split Federated Fine-Tuning
+2612.18000 | Mon, 14 Dec 202 | Logits Don't Lie: Simple Supervision Rapidly Calibrates Reasoning Models
+2612.18001 | Mon, 14 Dec 202 | Back to Reverse-Time Dynamics: Quantifying Intrinsic Text-Conditioned Jailbreak Sensitivity in Text-to-Image Generative Models
+2612.18013 | Mon, 14 Dec 202 | MERGE: Learning Multidimensional Generative Rewards for Emotional Support Conversations
+2612.18030 | Mon, 14 Dec 202 | A Unified Reduction for Delayed Online Maximization of Structured Non-Concave Functions
+2612.18046 | Mon, 14 Dec 202 | DraftCAD-Bench: Every DrawingCounts inParametricCADGeneration
+2612.18066 | Mon, 14 Dec 202 | Gleaner: A Searchable Catalogue of What a Large AI-Written Proof Leaves Behind
+2612.18072 | Mon, 14 Dec 202 | FinBERT-FOMC-Aspects: An Aspect-Conditioned Sentiment Model for the Central Bank's Growth-Employment-Inflation Dilemma
+2612.18087 | Mon, 14 Dec 202 | LoRA Rank Allocation from a Searched Mixture of Three Layer Signals Gives No Gain over Uniform Rank: A Controlled Study
+2612.18094 | Mon, 14 Dec 202 | How Editable Is OOD Generalization? Exploring Beyond Trained Weights
+2612.18101 | Mon, 14 Dec 202 | CEMA: Cross-Entity Multimodal Alignment for Local-Life Note Retrieval at AMAP
+2612.18102 | Mon, 14 Dec 202 | CyberPlayground: A Controllable Benchmark for Repository-Level Agentic Vulnerability Discovery
+2612.18117 | Mon, 14 Dec 202 | Beyond Recall: A Fine-Grained Multimodal Benchmark for Agent Memory across Images, Videos, and Documents
+2612.18140 | Mon, 14 Dec 202 | Active Listening: Learning to Move for Embodied Target Speech Extraction
+2612.18142 | Mon, 14 Dec 202 | GenByCode: Can Coding Agents Do the Job of Image Generation Models?
+2612.18153 | Mon, 14 Dec 202 | Multi-Candidate Verbalization as a Reactive Measurement Instrument: Taxonomy, Reconciliation, and Bounds under Homogenization and Knowledge Collapse
+2612.18160 | Mon, 14 Dec 202 | SurvGL: Dynamic Distributional Forecasting of Remaining Generation Length in Large Language Models
+2612.18162 | Mon, 14 Dec 202 | Energy-Efficient Inference of Multi-Model Workloads on Mixed-Precision Accelerator Systems
+2612.18163 | Mon, 14 Dec 202 | RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving
+2612.18167 | Mon, 14 Dec 202 | MolParser-2-Evolving: A Self-Evolving OCSR System without Human Annotation
+2612.18185 | Mon, 14 Dec 202 | Convergence-Aware Temporal Exit for Efficient Spiking Neural Network Inference
+2612.18193 | Mon, 14 Dec 202 | "I Know My Method, but Not How to Show It": Human-AI Collaborative Progressive Intent Specification for Methodology Figure Authoring
+2612.18196 | Mon, 14 Dec 202 | EvaMM: Relational Evidence Access in Multimodal Memory for Long-Video Reasoning
+2612.18211 | Mon, 14 Dec 202 | ObsOcc: Observation-Structured Gaussian Occupancy for Embodied Scenes
+2612.18217 | Mon, 14 Dec 202 | ADMIT: Support-Gated Memory-Write Admission for Document QA Agents
+2612.18241 | Mon, 14 Dec 202 | A Cycle-Consistent Generative Meta Learning Model Using Limited Data for Intelligent Fault Diagnosis
+2612.18252 | Mon, 14 Dec 202 | DartMoQP: A Unified Framework for Mixed-Precision Quantization and Pruning of Mixture-of-Experts Models
+2612.18253 | Mon, 14 Dec 202 | Transforming Commodity IP Cameras into Smart Biometric Vision Nodes: A Production Hybrid Edge-Cloud Architecture for Real-Time Face Recognition
+2612.18258 | Mon, 14 Dec 202 | Personalising language embeddings reveals structured individual differences in how humans represent meaning
+2612.18274 | Mon, 14 Dec 202 | Revisiting Quantum Autoencoders: How Close Do Trained Circuits Get to the Compression Limit?
+2612.18322 | Mon, 14 Dec 202 | ProtoQPM: General, Backbone-Aligned Prototypes for Globally Interpretable Image Classification
+2612.18324 | Mon, 14 Dec 202 | WaveRL: Reinforcement Learning for Expressive Speech Distillation in Large Audio Language Models
+2612.18338 | Mon, 14 Dec 202 | WorldTriage: Typed Evidence Repair for Multimodal World Models
+2612.18347 | Mon, 14 Dec 202 | Spatial Operators Converge, Temporal Operators Diverge: A Factorial Study of Representational Identity in Traffic Forecasting
+2612.18369 | Mon, 14 Dec 202 | QiMeng-KernelAgent: Closing the Feedback-Action Loop for High-Performance Kernel Generation
+2612.18376 | Mon, 14 Dec 202 | Calibrating the weight of normal and abnormal findings in radiology report evaluation
+2612.18405 | Mon, 14 Dec 202 | Translating Research to Slides: Audience-Grounded Presentation Generation via Verifiable Transduction Graphs
+2612.18421 | Mon, 14 Dec 202 | ArchaeoRestore: 3D Archaeological Restoration via Text-Guided Video Generation
+2612.18432 | Mon, 14 Dec 202 | LedgerSVG: Requirement-Ledger Evaluation for Broad-Coverage SVG Generation and Stateful Editing
+2612.18440 | Mon, 14 Dec 202 | How Does Context Reach the Decision? A Mechanistic Analysis of LLM-based Entity Disambiguation
+2612.18447 | Mon, 14 Dec 202 | Temporal Dynamics of Topical Relevance
+2612.18449 | Mon, 14 Dec 202 | Fast Inference, Better Generalization: Region-Aware Supervision for World Action Models
+2612.18451 | Mon, 14 Dec 202 | Config2Weights: Generating LLM Initializations from Architecture Configurations
+2612.18456 | Mon, 14 Dec 202 | AI for the Energy System - Review of a joint Workshop by IEA Wind Tasks 51 and 63
+2612.18466 | Mon, 14 Dec 202 | Active Preference Learning Under Deployment Shift and Ties
+2612.18472 | Mon, 14 Dec 202 | Recursive Dense Retrieval
+2612.18491 | Mon, 14 Dec 202 | Elements to Blocks: Extending RISC-V Vector Memory Operations for Efficient Indexed-Block Accesses
+2612.18500 | Mon, 14 Dec 202 | EO-DINO: Self-Distillation with No Labels for Earth Observation
+2612.18503 | Mon, 14 Dec 202 | FIND: Boosting Gloss-Free Sign Language Translation with Fine-Grained Action Descriptions
+2612.18506 | Mon, 14 Dec 202 | Neural Motion Generator: Learning Ordered Multi-Goal Motion without Demonstrations
+2612.18514 | Mon, 14 Dec 202 | Who Punishes LLM Alignment? User Characteristics and the Evaluation of Ethical Response Refusals
+2612.18534 | Mon, 14 Dec 202 | Agentic Artificial Intelligence for Distributed Large Multimodal Models
+2612.18539 | Mon, 14 Dec 202 | Less Effort, More Gains: Back-Briefing for Efficient Human-AI Collaboration
+2612.18550 | Mon, 14 Dec 202 | EmbodiChain: Generative Simulation and Model Learning for Physical AI
+2612.18552 | Mon, 14 Dec 202 | PoSE: Complementary Predictive and Structural Energies for Time Series Anomaly Detection
+2612.18566 | Mon, 14 Dec 202 | Beyond Arithmetic Averaging: Comparator-Aware Evaluation of Adaptive Routing for Wearable Heart-Rate Estimation
+2612.18571 | Mon, 14 Dec 202 | Design Patent Prior-Art Retrieval Grounded in Examiner Citations
+2612.18583 | Mon, 14 Dec 202 | Reading the Chat Room: Classifying Intents within an Irish Casual Football Community for Use in Automated Admin
+2612.18589 | Mon, 14 Dec 202 | REGENUI-BENCH: Evaluating Elicitation and Revision in Generative Interfaces
+2612.18590 | Mon, 14 Dec 202 | Characterizing Native-Language Variation in Learner English Representations
+2612.18591 | Mon, 14 Dec 202 | Bias in Quantized MLLMs: Abstention Shifts and Output Instability
+2612.18592 | Mon, 14 Dec 202 | ELDA: Repair-Free Autoregressive Generation of Gate-Level Circuit Graphs via Endpoint-Level Demand Assignment
+2612.18615 | Mon, 14 Dec 202 | DECODE: Decoupling Unpredictable Content from Drift in Self-Distillation for Long Autoregressive Video Generation
+2612.18618 | Mon, 14 Dec 202 | AI-Augmented Human Collaboration: A Field Experiment in Meeting Intentionality
+2612.18630 | Mon, 14 Dec 202 | musicspace: Interactive Visualization of Music Recommendation Embedding Spaces
+2612.18644 | Mon, 14 Dec 202 | A Two-Axis Evaluation Metric for Trustworthiness in Sparse Autoencoders for Mechanistic Interpretability
+2612.18648 | Mon, 14 Dec 202 | Entropy-Regularized Static-Dynamic Routing of Multi-Atlas Riemannian Connectomes for Multisite RS-FMRI Classification
+2612.18660 | Mon, 14 Dec 202 | Towards reliable label-free performance estimation under distribution shift
+2612.18661 | Mon, 14 Dec 202 | From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars
+2612.18662 | Mon, 14 Dec 202 | Multiscale Graph-Spectral Kernel Learning for Small-Sample Multimodal Alzheimer's Disease Classification
+2612.18674 | Mon, 14 Dec 202 | SLA: Sample- and Layer-Adaptive Acceleration for Multimodal In-Context Learning Models
+2612.18687 | Mon, 14 Dec 202 | FluxLoRA: Flux-Limited Dynamical Low-Rank Adaptation under Noisy Pseudo-Labels
+2612.18695 | Mon, 14 Dec 202 | Efficient Online Decision Trees with Rademacher Bounds
+2612.18699 | Mon, 14 Dec 202 | Pretraining Loss Landscape Predicts Downstream Task Performance of Instruction-tuned and Quantized Large Language Models
+2612.18712 | Mon, 14 Dec 202 | AAFT: Anatomy-Aware Federated Fine-Tuning for Communication-Efficient VLM Adaptation
+2612.18750 | Mon, 14 Dec 202 | User Satisfaction with a Production-Grade Generative AI Copilot in Well Construction: Evidence from a PLS-SEM Field Study
+2612.18756 | Mon, 14 Dec 202 | MechAudit: Mechanistic Auditing of Gender Bias in AI-assisted Asylum Adjudication using Sparse Autoencoders
+2612.18759 | Mon, 14 Dec 202 | Hybrid AI Content Produces a Confidence Accuracy Inversion
+2612.18774 | Mon, 14 Dec 202 | The Language Energy Tax: Tokenization, Prompt Language, and Inference Cost in Multilingual LLMs
+2612.18821 | Mon, 14 Dec 202 | Meeting Learners Where They Are: Competency-Aware LLM Tutoring for Digital Newcomers
+2612.18822 | Mon, 14 Dec 202 | When Do Unlabeled States Improve Markov Prediction?
+2612.18826 | Mon, 14 Dec 202 | Automated Brand Impersonation Detection through Proactive Domain Discovery and AI-Assisted Classification
+2612.18832 | Mon, 14 Dec 202 | VoiceJudge: Human-Aligned Reward Models for Multidimensional Speech Evaluation and Post-Training
+2612.18837 | Mon, 14 Dec 202 | Distinguishing Abstraction from Withholding in LLM Agent Privacy Evaluation
+2612.18838 | Mon, 14 Dec 202 | CoreEnt: Semantic Coreset Construction for Entity Summarization in Knowledge Graphs
+2612.18839 | Mon, 14 Dec 202 | Learning Inference Clocks for Finite-Step Generative ODEs
+2612.18841 | Mon, 14 Dec 202 | How Much Perceptual Information Does a Question Need? A Cumulative Textual-Information Audit of Multimodal Benchmarks
+2612.18843 | Mon, 14 Dec 202 | ImIBR: Inter-modal Information Bottleneck Reconstruction Framework for Robust Multimodal Learning with Incomplete Modalities
+2612.18852 | Mon, 14 Dec 202 | Beyond Single-Turn Safety: Evaluating Privacy and Documentation Boundaries in Multi-Turn Clinical AI Interactions
+2612.18867 | Mon, 14 Dec 202 | CyPRESS: Efficient and Robust Anomaly Detection for Industrial Control Systems with Structurally Sparse Representations
+2612.18876 | Mon, 14 Dec 202 | Region-Graph Optimal Transport Routing for Mixture-of-Experts Whole-Slide Image Classification
+2612.18882 | Mon, 14 Dec 202 | Beyond Better Algorithms: A European Perspective on AI Deployment for Distributed Energy Systems
+2612.18892 | Mon, 14 Dec 202 | No More Half Measures: CT Report Generation Needs Location, Size, and Better Baselines
+2612.18915 | Mon, 14 Dec 202 | Financial Agents in the Wild: Architectures, Evaluation, and Open Challenges
+2612.18922 | Mon, 14 Dec 202 | TRACER: Dual Evidence Modeling for Generalizable Image Forgery Detection
+2612.18949 | Mon, 14 Dec 202 | When Should a NOVA Classifier Abstain? Benchmarking Model Uncertainty Against Expert Disagreement
+2612.19017 | Mon, 14 Dec 202 | Mathematica Incognita: Characterizing Open-Ended Mathematical Exploration in Language Models
+2612.19034 | Mon, 14 Dec 202 | PLAMI: Efficient Robot Agents for Long-Horizon Manipulation
+2612.19055 | Tue, 15 Dec 202 | Conceptualizing the Conditions for Generative AI to Learn Implicit Knowledge -- Using the Example of Vibe Coding and Debugging
+2612.19066 | Tue, 15 Dec 202 | An Integrated Text Mining Framework for Crime Intelligence Extraction from Multi-Source Online News Reports in Nigeria
+2612.19068 | Tue, 15 Dec 202 | Sorting, Not Calibration: A Price-Blind Comparison of Language Models and Prediction Markets
+2612.19069 | Tue, 15 Dec 202 | PoliRAG-Bench: A Multi-Domain Benchmark for Citation-Aware Retrieval-Augmented Generation in Polish
+2612.19079 | Tue, 15 Dec 202 | 1STAR: Narrative Story Structuring for Operator-Centric Interactive Video Event Retrieval System
+2612.19091 | Tue, 15 Dec 202 | Surya 2.0: Beyond 3 Million Tokens - A Multimodal Foundation Model for Full Resolution Heliophysics
+2612.19098 | Tue, 15 Dec 202 | Superposition and Dilution of Language-Model Watermarks under Multi-Teacher Distillation
+2612.19103 | Tue, 15 Dec 202 | RuqLM: What Scales in a Small Arabic Language Model? Surface Form and Lexical Diversity Saturate, Entity Persistence Scales
+2612.19138 | Tue, 15 Dec 202 | Same Glass, Different Risk: Scanner Shift Destabilises Foundation-Model Survival Risk Groups
+2612.19143 | Tue, 15 Dec 202 | ScopeGuard: Defending Vision-Language Models against Video Jailbreaks via Temporal Scoping
+2612.19150 | Tue, 15 Dec 202 | Generalized Multimodal Industrial Anomaly Detection
+2612.19157 | Tue, 15 Dec 202 | ProSGS: Spatiotemporal Turbulence Generation via Probabilistic Subgrid-Scale Closure
+2612.19163 | Tue, 15 Dec 202 | JEPAGeneralist: Generalizing Action-Conditioned Latent World Models with Video Model Rewards
+2612.19174 | Tue, 15 Dec 202 | Checkpoint-selection strategies can strongly impact generalization and hyperparameter selection in molecular machine learning
+2612.19181 | Tue, 15 Dec 202 | A Generalizable Cell Segmentation Foundation Model Enables Cell-resolved Profiling across Microscopy Modalities
+2612.19197 | Tue, 15 Dec 202 | Human-Robot Collaboration Performance and Failure Taxonomy in Generative Visuomotor Models
+2612.19200 | Tue, 15 Dec 202 | Position: A Blueprint for the Reflect-Abstract-Integrate Architecture for Agent Self-Evolution from Production Failures
+2612.19209 | Tue, 15 Dec 202 | Mitigating Overfitting in Recursive Self-Improvement via Information-Theoretic and Calibrated Semantic Verification
+2612.19212 | Tue, 15 Dec 202 | Quantifying Identity Leakage in Repeated-Measurement Machine Learning
+2612.19215 | Tue, 15 Dec 202 | Development and Empirical Evaluation of an LLM-Based Review Support System for University Mathematics Entrance Examinations
+2612.19216 | Tue, 15 Dec 202 | EA-ChebyKANConv: A Kolmogorov--Arnold Convolutional Layer with Learnable Local Normalisation for Image Classification and Physics-Informed PDE Solving
+2612.19234 | Tue, 15 Dec 202 | Can Multimodal Large Language Models Empathize with You? A Physiology-Oriented, Privacy-Preserving Benchmark for Empathy Accuracy
+2612.19275 | Tue, 15 Dec 202 | Measuring Rare Events with LLM Judges: Challenges and Practical Mitigations
+2612.19281 | Tue, 15 Dec 202 | SoK: Evaluation of Jailbreak Attacks on LLMs is Flawed (and How to Fix It)
+2612.19310 | Tue, 15 Dec 202 | Reliability for Analytics Agents: One-Hop Retrieval, Deterministic Computation, and Single-Source Truth Maintenance
+2612.19328 | Tue, 15 Dec 202 | Simulating Non-Linear Epidemic Dynamics: An Agent-Based Evaluation of Intervention Strategies and Metapopulation Interactions
+2612.19362 | Tue, 15 Dec 202 | Sand-shale Lithofacies Characterization with Machine Learning Using Well-logs and Seismic Post-Stack Attributes: Application to an underground thermal energy system in Utrecht
+2612.19368 | Tue, 15 Dec 202 | ReCast: Error-Compensating Weight Shaping for Ultra-Low-Bit Quantization
+2612.19380 | Tue, 15 Dec 202 | PurCA: a physics-based generative model for cardiac digital twins
+2612.19407 | Tue, 15 Dec 202 | When Do Redundancy Diagnostics for Frozen Representations Agree? A Preregistered, Cross-Domain Evaluation and a Shared Failure Mode
+2612.19422 | Tue, 15 Dec 202 | Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription
+2612.19448 | Tue, 15 Dec 202 | Disagreement in, Disagreement Out? Uneven Downstream Effects of Harm Classifier Differences
+2612.19456 | Tue, 15 Dec 202 | SEMix3D: Statistical-Energy Multiscale Mixing for Efficient 3D Medical Image Segmentation
+2612.19516 | Tue, 15 Dec 202 | Martelo-1: A Small Decision Model for Brazilian Portuguese
+2612.19518 | Tue, 15 Dec 202 | PoFormer: Recurrent Pointer Addressing for Length Generalization
+2612.19525 | Tue, 15 Dec 202 | DIGEST: Personalized Counterfactual Diet Recommendation with a Gut-Brain Explainable Structural Twin
+2612.19552 | Tue, 15 Dec 202 | Towards Empathetic AI: MITI-Guided Evaluation of Large Language Models for Motivational Interviewing
+2612.19560 | Tue, 15 Dec 202 | SAFIB: Spectral Adaptive Fusion with Information Bottleneck for Incomplete Multimodal Recommendation
+2612.19569 | Tue, 15 Dec 202 | Cheap Physics and Costly Labels in Neural Operators: How Much Physics Pretraining Is a Label Worth?
+2612.19570 | Tue, 15 Dec 202 | Evidence-Gated Lifecycle Decision Framework for LoRA Adapter Ecosystems
+2612.19580 | Tue, 15 Dec 202 | A Constraint-Aware Decision Framework for Resource-Efficient SLM Fine-Tuning
+2612.19586 | Tue, 15 Dec 202 | SYNERGY: Post-Hoc LLM-Generated Text Detection via Syntactic Embedding and Relational Geometry
+2612.19604 | Tue, 15 Dec 202 | MovingListenerBench: Spatial Audio Reasoning When the Source, the Listener, or Both Move
+2612.19625 | Tue, 15 Dec 202 | Debate, Distill, Deploy: LLM-Generated Product Titles in Web-Scale E-Commerce Advertising
+2612.19637 | Tue, 15 Dec 202 | Identity Lives in the Task Outputs: Measuring Re-identification Risk in Multitask Face and Body Embeddings
+2612.19646 | Tue, 15 Dec 202 | Documented False Conductors as Negative Labels for Copper Prospect Ranking in Massive Sulfide Exploration
+2612.19656 | Tue, 15 Dec 202 | Simulating Patient Trajectories at Health-System Scale with a Generative EHR Foundation Model
+2612.19665 | Tue, 15 Dec 202 | Delay-Aware Online Distillation Scheduling for Continual Adaptation of Edge LLMs
+2612.19667 | Tue, 15 Dec 202 | Narratives as Guidance Paths: Interest Elicitation for Proactive Recommendation
+2612.19669 | Tue, 15 Dec 202 | Not All Labels Need the Same Semantics: Label-Aware Semantic Anchoring for Heterogeneous Graph Multi-Label Classification
+2612.19685 | Tue, 15 Dec 202 | Learning to Select Edges: Symmetric-to-Asymmetric Generalization for Efficient $k$-Opt Local Search
+2612.19702 | Tue, 15 Dec 202 | CKKStream: Memory-Efficient Fully Homomorphic LLM Inference via Quantized Plaintext Streaming
+2612.19709 | Tue, 15 Dec 202 | Your KV Cache Quantizer Forgot to Subtract the Mean: Pre-RoPE Offset Removal with PRO-KV
+2612.19715 | Tue, 15 Dec 202 | EASE: Guiding Vision-Language-Action Model Quantization with Execution-Aware Sensitivity
+2612.19717 | Tue, 15 Dec 202 | KeyTree: Efficient RL Post-Training for Interactive Robot World Models with Adaptive Prefix Trees
+2612.19719 | Tue, 15 Dec 202 | Validation-Selected Post-Hoc Calibration of Joint Crash Risk in Multi-Asset Scenario Generators
+2612.19722 | Tue, 15 Dec 202 | Beyond Correctness: Benchmarking and Improving API-Level Efficiency in LLM-Generated Code
+2612.19728 | Tue, 15 Dec 202 | Collaborative Token Reduction with Reconstruction Distillation for Vision Transformer
+2612.19731 | Tue, 15 Dec 202 | A Calibrated Canary: Per-Input Verification for Sub-8-Bit KV Compression in On-Device Agents
+2612.19736 | Tue, 15 Dec 202 | Light the Corners: Slot-Memories Control Information Highways over Loops
+2612.19747 | Tue, 15 Dec 202 | ForensicWorld: A Residual World Model of Authentic Imaging for Generalizable Image Manipulation Localization
+2612.19762 | Tue, 15 Dec 202 | Whose Rule Is It Anyway? Shared Labels Mix and Names Separate Source-Specific Rules in In-Context Learning
+2612.19764 | Tue, 15 Dec 202 | Kerf: Paired Evaluation of Early Stopping and Trajectory-Specific Timing in Reasoning Models
+2612.19766 | Tue, 15 Dec 202 | FacetRec: Composing Preference Facets for Sequential Recommendation
+2612.19824 | Tue, 15 Dec 202 | Tracking Evolving Needs: Discovering and Naming Dynamic Intents in Customer Service Dialogues
+2612.19826 | Tue, 15 Dec 202 | Similar but Not Asserted: RELEVER, a Benchmark for Relation Evidence Retrieval
+2612.19841 | Tue, 15 Dec 202 | Lim-PO: Replacing Reinforcement Learning with Fine-Tuning for Generative Recommendation
+2612.19853 | Tue, 15 Dec 202 | APEX: Adaptively Balancing Off-Policy Guidance and On-Policy Exploration for LLM Reasoning
+2612.19864 | Tue, 15 Dec 202 | Are We Testing the Target or the Stub? A Study of LLM-Generated Fuzz Harnesses for Autonomous Driving Software Stack
+2612.19869 | Tue, 15 Dec 202 | ARD-Review: Generating Accurate, Reasonable, and Diverse AI Peer Reviews
+2612.19876 | Tue, 15 Dec 202 | Sys0.5: Decoupling Action Generation from Physical Execution for Dexterous Manipulation
+2612.19911 | Tue, 15 Dec 202 | CG-DIS: Confidence-Gated Dynamic Inference for Energy-Efficient Large Language Models on Consumer Laptops
+2612.19919 | Tue, 15 Dec 202 | LatentCycle: Multi-Step Correspondence Guidance for Coherent Video Generation
+2612.19921 | Tue, 15 Dec 202 | Predictive Sparse Autoencoders: A JEPA Objective for Mechanistic Interpretability of Time-Series Foundation Models
+2612.19978 | Tue, 15 Dec 202 | A Novel Node-based Modulo-K Clustering Tree for Automatic Traffic Incident Classification
+2612.19987 | Tue, 15 Dec 202 | DocRLVR: Self-Supervised Reinforcement Learning with Verifiable Rewards for Long Document Understanding
+2612.19988 | Tue, 15 Dec 202 | Which User Preferences Survive an Agent Migration? A Small Calibration Controller Between the Harness and a Frozen Foundation Model
+2612.19990 | Tue, 15 Dec 202 | Can Video Generation Models Really Learn to Reason?
+2612.20006 | Tue, 15 Dec 202 | CHIEF: Cost-Efficient Hybrid Text-to-Query Execution-in-the-loop Framework over EHR Tables and Clinical Notes
+2612.20008 | Tue, 15 Dec 202 | CoVer: Collaborative Verification with Structured Editing for Aspect Sentiment Triplet Extraction
+2612.20013 | Tue, 15 Dec 202 | MaTwin: A Digital Twin with Physics-Structured Discrepancy Learning and Matérn SPDE Uncertainty for Truncated CT Perfusion in Ischemic Stroke
+2612.20014 | Tue, 15 Dec 202 | HAB: Benchmarking Hardware-Grounded Arduino Code Generation from Natural Language
+2612.20027 | Tue, 15 Dec 202 | Heterogeneous Pattern Representation and Interaction for General Irregular Multivariate Time Series Analysis
+2612.20031 | Tue, 15 Dec 202 | Amortized Generalized Degrees of Freedom for Total Variation Denoising
+2612.20037 | Tue, 15 Dec 202 | Deterring Machines: A Preregistered Experiment on Sanction Threats and the Generality of Rule-Breaking in 44 AI Models
+2612.20044 | Tue, 15 Dec 202 | Modeling the Dynamic Response of a Local Auditory-Nerve Population to Cochlear-Implant Pulse Trains: From a Heterogeneous Stochastic Model to Differentiable Personalized Encoding
+2612.20045 | Tue, 15 Dec 202 | Casual Queries, Formal Documents: Register Mismatch and Query-Centred Hubs in Dense Retrieval
+2612.20086 | Tue, 15 Dec 202 | HighSchoolBench: Is Your Multimodal LLM Smarter Than a High Schooler?
+2612.20088 | Tue, 15 Dec 202 | Let the Request Read the Memory: Affordable Joint Computation for Implicit Memory Retrieval
+2612.20103 | Tue, 15 Dec 202 | An Evaluation of the Universal Brain Model on the EEG-FM-Compass Benchmark
+2612.20122 | Tue, 15 Dec 202 | LokoKotha: Model, Not Culture, Shapes LLM-Generated Folk Narratives for Twelve Bangladeshi Communities
+2612.20160 | Tue, 15 Dec 202 | Pose Is Not All You Need: Task-Adaptive Perception Routing and Conformal Distillation for Animal Behavior
+2612.20173 | Tue, 15 Dec 202 | Fine-Tuning Orpheus-3B for Tajik Speech Synthesis
+2612.20196 | Tue, 15 Dec 202 | Multi-Resolution Generation of Electronic Health Records
+2612.20198 | Tue, 15 Dec 202 | AlignTac: Learning Precise Contact Geometry and Pose from Sparse Labels
+2612.20219 | Tue, 15 Dec 202 | U-tagging: Estimating & Communicating Claim-Level Uncertainty in Language Models via Markup
+2612.20238 | Tue, 15 Dec 202 | Mean-Field Control for Generative Modeling: Sinkhorn Penalization and Convergence Analysis
+2612.20239 | Tue, 15 Dec 202 | More Than Meets the Eye: When Text Overrides Correct Visual Answers in Multimodal LLMs
+2612.20252 | Tue, 15 Dec 202 | From ICL to SFT: Rethinking Workload-Adapted Enterprise NL-to-SQL with Fine-Tuned SLMs
+2612.20265 | Tue, 15 Dec 202 | Towards Generalizable Medical Vision-Language Models for Pathology Classification via Reinforcement Learning
+2612.20280 | Tue, 15 Dec 202 | Hide It All, Prove It Anyway: OPAL, a Function-Hiding, Anytime-Valid Zero-Knowledge Proof of Model Ownership
+2612.20284 | Tue, 15 Dec 202 | Second Opinion or Confidence Score? A Budget-Matched Test of Multi-Vendor LLM Panels for Auditing Medical Benchmark Labels
+2612.20287 | Tue, 15 Dec 202 | How Much of the Validation Gain of an LLM Machine-Learning Loop Is Real? Evidence from Known Data-Generating Processes
+2612.20313 | Tue, 15 Dec 202 | NexTron: Next-Generation Training Engine for Frontier Models
+2612.20316 | Tue, 15 Dec 202 | ReCoIL: Recognition-Control Inertia in Looped Language Models
+2612.20321 | Tue, 15 Dec 202 | Generation in the Limit as a Criterion of Scientific Success
+2612.20324 | Tue, 15 Dec 202 | Why Use Rollouts Only Once? Encore: Efficient On-Policy Distillation with Anchored Rollout Reuse
+2612.20370 | Tue, 15 Dec 202 | RhetoriFact: Disentangling Rhetorical Invariance and Factual Discrimination in Evidence-Grounded LLM Judges
+2612.20396 | Tue, 15 Dec 202 | When Fewer Experts Generate More Tokens: Routing Gain and Stopping in Reasoning MoEs
+2612.20405 | Tue, 15 Dec 202 | Mars-ENS: a lightweight ensemble model for probabilistic weather and dust forecasts on Mars
+2612.20419 | Tue, 15 Dec 202 | Conditional Benefits of Pretraining for Seismic Monitoring: A Systematic Evaluation
+2612.20428 | Tue, 15 Dec 202 | Degradis: A Severity-Controlled Corruption-Robustness Benchmark for Visual Document Retrieval
+2612.20439 | Tue, 15 Dec 202 | Scaling Fleet-Wide Network Configuration Review with a Deployed Multi-Agent LLM Rule-Authoring System
+2612.20455 | Tue, 15 Dec 202 | DuplexFlow: Projection-Guided Dual-Frame Flow Matching for RNA 3D Structure Generation
+2612.20466 | Tue, 15 Dec 202 | Q-Spec-Phase: Multimodal Spectral Reconstruction with Phase Encoding and Shared Low-rank Quadratic Readout
+2612.20495 | Tue, 15 Dec 202 | What It Costs to Remember: The Energy of Cached Context in LLM Agents
+2612.20507 | Tue, 15 Dec 202 | LoopServe: Efficient Serving of Looped Language Models at Loop-Step Granularity
+2612.20518 | Tue, 15 Dec 202 | Anytime-Valid Off-Policy Evaluation for Large Language Models
+2612.20523 | Tue, 15 Dec 202 | Generalized Graph Structure Learning
+2612.20546 | Tue, 15 Dec 202 | Fisher-Hessian Based Mixed-Format Quantization
+2612.20549 | Tue, 15 Dec 202 | ClusterEncoder: Structured Latent Representation Learning for Memory-Centric and Compute-in-Memory AI Architectures
+2612.20565 | Tue, 15 Dec 202 | Inferring the Winner among Dependent Binomials
+2612.20578 | Tue, 15 Dec 202 | On Communication-Efficient Training of Ensembles in Federated Learning
+2612.20583 | Tue, 15 Dec 202 | CatalytOne: A Graph-Language Multimodal Model for Catalytic Materials
+2612.20590 | Tue, 15 Dec 202 | Learning Multi-View Structured Prediction via Graph Proxy Networks
+2612.20607 | Tue, 15 Dec 202 | Chest X-Ray Counterfactual Generation via Linear Editing and Inversion of Foundation Model Embeddings
+2612.20609 | Tue, 15 Dec 202 | LISTEN: A General Listwise Speech Reward Model with Test-Time Position Debiasing
+2612.20611 | Tue, 15 Dec 202 | Narrowing the Sequential Calibration Gap from Both Sides
+2612.20624 | Tue, 15 Dec 202 | Sharing Random Ranks for Label-efficient Evaluation of Neural Networks
+2612.20626 | Tue, 15 Dec 202 | Synthesizability-Guided Discrete Diffusion Model for Molecular Generation
+2612.20648 | Tue, 15 Dec 202 | Named Entity Recognition for Saraiki with Multilingual Transformers
+2612.20681 | Tue, 15 Dec 202 | SSGM: A Framework and Evaluation Protocol for Governed Memory in Agentic AI Systems
+2612.20691 | Tue, 15 Dec 202 | Purpose-Aware Product Ranking via LLM-Annotated Aspect Ratings: A User-Centric Evaluation
+2612.20695 | Tue, 15 Dec 202 | Token-Efficient Agent Skill Evolution via Adaptive Experience Selection and Empirical Convergence
+2612.20712 | Tue, 15 Dec 202 | Stabilizing Column Generation via Dual Solution Prediction and Refinement
+2612.20727 | Tue, 15 Dec 202 | Domain-Specific Robustness Evaluation of Vision-Language Models
+2612.20728 | Tue, 15 Dec 202 | Keep Defeating Defaults? An Update to a Worrying Analysis of Reproducibility and Progress in Recommender Systems
+2612.20735 | Tue, 15 Dec 202 | EROW: Scrubbing-Resilient On-Device Watermarking for Classification and Language Models
+2612.20738 | Tue, 15 Dec 202 | Extracting Token-Level Rules from Frozen Transformers with BP-SOM
+2612.20748 | Tue, 15 Dec 202 | Digit-Budget Quantization: Cheap Weights for Hardwired Language Models
+2612.20774 | Tue, 15 Dec 202 | Swiss-Bench PII (SBP-004): HelveticPII, a Multi-Layer Benchmark for Offline Multilingual Swiss Document Redaction Beyond Flat-Text NER
+2612.20788 | Tue, 15 Dec 202 | APXInf-RACE: An Efficient Robot-Use Agent System via Cloud-Edge Collaboration from Routing Policy Search to Execution
+2612.20814 | Tue, 15 Dec 202 | Improving Autoencoder Performance on Sparse Binary Data through Sparsity-Aware Loss Functions
+2612.20818 | Tue, 15 Dec 202 | Evaluation Framework of Mathematical Reasoning in Vision and Language Models
+2612.20834 | Tue, 15 Dec 202 | Retrieval-Optimal is not Knowledge-Optimal: Disentangled Agentic Search with Confidence Shaping
+2612.20837 | Tue, 15 Dec 202 | EcoCodes: Phase-Aware, Per-Process Energy and Carbon Measurement for Machine Learning Workloads
+2612.20858 | Tue, 15 Dec 202 | Evaluating the Stability of Feature Attributions Beyond F1 Scores in Dry Bean Variety Classification
+2612.20878 | Tue, 15 Dec 202 | DIGE: Granularity-Decoupled On-Policy Distillation for Reasoning Tasks
+2612.20909 | Tue, 15 Dec 202 | TopoSID: Topological Pairwise Alignment for Semantic ID in Generative Recommendation
+2612.20910 | Tue, 15 Dec 202 | Utility-Aware Adaptive Expert Routing for Multimodal Sentiment Analysis
+2612.20920 | Tue, 15 Dec 202 | CliGen: Layer-Contrastive Intervention for Grammar-Constrained Generation of Large Language Models
+2612.20940 | Tue, 15 Dec 202 | CRAFT: Correcting Credit Misattribution through Structure-Guided Reallocation for Feature Selection in Recommender Systems
+2612.20941 | Tue, 15 Dec 202 | TravelPlanner: Intelligent Multimodal Route Optimization and LLM-Driven Personalized Itinerary Generation
+2612.20951 | Tue, 15 Dec 202 | AGenCode: Agents Synthesize Generalizable Low-Level Code Policies for Dexterous Manipulation and Humanoid Control
+2612.20963 | Tue, 15 Dec 202 | Dust: Small Open Models That Write 3D Assets as Code
+2612.20965 | Tue, 15 Dec 202 | Curriculum-Aligned Formal Program Specification Using a Locally Fine-Tuned Small Language Model: Benchmark Evaluation and Student Perceptions
+2612.20973 | Tue, 15 Dec 202 | Causal Discovery with Metadata-Informed Latent Types
+2612.20996 | Tue, 15 Dec 202 | Audio Event Retrieval using Latent Sparse Terms
+2612.21019 | Tue, 15 Dec 202 | APREC: Adaptive Preservation with Residual Evidence-Grounded Correction for Event-Centric Multi-Document Summarization under Imperfect Supervision
+2612.21021 | Tue, 15 Dec 202 | State Tracking and Decision Reliability in Small Language Models: Evidence from Multi-Turn Graph Tasks
+2612.21028 | Tue, 15 Dec 202 | DGTE: Depth-Aware Geometry Learning for Self-Supervised Taxonomy Expansion
+2612.21048 | Tue, 15 Dec 202 | MELP: Multi-encoder fusion with linear projections for cross-lingual and gender-constrained face-voice association
+2612.21076 | Tue, 15 Dec 202 | Predicting the Multidimensional Impact of Generative AI in Education: Integrating Computational, Educational and Viability Benchmarks
+2612.21082 | Tue, 15 Dec 202 | Whadro: Weather-Uncertainty-Aware, Hotel-Anchored Dynamic Route Optimization for One-Day Tourist Itineraries
+2612.21091 | Tue, 15 Dec 202 | A Sequence Modelling Approach for Efficient Uncertainty Quantification for Large Language Models
+2612.21096 | Tue, 15 Dec 202 | Neural Certificate Distillation
+2612.21183 | Tue, 15 Dec 202 | Physics-Informed Transformer for Cross-Turbine Wind Power Forecasting: Enhancing Generalisability through Embedded Physical Constraints
+2612.21192 | Tue, 15 Dec 202 | Distilling Small Query Planners for Catalog Search: What Should the Training Data Contain?
+2612.21195 | Tue, 15 Dec 202 | GenMarketBench: A Leakage-Safe Benchmark for Evaluating Generative Market Models under Unseen Crises
+2612.21215 | Tue, 15 Dec 202 | Automated Diffractometry Through Neuro-Symbolic Synergy
+2612.21219 | Tue, 15 Dec 202 | Think Outside the Blocks: Generating Custom End-to-End Transceiver Links
+2612.21220 | Tue, 15 Dec 202 | Same-Meaning Marker Redraws and Image Transformations in Mammography Classifiers: An Exploratory Paired Audit on CBIS-DDSM
+2612.21229 | Tue, 15 Dec 202 | Does Better Rationale Generation Improve Classification? Context-Aware Fusion and Dual-Head Reasoning Distillation for Small Language Models
+2612.21233 | Tue, 15 Dec 202 | A Bayesian-Neural Small Area Estimation Framework for Food Crisis Forecasting with High-Frequency Household Surveys
+2612.21260 | Tue, 15 Dec 202 | Don't Shoot from One End: A Preplay Planner for Frozen JEPA World Models
+2612.21265 | Tue, 15 Dec 202 | Reservoir computing plays Super Mario World: a frozen echo state network trained by imitating a save-state planner
+2612.21269 | Tue, 15 Dec 202 | Beyond the Verdict: Strengthening LLM Code Judges with Specification-Driven Evidence
+2612.21285 | Tue, 15 Dec 202 | Trust-Aware Recommenders in Multi-Armed Bandits
+2612.21296 | Tue, 15 Dec 202 | QuorumGuard: Architecture, Verification, and Governance for Asynchronous Multi-Agent Consensus in Autonomous Systems
+2612.21325 | Tue, 15 Dec 202 | Safe Crowd Redistribution Decisions from IoT People Counts with Integrity Monitoring and Guarded LLM Agents
+2612.21326 | Tue, 15 Dec 202 | From Pixels to Structure: Compact State-Space Memory for Video World Models
+2612.21332 | Tue, 15 Dec 202 | Auditing Scanner Effects in Multimodal MRI-Based Cognitive Prediction in Parkinson's Disease
+2612.21367 | Tue, 15 Dec 202 | EchoSeal: Robust Message-Conditioned Generative Speech Watermarking across Frozen Neural Vocoders
+2612.21374 | Tue, 15 Dec 202 | ECHO-AI: An RTMS-Powered Multimodal In-Meeting Assistant with RAG and Vision-Language Grounding for Clinical Tele-Education
+2612.21380 | Tue, 15 Dec 202 | DriveDistill: A Unified Distillation Framework for Real-Time Autonomous Driving with Vision-Language-Action Models
+2612.21381 | Tue, 15 Dec 202 | Structured Category-wise Selective On-Policy Distillation
+2612.21382 | Tue, 15 Dec 202 | Preprint Open AIRun: A Production Framework for Failure-Driven MCP Tool Evolution
+2612.21383 | Tue, 15 Dec 202 | One Adapter per Token: Plug-and-Play Multi-Concept LoRA Composition on Multimodal Diffusion Transformers
+2612.21394 | Tue, 15 Dec 202 | Selective, Movement-Specific Karate Feedback: A Small-Data Machine-Learning Case Study
+2612.21403 | Tue, 15 Dec 202 | Efficient Reward Manipulation Attacks against GRPO under RLVR
+2612.21412 | Tue, 15 Dec 202 | ST-DAG: Verified State-Transition DAG for Efficient Agentic Reinforcement Learning Rollouts
+2612.21419 | Tue, 15 Dec 202 | Multimodal Ophthalmic Diagnosis from Unimodal Foundation Priors with Limited Paired Data
+2612.21442 | Tue, 15 Dec 202 | Shield-Jev 1.0: A Calibrated Enterprise Risk Decision Model
+2612.21445 | Tue, 15 Dec 202 | Beyond Coding Agents: Deploying LLM Agents for Production Operations at WhatsApp
+2612.21451 | Tue, 15 Dec 202 | Latent Readouts for LLM-Based Recommendation
+2612.21472 | Tue, 15 Dec 202 | Physics-Aware World Model and Grouped MPPI Control for Product Firing Quality in a Roller Kiln Physics Twin
+2612.21479 | Tue, 15 Dec 202 | Write Before You Evict: Constant-Memory Streaming with a Causal Path to Old Content
+2612.21490 | Tue, 15 Dec 202 | A Framework for Legal-Intent-Aware Retrieval and Agentic Source Selection
+2612.21493 | Tue, 15 Dec 202 | RACER: Role-Aligned Construction for Exploration Rules in LLM Agents
+2612.21520 | Tue, 15 Dec 202 | When Stable Explanations Disagree: Disentangling Within-Model an Cross-Model Shap Feature Ranking Stability in Tabular Classification
+2612.21521 | Tue, 15 Dec 202 | Compact Relational Evidence for Language-Model Policy Selection under Complex Behavioral Requirements
+2612.21529 | Tue, 15 Dec 202 | SteerNavy: A Small Navigator That Learns When to Accept and How to Repair LLM Reasoning
+2612.21533 | Tue, 15 Dec 202 | Round the Sink, Not the Basis: Learned Sink Rounding for Low-Bit LLM Quantization
+2612.21552 | Tue, 15 Dec 202 | When Does Intrinsic Identity Bias Become Output-Level Bias? Tracing and Detecting Bias Propagation in Large Language Models
+2612.21562 | Tue, 15 Dec 202 | SAEVoting: Auditable Feature-Level Cross-Lingual Safety Alignment via Sparse Autoencoders
+2612.21563 | Tue, 15 Dec 202 | Enhancing Zero-Shot Intention Decoding by Focusing on the Speech Planning Phase
+2612.21568 | Tue, 15 Dec 202 | Recovering Intention from Distorted Speech in Patients Using EEG
+2612.21571 | Tue, 15 Dec 202 | SameAs Is Not Enough: Relational Role-Guided Message Passing for Entity Alignment Foundation Models
+2612.21573 | Tue, 15 Dec 202 | HabitSim: Habit-Aware LLMs for User Simulation in Short-Video Recommendation
+2612.21585 | Tue, 15 Dec 202 | How Many Human Approvals Can an LLM Guardrail Save? A Case Study on Production Agent Logs
+2612.21586 | Tue, 15 Dec 202 | AstraForge: Continual Learning Capability Evolution by Efficient Weight Space Programming
+2612.21597 | Tue, 15 Dec 202 | Low-Rank Recurrent Spiking Encoder for Implantable Speech Brain-Computer Interfaces
+2612.21601 | Tue, 15 Dec 202 | Models Seeing Red: Causal Evaluation of Model Capabilities Using Label Randomization with an Application to VLMs
+2612.21604 | Tue, 15 Dec 202 | HS-PDG: A Hierarchical Symbolic Flow Controller for Stage-Aware Persuasive Dialogue Generation
+2612.21616 | Tue, 15 Dec 202 | Beyond Marginal Calibration in Gaussian Inverse Problems for Slice-Wise Reconstruction
+2612.21617 | Tue, 15 Dec 202 | Beyond Teacher Preference: Adapting On-Policy Distillation to Student Capability
+2612.21623 | Tue, 15 Dec 202 | One Rollout Is Enough: Offline On-Policy Distillation for Vision-Language Models
+2612.21630 | Tue, 15 Dec 202 | SWE-KERNEL-BENCH: A Live Benchmark for GPU Kernel Generation
+2612.21640 | Tue, 15 Dec 202 | VIC-HTN: Verifiable Intent Compilation with LLMs as Untrusted Parsers
+2612.21668 | Tue, 15 Dec 202 | Feature Space Decoupling and Calibration Re-weighting for Cold-Start Exemplar-Free Class-Incremental Learning
+2612.21671 | Tue, 15 Dec 202 | M$^2$-Merge: Modality-Compatible Expert Merging for Multimodal Mixture-of-Experts Models
+2612.21696 | Tue, 15 Dec 202 | Return of the Graph: Cost-Effective Large-k ANNS for Production Search and Recommendation
+2612.21699 | Tue, 15 Dec 202 | PhaseFormer+: A Unified Phase-Aligned View of Periodicity and Trend for Efficient Time-Series Forecasting
+2612.21760 | Tue, 15 Dec 202 | Bridging Generation and Ranking in Graph-Edit Retrosynthesis
+2612.21769 | Tue, 15 Dec 202 | Pull-Push Vector Quantization: Learning Every Code without Auxiliary Losses
+2612.21772 | Tue, 15 Dec 202 | Subset Selection Techniques for Robust and Efficient Machine Learning
+2612.21776 | Tue, 15 Dec 202 | Slurmtainer: Safer Agentic Supercomputer Use in Userland
+2612.21785 | Tue, 15 Dec 202 | Mining Sparse Intent Prototypes from Desktop Activity for Proactive Agent Intervention
+2612.21787 | Tue, 15 Dec 202 | Personalized Visual Representation Alignment for Generative Multimodal Recommendation
+2612.21795 | Tue, 15 Dec 202 | Scaling Inverse Design with Graph Energy Minimization
+2612.21797 | Tue, 15 Dec 202 | From Retrieval to Prompt Construction: Diagnosing Information Loss in Single-Pass Bug Fixing
+2612.21833 | Tue, 15 Dec 202 | TRACS: Combining LLM-Generated Plan Trajectories with Classical Search for Numeric Planning
+2612.21835 | Tue, 15 Dec 202 | ADE: A Validation-Free Method for Evaluating Generalizability in Vertical Federated Learning
+2612.21852 | Tue, 15 Dec 202 | Retrieve, Read, or Reason? Dynamic Action Trajectory Optimization for Multimodal Document Understanding
+2612.21861 | Tue, 15 Dec 202 | Dual-Coordinate Temporal Evidence Calibration for Multivariate Time-Series Anomaly Detection
+2612.21862 | Tue, 15 Dec 202 | Learning What to Remember: Generative Memory Alignment via Downstream Verifiable Rewards
+2612.21865 | Tue, 15 Dec 202 | Enhancing Transition Pattern Memorization and Generalization in Generative Recommendation
+2612.21877 | Tue, 15 Dec 202 | Beyond Concatenation: Cross-Modal Attention with Gated Fusion and Transformer Encoders for Urdu Multimodal Hate Speech Detection
+2612.21896 | Tue, 15 Dec 202 | BED: Boundary and Expansion Driven Framework for Accelerating Speech Generation
+2612.21944 | Tue, 15 Dec 202 | When Does Structure Earn Its Cost? Graph Paths, Model-Guided Flat Search and the Judge in Multi-Hop Fact-Checking
+2612.21959 | Tue, 15 Dec 202 | Auditing Rank-Based Evaluation with Finite Reference Banks
+2612.21969 | Tue, 15 Dec 202 | Quantization-Aware Non-Linear Primitives: A Self-Contained RVV ISA Extension for AI Inference
+2612.21979 | Tue, 15 Dec 202 | Optimality-Aware Evolutionary Generator for Integer Linear Programming
+2612.21999 | Tue, 15 Dec 202 | A Second Opinion for Memory: Label-Free Error Stratification and Selective Repair for Long-Term Conversational Agents
+2612.22000 | Tue, 15 Dec 202 | Rescuing Zero-Gradient Groups in Agent Reinforcement Learning through Execution-Certified Hindsight Relabeling
+2612.22001 | Tue, 15 Dec 202 | Language Involuntarily Colors Perception: Graded Semantic Influence on Color Judgments in Multimodal Large Language Models
+2612.22019 | Tue, 15 Dec 202 | Operational UAV Wildfire Monitoring System over Cellular Networks: Deployment, Evaluation, and Evolution
+2612.22025 | Tue, 15 Dec 202 | Nanbeige4.3-3B: Effective On-Policy Distillation for Strong Compact Agents
+2612.22028 | Tue, 15 Dec 202 | No Labels, Some Problems: Continual Adaptation in Data Streams with Label Proportions
+2612.22030 | Tue, 15 Dec 202 | Beyond Pooled AUC: Diagnosing Label Circularity, Background Dilution, and Low-FPR Calibration Collapse in LOTL Telemetry
+2612.22045 | Tue, 15 Dec 202 | MuFASA - A Domain-Independent Framework for Rapid Prototyping of Multimodal Sensor Fusion Systems
+2612.22057 | Tue, 15 Dec 202 | Efficient Layer Selection and Downstream Architecture Comparison for Frozen SSL-Based Cross-Corpus Speech Emotion Recognition
+2612.22068 | Tue, 15 Dec 202 | QuantModelBench: Can AI Agents Build Financial Models That Generalize?
+2612.22073 | Tue, 15 Dec 202 | AgentMerge: Topology-Agnostic Role Merging for Token-Efficient LLM-based Multi-Agent Systems
+2612.22090 | Tue, 15 Dec 202 | Evolving Structural Unfairness Diagnosis in Dynamic Recommendation Graphs via Counterfactual Learning
+2612.22130 | Tue, 15 Dec 202 | Probing the DistPFN methods for mitigating label shift
+2612.22133 | Tue, 15 Dec 202 | FakeFlickr: A Paired Benchmark for AI-Generated Image Detection with Recursive Generative Inpainting
+2612.22157 | Tue, 15 Dec 202 | COHPB: Blocking Hallucination Propagation via Counterfactual-Guided Attention Interventions in Multimodal Large Language Models
+2612.22175 | Tue, 15 Dec 202 | Who Guards the Guard? Measuring and Enforcing Execution Integrity of AI Coding-Agent Security Controls
+2612.22179 | Tue, 15 Dec 202 | Evaluation of Transformer Empowered Channel Prediction for 5G and Beyond Communication
+2612.22185 | Tue, 15 Dec 202 | Kirchhoff-inspired Graph Neural Network for Building Energy Modeling
+2612.22203 | Tue, 15 Dec 202 | STREAM: Sentiment-Enhanced Dynamic Policy Optimization for Multimodal Early Depression Detection in Social Media Streams
+2612.22230 | Tue, 15 Dec 202 | FORGE: Towards Adaptive Symbolic Learning for Multimodal Neuro-Symbolic System with Hierarchical Action
+2612.22270 | Tue, 15 Dec 202 | Automated Knowledge Graph Construction for Job Recommendation
+2612.22271 | Tue, 15 Dec 202 | Plan Before You Deploy: Simulating KV-Cache Management in LLM Serving
+2612.22282 | Wed, 16 Dec 202 | CamTrace: Emergent Correspondence in Image-to-3D Generators Reveals the Camera Pose
+2612.22287 | Tue, 15 Dec 202 | Task-State-Free Class-Incremental Learning via Structured Core Evolution
+2612.22311 | Tue, 15 Dec 202 | Zero-Shot Logical Reasoning for Arbitrarily Structured Queries on Knowledge Graphs
+2612.22333 | Tue, 15 Dec 202 | More Tasks, Less Signal: Generalizing Interaction Feedback for Success Tracking in Adaptive Curricula
+2612.22337 | Tue, 15 Dec 202 | Resolving Ambiguity in Unmarked Urdu Text: A Compact Convolutional Tagger with Lexical Priors for Offline Diacritic Restoration
+2612.22364 | Tue, 15 Dec 202 | Evaluation of Multilingual Competence in Multi-Turn Instruction Following for Low-Resource Languages
+2612.22376 | Tue, 15 Dec 202 | HyMFU-Net: Fuzzy Uncertainty-Aware Hybrid Feature Fusion for Multispectral Classification
+2612.22377 | Tue, 15 Dec 202 | Wrist2HR-Twin: A Physiology-Centred Inference Pipeline from Wrist Inertial Sensing to Interpretable Personalized Heart-Rate Trajectories
+2612.22387 | Tue, 15 Dec 202 | From Structural Distances to Metric Learning: A Conceptual Review of Architectural Floor Plan Retrieval Methods
+2612.22409 | Tue, 15 Dec 202 | No Forgetting to Recover: A Calibration Battery Dissolves the Apparent Training Dynamics of Iterating Judge-Label DPO
+2612.22468 | Tue, 15 Dec 202 | CASCADE: Calibration-Aligned, Structure-Aware, Self-Consistent Refinement of Noisy Knowledge Graphs
+2612.22475 | Tue, 15 Dec 202 | Rubric-as-a-Variable: A Large-Scale Controlled Study of Rubric Design Properties and LLM-Judge Reliability
+2612.22478 | Tue, 15 Dec 202 | RxMAS: An Evidence-Driven Multi-Agent System for Traceable Medication Recommendation
+2612.22491 | Tue, 15 Dec 202 | Divergence of Learning Dynamics and Compactification on Quiver Moduli
+2612.22517 | Tue, 15 Dec 202 | Latent Ring Inference Across Small-World Network Models
+2612.22527 | Tue, 15 Dec 202 | Evaluating and Improving Search Relevance in Two-sided Marketplaces with Human-Aligned Multimodal LLMs
+2612.22542 | Tue, 15 Dec 202 | Hierarchical LLM-as-a-Judge for Enterprise Model Governance: Risk-Aware ML Release Decisions through Context Engineering
+2612.22546 | Tue, 15 Dec 202 | Reconstructing Corporate Climate Disclosure Scores from Public Rules and Coarse Labels
+2612.22548 | Tue, 15 Dec 202 | Query Trees: A Measurement Theory for Auditing Brands in Generative Answers
+2612.22583 | Tue, 15 Dec 202 | Social Media Analysis in the Transformers Era: Insights and Recommendations from a COVID-19 Case Study on Multilingual Sentiment Analysis
+2612.22586 | Tue, 15 Dec 202 | RuleReveal: Deployment-Aware Diagnostic Benchmarks for Decision Agents
+2612.22597 | Tue, 15 Dec 202 | Pianoid: 3D Pianist Body Motion Generation from MIDI
+2612.22649 | Tue, 15 Dec 202 | ALiCE: Asymmetric Encoders for Composed Image Retrieval in Locked Spaces
+2612.22685 | Tue, 15 Dec 202 | A file-level catalog of cells and test conditions for leakage-aware machine learning on public battery data
+2612.22688 | Tue, 15 Dec 202 | Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading
+2612.22714 | Tue, 15 Dec 202 | DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving
+2612.22728 | Tue, 15 Dec 202 | Adaptive Multimodal Video Retrieval under Resource Constraints for Known-Item Search
+2612.22753 | Tue, 15 Dec 202 | Closing the Horizon Gaps in Sample-Efficient Offline Reinforcement Learning with Function Approximation
+2612.22756 | Tue, 15 Dec 202 | ActiveTool Discovery and Retrieval for LLM Agents: From Relevance toExecution
+2612.22770 | Tue, 15 Dec 202 | TEMPO-P: Evidence-Aware Temporal Path Optimization for Ordered Multimodal Event Retrieval in Video
+2612.22789 | Tue, 15 Dec 202 | When Linguistic Annotations Hurt Downstream MT: Causal Evidence from Interlinear Glossed Bribri
+2612.22800 | Tue, 15 Dec 202 | Does PROF Fix What It Claims? A Diagnostic Evaluation of Process Consistency Filtering in RLVR
+2612.22897 | Tue, 15 Dec 202 | DeepPCB: Can AI Models Function as Practical PCB Co-Designers?
+2612.22913 | Tue, 15 Dec 202 | Training-Seed Sensitivity in NeuralBoneReg: A Training- Free Distance-Grid Alternative
+2612.22932 | Tue, 15 Dec 202 | FiGen: Fine-Grained Generation for Interaction-Enhanced Pre-Ranking in Short-Video Search
+2612.22959 | Tue, 15 Dec 202 | AtomHarness: Atomic-Level Harnessing for Efficient Agentic Robots
+2612.22969 | Wed, 16 Dec 202 | SkillRefiner: Offline Skill Refinement from Historical Agent Traces
+2612.22970 | Wed, 16 Dec 202 | Pushdown Is Not Free: A Small-Scale Measurement of Storage-Side PII Redaction in Text-Cleaning Pipelines
+2612.22972 | Wed, 16 Dec 202 | Unsupervised Learning of Self-Consistent Dual Prices for Column Generation
+2612.22986 | Wed, 16 Dec 202 | Measure Once, Search Anywhere: Cross-GPU Energy Prediction for Sustainable Model Design
+2612.22992 | Wed, 16 Dec 202 | Cascade-Balanced Optimization: Learning to Interact with Rules for E-commerce Relevance Modeling
+2612.22995 | Wed, 16 Dec 202 | RoSC: Robust Semantic Communication for Cross-Modal Retrieval
+2612.22996 | Wed, 16 Dec 202 | What If Recommender Systems Were Circuits?
+2612.23001 | Wed, 16 Dec 202 | An Adaptive EEG Learning Framework for Early Mild Cognitive Impairment Detection Using Knowledge Distillation
+2612.23008 | Wed, 16 Dec 202 | Multimodal Learning Analytics for Engagement Pattern Recognition in Collaborative Learning
+2612.23009 | Wed, 16 Dec 202 | Decoding User Satisfaction from EEG During Generated Image Evaluation
+2612.23012 | Wed, 16 Dec 202 | QSTSENet: Lightweight Quantum Hybrid Architecture for EEG-based Cognitive Workload Detection
+2612.23014 | Wed, 16 Dec 202 | Understand Once, Retrieve Many Times: SAADI for Single-Pass Retrieval of Distributed Evidence in Long Documents
+2612.23017 | Wed, 16 Dec 202 | W3alpha: A News-to-Alpha Benchmark for Utility-Driven Web3 Recommendation and Trading Backtesting
+2612.23020 | Wed, 16 Dec 202 | OPTAgent: From Standalone Solvers to Deployment-Aware Solver Ecosystems
+2612.23029 | Wed, 16 Dec 202 | Blockchain-Enabled P2P Energy Trading in Interconnected Microgrids Using Hybrid PSO-DE Optimization
+2612.23039 | Wed, 16 Dec 202 | MPMMine Leaderboard: a platform for systematic evaluation of Mathematical Programming model mining algorithms
+2612.23041 | Wed, 16 Dec 202 | Fast Decisions Like Jev: Dissecting System One Modeling for Multimodal Medical Reasoning
+2612.23044 | Wed, 16 Dec 202 | From Description to Interactive VR Scene: An LLM Agent for Authoring Immersive Experiences
+2612.23045 | Wed, 16 Dec 202 | AME and PETRA: A Method for Federated Engineering Data Orchestration and Drawing-Based Parameter Extraction
+2612.23047 | Wed, 16 Dec 202 | Decoupling Calibration, Cross-Sectional Ranking, and Execution in Financial News Models
+2612.23053 | Wed, 16 Dec 202 | Scraping with Jev: hybrid web extraction with structured decisions
+2612.23060 | Wed, 16 Dec 202 | From Undersampling to Latent Shifts: Characterizing Spatiotemporal Degradation Sensitivity of a Frozen V-JEPA Encoder in Accelerated Cardiac Cine MRI
+2612.23078 | Wed, 16 Dec 202 | PreGuard: Pre-LLM Guardrails for Implicit Malicious Detection
+2612.23079 | Wed, 16 Dec 202 | One-Shot Collaborative Learning via Generative Data Synthesis
+2612.23085 | Wed, 16 Dec 202 | Reasoning Without Generation: Constraint Solving with a Frozen Decision Model and a Symbolic Controller
+2612.23086 | Wed, 16 Dec 202 | Can a weight editor still identify its target after quantization?
+2612.23087 | Wed, 16 Dec 202 | Asymmetric 2D Transform-Coding Autoencoders for Low-Compute LLM Weight Compression
+2612.23093 | Wed, 16 Dec 202 | PreSight: Single-Pass Multimodal Pre-Encoding for Fast Multi-Rate Video Coding
+2612.23106 | Wed, 16 Dec 202 | Would It Say That About Any System? Swap Tests Expose Generic Credit in LLM Threat-Model Evaluation
+2612.23108 | Wed, 16 Dec 202 | A Unified Taxonomy and Systematic Analysis of Drift Detection Tools
+2612.23168 | Wed, 16 Dec 202 | Subliminal Learning Leaves Traceable Representations in MNIST Autoencoders
+2612.23209 | Wed, 16 Dec 202 | Multimodal Authority Routing for Inference-Time Jailbreak Defense
+2612.23217 | Wed, 16 Dec 202 | Bundle Within, Hand Off Across: Decision Ownership for LLM Kernel Optimization
+2612.23219 | Wed, 16 Dec 202 | CoCo-Alpha: Continual Co-Evolving Long-Horizon Agentic On-Policy Self-Distillation for Alpha Mining
+2612.23242 | Wed, 16 Dec 202 | Sensitivity Is Not a Topic: A Topic-Decorrelated Arabic-English Benchmark for Prompt Data-Leakage Guardrails and the Shortcut It Still Contains
+2612.23249 | Wed, 16 Dec 202 | Semantics from Structure: Unsupervised Representation Learning from Multi-View Images via Distillation with Feature Fields
+2612.23252 | Wed, 16 Dec 202 | AnaMorph: Efficient Analog-Initialized Latent Transport for Probabilistic Downscaling across Regional Domains
+2612.23255 | Wed, 16 Dec 202 | HIVE-FL: Interactive System-Level Design-Space Exploration for Federated Vision on Heterogeneous Edge Cluster
+2612.23256 | Wed, 16 Dec 202 | Deep learning for community-scale emulation of hurricane-driven coastal flooding with generalized stratified sampling
+2612.23259 | Wed, 16 Dec 202 | BRUSH: Bottleneck Retrieval Using Stain-level Human-interpretable concepts
+2612.23275 | Wed, 16 Dec 202 | Validate, Diagnose, Distill: Meaning-First Evaluation of LLM Text Simplification for Accessible Psychosocial Counselling
+2612.23292 | Wed, 16 Dec 202 | Multimodal Foundation Models for Natural Hazard Monitoring and Forecasting: Methods, Benchmarks, and Perspectives
+2612.23300 | Wed, 16 Dec 202 | How Programmers Express Emotions About Coding Agents: An Exploratory Analysis of Comments on Critical YouTube Videos
+2612.23306 | Wed, 16 Dec 202 | Ask Twice: Turning a Frozen Quantile Forecaster into a Path Generator
+2612.23323 | Wed, 16 Dec 202 | Fewer Flags, More Silent Failures: Verifier-Guided Repair Shifts Risk onto the Human Reviewer of SLM-Written Clinical Workflows
+2612.23324 | Wed, 16 Dec 202 | Guarding Agentic Conversations: Safety based Guard Models and Multi-Label Benchmark for Realtime Agent-to-Agent Traffic
+2612.23378 | Wed, 16 Dec 202 | Understanding LLM Failures in Cyberbullying Detection and Participant-Role Classification
+2612.23406 | Wed, 16 Dec 202 | PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents
+2612.23422 | Wed, 16 Dec 202 | NeMo Safe Synthesizer: Multimodal Synthetic Time Series Generation for Sensitive Data
+2612.23441 | Wed, 16 Dec 202 | Efficiency or Collapse? Reward Shaping for Token-Efficient Mathematical Reasoning in GRPO Under Sparse Verifiable Rewards
+2612.23455 | Wed, 16 Dec 202 | Estimating counts and their uncertainty with generalized adjusted probabilistic classify and count
+2612.23469 | Wed, 16 Dec 202 | Automated Monetary Policy Sentiment Index (MPSI): A FinBERT-Driven Framework for Interpreting Central Bank Communications in the United States
+2612.23471 | Wed, 16 Dec 202 | Note to Self: Grounded Entity Memory for Conversational ASR
+2612.23488 | Wed, 16 Dec 202 | SPECTER3: Embeddings for Scientific Search and Patent Retrieval
+2612.23494 | Wed, 16 Dec 202 | QIFSXAI-CGM: Reliability-Aware Quantum-Inspired Feature Selection for Glucose Estimation and Glycemic State Classification from Multimodal Wearable Signals
+2612.23512 | Wed, 16 Dec 202 | MemForage: Learning to Forage in Structured Memory via Reinforcement Learning
+2612.23532 | Wed, 16 Dec 202 | CoKV: Accelerating Multi-Agent Serving with KV Page Ownership
+2612.23549 | Wed, 16 Dec 202 | Which Correct Answers Survive Quantisation? Paired Evidence from Ukrainian and English Questions in Small GGUF Language Models
+2612.23558 | Wed, 16 Dec 202 | Bridge-Duplex: Bridging Semantic and Generative Streams for Full-Duplex Speech-to-Speech Dialogue
+2612.23581 | Wed, 16 Dec 202 | Detecting errors in intent-and-slot extraction by small local language models with single-pass token scores
+2612.23599 | Wed, 16 Dec 202 | DocsQA: A Benchmark for Documentation Retrieval and Answer Coverage in Developer Support
+2612.23601 | Wed, 16 Dec 202 | VeriMA: Memory-Enhanced LLM Agents for Verilog Code Generation
+2612.23623 | Wed, 16 Dec 202 | RSI-Index: Large-Scale Evaluation Infrastructure for Recursive Self-Improvement
+2612.23642 | Wed, 16 Dec 202 | RelGraph-Judge: Verifying Inter-Claim Relations for Long-Form Factuality Evaluation
+2612.23664 | Wed, 16 Dec 202 | InDIM: Compact Encoders for Indian Languages
+2612.23676 | Wed, 16 Dec 202 | Unsupervised LSTM-Autoencoder for Credit Card Fraud Screening under a Fixed Review Budget
+2612.23681 | Wed, 16 Dec 202 | Are LLM Rankers Worth It? Compact Fine-Tuned Rankers on Two Financial Retrieval Tasks
+2612.23682 | Wed, 16 Dec 202 | Faithful but Wrong: Romanized Code-Mixed Queries Break Retrieval While Faithfulness Metrics Barely Move
+2612.23686 | Wed, 16 Dec 202 | PaRD-Act: Persona-as-Rationale Distillation for Activity-Chain Generation
+2612.23719 | Wed, 16 Dec 202 | Free-Energy-Inspired Tokenization of Antibody-Antigen Complexes
+2612.23737 | Wed, 16 Dec 202 | DeCaF: Decoder-Calibrated Flow Matching Preserves Stimulus Information in Synthetic Visual EEG
+2612.23747 | Wed, 16 Dec 202 | Fractional Score Probability Flows for Lévy Bridge Generative Models
+2612.23758 | Wed, 16 Dec 202 | Beyond Local Reconstruction: Transition Reconstruction for Quantizing Diffusion Models
+2612.23763 | Wed, 16 Dec 202 | Multimodal tactile dataset of 1,854 garments under motion-controlled robotic sliding
+2612.23778 | Wed, 16 Dec 202 | Online reinforcement learning of a flow-matching prior for generative aerodynamic design of an eVTOL
+2612.23780 | Wed, 16 Dec 202 | Reinforced Neural Processes: Learning Memory Policies for Efficient Sequential Prediction
+2612.23790 | Wed, 16 Dec 202 | Uncertainty-Aware Reward Modeling for Partial Label Disambiguation
+2612.23791 | Wed, 16 Dec 202 | SAFER: Saturation-Aware Supervision Allocation for Feedback-Conditioned Self-Distillation
+2612.23806 | Wed, 16 Dec 202 | AdaELF: Adaptive Sampling for Efficient Embedded Language Flows via Convergence-Aware Early Stopping and $\hat{x}_0$-Decoding
+2612.23813 | Wed, 16 Dec 202 | When HardNegatives Give Away the Answer in Cross-Modal Retrieval
+2612.23818 | Wed, 16 Dec 202 | Vector length shifts MTEB classification rankings under a fixed-penalty probe
+2612.23859 | Wed, 16 Dec 202 | Hinge: Learning Efficient Long-Horizon Software Agents from Compaction Boundaries
+2612.23866 | Wed, 16 Dec 202 | jina-decision-v1: Efficient Decisions from a Token the Language Model Never Generates
+2612.23873 | Wed, 16 Dec 202 | NERVE: Noise-Variability-Robust EEG Foundation Model with Soft Electrode-Cortical Interactions
+2612.23878 | Wed, 16 Dec 202 | Same Answer, Different Lesson: Defending On-Policy Distillation via Signal Decoupling
+2612.23880 | Wed, 16 Dec 202 | Tacit: Learning to Learn from a Poor Gradient for Forward-Only Document Internalization
+2612.23883 | Wed, 16 Dec 202 | Control First, Robustness Next: Decoupled Representation Learning for Visual RL Generalization
+2612.23917 | Wed, 16 Dec 202 | IG-FM: Imputation-Guided Flow Matching for Multivariate Time-Series Generation
+2612.23922 | Wed, 16 Dec 202 | From LLM Simulations to Targeting Decisions:Cross-Group Calibration
+2612.23942 | Wed, 16 Dec 202 | AnalogTriage: Repair-Routing Orchestration for Analog Circuit Generation with LLM Agents
+2612.23986 | Wed, 16 Dec 202 | Guidelines as Control Logic for Multimodal Sequential Clinical Decision-Making
+2612.23993 | Wed, 16 Dec 202 | Defending Agents against Indirect Prompt Injection with an Adaptive Taxonomy
+2612.24006 | Wed, 16 Dec 202 | Delay-Doppler-Aware Latent Flow Matching for Time-Varying Underwater Acoustic Channel Generation and Replay
+2612.24055 | Wed, 16 Dec 202 | Extracting Task-Specific Submodels from Large Language Models at the Neuron Level
+2612.24056 | Wed, 16 Dec 202 | From State Frames to Event Intervals: Anchor-Free 1D and 2D Heart Sound Localization with Partial-Span Auditing, Edge Trade-Offs, and Exploratory Systolic Murmur Probing
+2612.24061 | Wed, 16 Dec 202 | TutorForge: Learning to Assist, Not to Tell---A Self-Calibrating Multi-Turn Tutor for the Assistance Dilemma
+2612.24085 | Wed, 16 Dec 202 | From Label Smoothing to Label Relaxation
+2612.24087 | Wed, 16 Dec 202 | Criterion-Level LLM Judging Improves Human Alignment in Enterprise Evaluation
+2612.24101 | Wed, 16 Dec 202 | Reverse-Verify-then-Forward: Building Optimal Synthetic Data for Training Small Language Models on Incremental Clinical Note Generation
+2612.24115 | Wed, 16 Dec 202 | Redescription of Spatial Representations for Reinforcement Learning
+2612.24159 | Wed, 16 Dec 202 | The Compression Tax: An Audit of How Post-Training Quantization Redistributes Safety and Fairness Failures in Open Language Models
+2612.24160 | Wed, 16 Dec 202 | From Offline Trajectories to Online Adaptation: A Multimodal JEPA Pretraining Study on Pokemon Red
+2612.24164 | Wed, 16 Dec 202 | A Scalable Autoregressive Foundation Model for Versatile Cardiovascular Signal Generation
+2612.24190 | Wed, 16 Dec 202 | ReDAT: Reasoning-Enriched Description-Anchored Transfer for Open-Vocabulary Remote Sensing Scene Segmentation
+2612.24199 | Wed, 16 Dec 202 | Velocity-Profile Rescheduling of Pretrained Flow-Matching Image Generators at Small Step Budgets
+2612.24215 | Wed, 16 Dec 202 | SPOT: Spotting Product incOnsistencies Through Multimodal Representation Learning
+2612.24225 | Wed, 16 Dec 202 | Optimal Rates for Distribution Learning with Flow Matching on Compact Domains
+2612.24235 | Wed, 16 Dec 202 | ARISE: Rehearsing Robot Actions with a Self-Evolving Stage-Structured Skill Tree
+2612.24257 | Wed, 16 Dec 202 | Internalizing Sensorimotor Foresight Without Goal Images: Brain-Inspired Goal-Free Predictive JEPA Approaches Calibrated Visual Subgoal Ceilings
+2612.24258 | Wed, 16 Dec 202 | Highly Efficient Cache-Compliant Sequence Labelling Using Parallel Decision Probes
+2612.24260 | Wed, 16 Dec 202 | WANDER: Bridging Human Workflow and Automated Computer Use via Naturalistic Demonstrations and Enhanced Retrieval
+2612.24263 | Wed, 16 Dec 202 | Bienenelfe-Mini: A Small Open-Weight Mixture-of-Experts Model
+2612.24281 | Wed, 16 Dec 202 | Real-time Procedural Generation of Coherent Infinite Multi-biome 2D Landscapes
+2612.24283 | Wed, 16 Dec 202 | Orderbench: A Unified Benchmark for Temporal and Causal Reasoning Across Multimodal, World-Model, and Embodied AI Systems
+2612.24285 | Wed, 16 Dec 202 | Modular Representation Steering for Multi-Attribute LLM Alignment
+2612.24291 | Wed, 16 Dec 202 | ConciseQuant: Suppressing Redundant Reflection in Post-Training Quantization for Reasoning Models
+2612.24307 | Wed, 16 Dec 202 | SIEVE: Scalable Interpretability & EValuation Engine
+2612.24339 | Wed, 16 Dec 202 | SODA: Learning from Annotation Disagreement for Reliable Automated Assistance in Sperm Morphology Assessment
+2612.24351 | Wed, 16 Dec 202 | From Wasserstein Distances to Wasserstein Barycenters: Prediction-Space Ensembling in Set-Valued Knowledge Distillation
+2612.24385 | Wed, 16 Dec 202 | SALTQ: Saliency-Allocated Low-Bit Trainability for Quantized LLM Fine-Tuning
+2612.24402 | Wed, 16 Dec 202 | Concept-based Measures of Disentanglement for Interpretable Data Descriptions
+2612.24422 | Wed, 16 Dec 202 | CoFa-Plan: Compact Factorized World Models for Generative Visual Planning
+2612.24433 | Wed, 16 Dec 202 | Tangram-DGU: Benchmarking Design Generation and Understanding in Multimodal Large Language Models
+2612.24434 | Wed, 16 Dec 202 | MobiWeaver: A Multi-Agent Framework for Human Mobility Generation with Action-Level Credit Assignment
+2612.24442 | Wed, 16 Dec 202 | From Squeezing to Grounding: Visual Guided DPO for Multimodal Hallucination Mitigation
+2612.24451 | Wed, 16 Dec 202 | A Multi-Node Performance Evaluation of Shared Edge AI Inference
+2612.24460 | Wed, 16 Dec 202 | Small Enough for One Core: Multilingual Streaming TTS with 4.6M Parameters
+2612.24487 | Wed, 16 Dec 202 | Policy-Conditioned Future-Failure Monitoring for Learned Driving Policies in Vulnerable Road User Interactions
+2612.24496 | Wed, 16 Dec 202 | Vision-Language Instruction Tuning for Potato Blight Classification: From Label-Blind Observation to Differential Reasoning
+2612.24511 | Wed, 16 Dec 202 | Less Is More: Modern General Agent Paradigm
+2612.24571 | Wed, 16 Dec 202 | RH-H3 Infinite: Real-Time and Long-Horizon Audiovisual Generation with a 33B Diffusion Transformer
+2612.24578 | Wed, 16 Dec 202 | HistCaliper: A Scholar-Calibrated LLM Framework for Quantitative Historical Analysis via Idea Graph Induction
+2612.24580 | Wed, 16 Dec 202 | A Machine Learning Approach to Meteorite Spectral Classification
+2612.24603 | Wed, 16 Dec 202 | EvoDRL: Evolve, Distill, and Reinforce -- From Self-Evolving LLM Portfolios to Compact Students under Sparse Feedback
+2612.24607 | Wed, 16 Dec 202 | Done or Gone Wrong, at a Glance: An Online Judge for Closed-Loop Embodied Agents
+2612.24609 | Wed, 16 Dec 202 | Composed Image Retrieval for Cultural Heritage Collections through Query Reformulation with Generative Multimodal Large Language Models
+2612.24622 | Wed, 16 Dec 202 | Repair or Recall? Measuring Document Faithfulness with Counterfactual PDF Perturbations
+2612.24635 | Wed, 16 Dec 202 | Testable knowledge from past evaluations guides anomaly detector selection across processes
+2612.24647 | Wed, 16 Dec 202 | A Framework for Skill Gap Detection and Training Recommendation Using Large Language Models and Reasoning
+2612.24683 | Wed, 16 Dec 202 | Learning Output Partitions for Interpretable and Efficient Multivariate Conformal Prediction
+2612.24687 | Wed, 16 Dec 202 | Breaking the Orchestration Monoculture: Training Generalizable LLM Agents via Multi-Orchestration RL
+2612.24695 | Wed, 16 Dec 202 | NL2KS: Generating Kripke Structures from Natural Language
+2612.24710 | Wed, 16 Dec 202 | LadderTox: Selective Context Acquisition for Data-Minimizing Inference in AI-Assisted Moderation
+2612.24715 | Wed, 16 Dec 202 | Confidence-Routed Cascades From Encoders to Large Language Models for Fast Detection of Unsafe and Jailbreak Prompts
+2612.24781 | Wed, 16 Dec 202 | Efficient Concept-Level Representation Learning with Cross-Document Context Awareness
+2612.24796 | Wed, 16 Dec 202 | Dissecting Selective Control of Factual Attributes in Vision Language Models
+2612.24852 | Wed, 16 Dec 202 | FIWARE-Based Internet of Robotic Things (IoRT) Platform for Secure, Scalable, and Remote Clinical Monitoring of Neurodegenerative Patients
+2612.24854 | Wed, 16 Dec 202 | Some Rude Prompts Beat Polite Ones After Retries in Multilingual Code Generation and Repair
+2612.24877 | Wed, 16 Dec 202 | Form Bias in Information Retrieval and RAG: Preferences, Mechanisms, Mitigations, and Challenges
+2612.24898 | Wed, 16 Dec 202 | MOSS: Generative Super-Resolved Semantic Segmentation from Satellite Image Time Series
+2612.24915 | Wed, 16 Dec 202 | AMS-LayoutBench: Graded Physical Verification and Mismatch-Aware Evaluation of LLM Agents for Analog and Mixed-Signal Circuit Layout
+2612.24950 | Wed, 16 Dec 202 | Decoding Face Verification Decisions: A Locally Interpretable Boosted Features Approach in Video Archive Documentation
+2612.24954 | Wed, 16 Dec 202 | Generic Identification of Finite Luce Mixtures from Menu Variation
+2612.25016 | Wed, 16 Dec 202 | IDEdit: IDentity-Preserving Post-Training for Faithful Video Editing
+2612.25035 | Wed, 16 Dec 202 | Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning
+2612.25049 | Wed, 16 Dec 202 | Attributive Foundations: A Pre-Logical Theory of Attributed Structures and Lax Signature Squares
+2612.25066 | Wed, 16 Dec 202 | From Judge Scores to Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics
+2612.25069 | Wed, 16 Dec 202 | AnchorOpt: Structured Runtime Optimization in Agent Harnesses
+2612.25079 | Wed, 16 Dec 202 | Multiscale Scientific Machine Learning Needs Scale-Resolved Evaluation and Design
+2612.25084 | Wed, 16 Dec 202 | Pattern Storage and Retrieval in CA3-Inspired Spiking Neural Networks at Reduced Scales
+2612.25092 | Wed, 16 Dec 202 | Tokenizer Choice and the Measured AdamW--SGD Gap in Small Language Models
+2612.25141 | Wed, 16 Dec 202 | SafeUMM: Safety Alignment of Unified Multimodal Models with Learned Refinement and Utility-Aware Rewards

@@ -1,0 +1,1098 @@
+ 
+ Detecting errors in intent-and-slot extraction by small local language models with single-pass token scores 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related work 
+ 3 Methods 
+ 3.1 Data 
+ 3.2 Models and prompt 
+ 3.3 Parsing, format and correctness 
+ 3.4 Error scores 
+ 3.5 Evaluation 
+ 3.6 Analysis plan and exploratory analyses 
+ 3.7 Replication on new data 
+ 4 Results 
+ 4.1 Accuracy and output format 
+ 4.2 Rule checks 
+ 4.3 Token scores against disagreement 
+ 4.4 Output format and token aggregation 
+ 4.5 Controls and fitted combinations 
+ 4.6 Review budgets 
+ 4.7 Latency 
+ 4.8 Replication on new data 
+ 5 Discussion 
+ 6 Limitations 
+ 7 Conclusion 
+ References 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2612.23581v1 [cs.CL] 15 Dec 2026
+ Detecting errors in intent-and-slot extraction by small local language models with single-pass token scores
+ Oleksandr Kholodniak
+ Email:  o.o.kholodniak@khai.edu 
+ Corresponding author:  Corresponding author. ORCID: 0009-0000-1012-7361
+ Affiliation:  National Aerospace University “Kharkiv Aviation Institute”, 17 Vadyma Manka Str., Kharkiv, 61070, Ukraine
+ Oleksandr Prokhorov
+ Email:  o.prokhorov@khai.edu 
+ Note:  ORCID: 0000-0003-4680-4082
+ Affiliation:  National Aerospace University “Kharkiv Aviation Institute”, 17 Vadyma Manka Str., Kharkiv, 61070, Ukraine
+ Abstract
+ Small local language models can produce valid-looking records that disagree with benchmark annotations. Signals available at inference were compared for selecting such records for review. First, Qwen2.5-3B, Gemma 3 4B and Qwen2.5-7B extracted intents and slots for 1,000 requests from MASSIVE, with one greedy and four sampled replies each. The field score is the negative log-probability of the least probable intent or slot token of the greedy reply. Its area under the receiver operating characteristic curve (AUROC) for detecting wrong records was 0.80–0.83, against 0.60–0.69 for disagreement, the share of samples that differ from the greedy record. A replication, with protocol and decision rule published before its development, test and format calls, ran Qwen2.5-7B and Granite 4.1 3B on the 700 SNIPS test requests and 500 further MASSIVE requests. The field score exceeded disagreement by 0.17–0.20 AUROC in all four comparisons, every 95% interval above zero. There, all four samples repeated the greedy record for 59–71% of wrong records. At 30% review by rank, the field score selected 30–62 more annotation mismatches per 1,000 requests than disagreement, leaving 22–28% errors among accepted records; at 10%, all four intervals of the difference included zero. Summing the field-token scores ranked errors slightly better than taking the worst token. Removing the label before each example answer in the prompt nearly eliminated text around the record on Qwen2.5-3B and Gemma 3 4B. All requests were short and in English; all runs used one machine.
+ Keywords: 
+Language models , Information extraction , Slot filling , Uncertainty estimation , Token probability , Human review , Replication
+ 1 Introduction
+ Information systems increasingly use language models to turn free text into structured records: a request to a voice assistant becomes an intent with typed slots, an e-mail becomes a ticket, a complaint becomes a form. Small open models with three to eight billion parameters are attractive for this work because they run on a workstation and keep the request data inside the organisation. Their records are not always right, and a record that looks valid can still carry a wrong intent or a wrong slot. A system that passes such records on needs to decide, without the correct answer, which records to accept and which to send to an operator, and the operator can review only a limited share of them.
+ Three kinds of signal are available for this decision at run time: checks of the record against the schema and the ontology, the share of several sampled outputs that differ from the greedy output, and the probabilities the model assigns to the tokens of its own output. The checks and the token probabilities come with a single call; sampling needs further calls. Recent work has studied field-level confidence for structured extraction from documents with large proprietary or vision-language models [ 1 , 2 , 3 , 4 , 5 ] and for clinical extraction with open models [ 6 ] ; uncertainty estimates for function calls of open models have been benchmarked against sampling-based methods [ 7 ] , confidence of slot–value pairs has been estimated for dialogue state tracking [ 8 ] , and older work estimated record confidence for conditional random fields [ 9 ] . These studies give different rankings of token probabilities and agreement among samples across tasks, models and token sets.
+ This paper reports a paired comparison of these signals for one setting: intent-and-slot extraction from short English requests by small models run locally, where every signal is computed for the same greedy record and the evaluation unit is the whole record. In the first study, 1,000 test requests from MASSIVE [ 10 ] were processed by Qwen2.5-3B, Gemma 3 4B and Qwen2.5-7B; the study measures how well each signal ranks wrong records, how many errors an operator would catch at review budgets of 10–30%, and the wall-clock latency of the greedy call and of the four sampling calls. The comparison planned before the test run is complemented by an exploratory reanalysis of the stored outputs that tests the main result against simple controls and examines how token positions outside the record affect token scores. The second part is a replication on new data whose protocol, with its decision rule, was published before any development, test or format call of the replication: the full SNIPS test set [ 11 , 12 ] and 500 further MASSIVE requests were processed by Qwen2.5-7B and by Granite 4.1 3B, a model of a third family, and a paired change of the prompt tests the explanation of the output format suggested by the reanalysis.
+ In the planned comparison of the first study, the field score – the negative log-probability of the least probable intent, slot-type or slot-value token – exceeded record-level disagreement by 0.144–0.194 in the area under the receiver operating characteristic curve (AUROC). In the replication it did so by 0.173–0.197 in all four combinations of data set and model, each with a 95% interval above zero. The four samples repeated the greedy record for most wrong records. At a 30% review budget the field score caught 30–62 more errors per 1,000 requests than disagreement in the replication, while at 10% no difference was resolved in either study. In the exploratory reanalysis, tokens outside the record lowered the AUROC of whole-reply token scores on the two models that wrapped the record in a label or a code fence. In the replication, removing the label before each example answer in the prompt reduced such replies from 97 to 1 of 200 for Qwen2.5-3B and from 200 to 0 for Gemma 3 4B.
+ 2 Related work
+ Confidence for structured extraction. Culotta and McCallum [ 9 ] estimated the confidence of fields and whole multi-field records extracted by a conditional random field. For records, the product of field confidences ranked correct records slightly better than the minimum field confidence (average precision 0.858 versus 0.843), and a classifier on several features did best. Price et al. [ 13 ] describe a deployed spoken-language-understanding system for enterprise virtual agents in which a logistic-regression confidence model, trained on whether the whole predicted set of intents and entities matches the reference and using speech-recognition scores among its features, decides which utterances are handed off to human agents. Dong et al. [ 14 ] used the minimum predicted-token probability as one feature of a learned confidence score for a complete semantic parse. Stengel-Eskin and Van Durme [ 15 ] scored each dialogue parse by the lowest of the maximum token probabilities over the decoding steps of their parser and asked users to confirm a paraphrase of low-confidence parses. Hashimoto et al. [ 16 ] studied span-level confidence in generative sequence labelling, including slot filling on ATIS and SNIPS and semantic parsing on mTOP, with a fine-tuned mT5 model; they found that the decoder’s output probabilities were not the best calibrated estimate and that statistics from the top beam-search candidates reduced calibration error. The present study differs from Hashimoto et al. in the unit (whole records rather than spans), in the models (instruction-tuned models prompted with examples, not fine-tuned) and in the metric (ranking of wrong records and errors caught under a review budget rather than calibration). Sun et al. [ 8 ] evaluated confidence scores from softmax probabilities, raw token scores, verbalised confidence and their combination for the individual slot–value pairs predicted in dialogue state tracking on MultiWOZ 2.2, by the area under the receiver operating characteristic curve and by calibration error, and reported that fine-tuning an open-weight model for the task raised the area under the curve; the present study ranks whole greedy records and counts the errors caught at fixed review budgets.
+ CeRTS [ 6 ] uses the structure of JSON (JavaScript Object Notation) output to score several likely token sequences instead of the single generated one; on clinical feature extraction from discharge summaries it discriminated errors better than sample consistency for each of eight open models. Aguirre-Chavez et al. [ 17 ] extracted stenosis severity from radiology reports with Llama 3.3 70B; adding the smallest top-two token-probability gap among the stenosis categories of the segments with the highest predicted severity in each vessel to a clinical baseline raised the AUROC for extraction errors from 0.805 to 0.862, with no significant gain for disagreement between computed tomography and invasive angiography. CONSTRUCT [ 1 ] assigns trust scores to whole structured outputs and to individual fields to prioritise human review, compares them with average token log-probability and with judgements by a second model, and evaluates four structured-output data sets; it makes five verifier calls per output. ConfBench [ 2 ] evaluates entity-level confidence of vision-language models on degraded documents and proposes a review-budget metric; log-probability confidence was evaluated on the two open-weight models that expose token probabilities, and there the first token of an entity ranked errors better than the mean and the margin. Kumar [ 3 ] evaluates field confidence for invoice extraction with GPT-4o and reports an AUROC of 0.744 for self-consistency over five samples, 0.705 for mean log-probability and 0.928 for a classifier on several signals. FiReIQ [ 4 ] estimates field-level confidence for document extraction by reasoning vision-language models; in its baselines, agreement among three generations ranked wrong fields better than the minimum token log-probability of the extracted answer on both receipt and contract data, which is the opposite ordering to the one reported here. Srivastava and Casas Hernandez [ 5 ] align the token log-probabilities of vision-language models with the values of their JSON output and report an AUROC of 0.74–0.91 for the minimum token probability of a field on receipts and contracts with three models of 2.9–8 billion parameters, against 0.53–0.56 for verbalised confidence; their main comparison did not include agreement among repeated samples. Munim et al. [ 18 ] extracted handwritten Bengali land records with a locally deployed, fine-tuned Qwen2.5-VL-3B; a page qualified for a quick check only if the minimum value-token probability of every field reached 0.99 and no validation warning fired. Ye et al. [ 7 ] benchmarked uncertainty estimates for function calls on the Berkeley Function Calling Leaderboard with eight open models, among them Qwen2.5-3B, Qwen2.5-7B and Gemma 3 4B: the correctness of the greedy call was estimated, among other methods, from ten calls sampled at temperature 1, entropy-based multi-sample methods offered no clear advantage over the negative log-likelihood of the greedy output, and restricting that score to semantically meaningful tokens left its discrimination essentially unchanged; in their ablation, lowering the sampling temperature to 0.5 reduced the AUROC of the best multi-sample method. For greedy tool calls, Subramani et al. [ 19 ] excluded formatting tokens when multiplying token probabilities and reported little difference in preliminary experiments when the minimum was used instead. Field-level log-probabilities for structured outputs are also available in practitioner tools [ 20 ] .
+ Each element of the present design has a predecessor: whole records were scored by Culotta and McCallum [ 9 ] and, for intent-and-entity utterances routed to human agents, by Price et al. [ 13 ] ; whole structured outputs are scored for limited human review by CONSTRUCT [ 1 ] ; ConfBench [ 2 ] evaluates token log-probabilities of self-hosted open-weight models; the minimum token probability over a JSON value is the confidence studied by Srivastava and Casas Hernandez [ 5 ] ; the lowest of the stepwise maximum token probabilities scored whole semantic parses for user confirmation in Stengel-Eskin and Van Durme [ 15 ] ; and the log-likelihood of a greedy structured output was compared with sampling-based estimates for function calls by Ye et al. [ 7 ] , with three of the models used here; they also compared the methods at fixed rejection rates of 30 and 50% and found that the ordering at a fixed rate can differ from the ordering by AUROC. The token score itself is therefore not new. The present study contributes, for intent-and-slot records extracted from short requests by small quantised models run on one workstation, a paired comparison of rule checks, sampling disagreement and token scores for the same greedy record, evaluated by ranking quality and by the wrong records selected at fixed review budgets; an analysis of how the choice of token positions changes the ranking by token scores when the model writes text around the record, with a prompt edit that tests whether removing the label before each example answer changes that text; and a test of the main result on two benchmarks under a protocol published before the runs, with all replies released for reuse.
+ Uncertainty of generated text. Self-consistency [ 21 ] showed that the most frequent answer among sampled reasoning paths is more often correct than the greedy answer. SelfCheckGPT [ 22 ] uses disagreement among samples to detect hallucinated sentences and compares it with the average and the maximum token negative log-probability. Semantic entropy [ 23 ] targets confabulations, errors that vary arbitrarily between samples. For prompted intent-and-slot extraction, SFL-MTSC [ 24 ] aggregates several decoded semantic frames by self-consistency and evaluates the accuracy of the aggregated prediction; in its primary comparison the present study keeps the greedy record and uses the samples only to score it. Token-level uncertainty has been used to fact-check generated claims [ 25 ] , and weighting tokens by their relevance improves uncertainty estimates for free-form answers [ 26 ] . For models tuned with human feedback, verbalised confidence was better calibrated than token probabilities on question answering [ 27 ] . For two near-deterministic agents, a request-conditioned pointwise mutual information score from a surrogate model exceeded self-consistency by 0.14–0.19 AUROC, with identical tool calls across samples on 94–96% of requests [ 28 ] . Chauhan [ 29 ] classifies hallucinations by inter-sample consistency and token-level confidence and identifies the blind spots of each family of scorers. A survey [ 30 ] covers these families.
+ Structured output and selective prediction. Instruction-tuned models have been evaluated as few-shot intent classifiers and slot fillers, including an analysis of hallucinated labels and annotation inconsistencies [ 31 ] . Grammar-constrained decoding [ 32 ] and benchmarks of structured-output engines [ 33 ] concern conformance to a schema; an allowed intent or slot value can still be wrong. Selective classification evaluates a system that abstains on the riskiest inputs by the error among the inputs it accepts at a given coverage [ 34 ] ; here the abstained records go to an operator. On MASSIVE and on SNIPS in the split of Goo et al., Kotte [ 35 ] ranks the outputs of trained span taggers for deferral to a person and chooses a second model whose predictive distribution sharpens that ranking; the present study instead scores the records of prompted generative models from their own replies and samples.
+ Problem. For function calls, sampling-based estimates showed no consistent advantage in AUROC over the log-likelihood of the greedy output [ 7 ] . For small local models extracting intent-and-slot records, it is not known how rule checks, sampling disagreement and token probabilities from one call differ in ranking wrong records when all signals are scored on the same greedy record, how they differ in the number of wrong records an operator receives with a fixed review budget, and whether the comparison holds on new data when the analysis is fixed in advance. A second, narrower question is whether removing the label before each example answer in the prompt changes how often the model writes text around the record and the difference in AUROC between the worst token inside the JSON span, without its opening token, and the worst token of the whole reply.
+ 3 Methods
+ Sections 3.1–3.6 describe the first study and Section 3.7 the replication.
+ 3.1 Data
+ The study uses the English (en-US) part of MASSIVE 1.1 [ 10 ] , a benchmark of requests to a voice assistant localised from the Spoken Language Understanding Resource Package (SLURP) [ 36 ] and distributed under the CC BY 4.0 licence. Each request is annotated with one of 60 intents and with typed slots marked in the text; for example, “wake me up at five am this week” has the intent alarm_set and the slots time (“five am”) and date (“this week”). The ontology of the system – the intents, the 55 slot types and the slot types observed with each intent – was taken from the training split (11,514 requests). One thousand requests were drawn from the test split (2,974 requests) with seed 2026; the identifiers are listed in the repository. Forty development requests served as a pilot for the prompt and the parser.
+ 3.2 Models and prompt
+ Three instruction-tuned open models were run with Ollama 0.34.3 in 4-bit quantisation (Q4_K_M) on an Apple M1 Pro computer with 16 GB of memory (Table 1), with a context of 4,096 tokens and at most 256 output tokens. No greedy output reached that limit; two of the 12,000 sampled outputs did (Qwen2.5-3B), both cut off inside an unfinished record and therefore counted as disagreeing with the greedy record. The system message lists the allowed intents and slot types, describes the record as a JSON object with a string field intent and a list slots of objects with string fields type and value, asks for the record only, and gives one annotated training request per scenario (18 requests). The user message adds the eight training requests most similar to the input request by cosine similarity of their term-frequency–inverse-document-frequency (TF-IDF) vectors, with their annotations, and then the request. In both messages each worked example is written as a line “Request: …” followed by a line beginning with the label “JSON:” and the record. Retrieval of similar examples was added after the pilot. For every request each model produced one greedy output (temperature 0) with token log-probabilities and four outputs sampled at temperature 0.7 with seeds 1–4. Fig. 1 shows the pipeline.
+ Table 1: Models, prompt length and wall-clock latency per request (means over 1,000 requests). Tokens per call are the server’s prompt and output counts for the greedy call.
+ Model 
+ Ollama tag (digest) 
+ Tokens per greedy call 
+ Greedy call, s 
+ Four samples, s 
+ Qwen2.5-3B 
+ qwen2.5:3b-instruct (357c53fb659c) 
+ 1642 
+ 1.4 
+ 2.8 
+ Gemma 3 4B 
+ gemma3:4b (a2af6cc3eb7f) 
+ 1805 
+ 2.1 
+ 4.6 
+ Qwen2.5-7B 
+ qwen2.5:7b-instruct (845dbda0ea48) 
+ 1640 
+ 2.6 
+ 5.1 
+ Figure 1: Simulated review policy: the rule checks and the token scores require only one greedy model call, whereas disagreement requires four additional sampled replies; automatic acceptance means exclusion from review.
+ 3.3 Parsing, format and correctness
+ The parser reads the text from the first opening brace to the last closing brace of the reply, the JSON span, so that a label or a code fence around the record is ignored. A reply is called well-formed when its JSON span parses as an object with exactly the fields intent, a string, and slots, a list of objects each with exactly the string fields type and value; every analysis below uses this permissive parser. Because a strict interface would accept only replies that are entirely a JSON object, the study also reports how many replies pass strict parsing of the whole reply and the record accuracy under that rule, and how many replies contain text outside the JSON span.
+ A record is counted as correct when its intent equals the annotated intent and the multiset of its slots, as pairs of the type and the value, the value lower-cased and with whitespace normalised, equals the annotated multiset; a reply that is not well-formed counts as wrong. The criterion is strict: a slot value that differs from the annotated span by one word makes the record wrong. Wrong records are therefore mismatches with the MASSIVE annotation, and some of them are differences of annotation convention rather than errors a user would notice. Slot positions are ignored, so the accuracy is not comparable with published MASSIVE exact-match scores, which compare token-aligned annotations.
+ 3.4 Error scores
+ No score uses the annotation of the request being scored; the ontology and the worked examples come from the labelled training split, and the fitted combinations described below also need labelled records. A higher score means a more likely wrong record. Let x be the prompt, \hat{y}=(\hat{y}_{1},\ldots,\hat{y}_{T}) the T tokens of the greedy reply, and
+ \ell_{t}=-\log p(\hat{y}_{t}\mid\hat{y}_{ 
+ the negative log-probability of token t (natural logarithm) as returned by the inference server. T is the number of returned token and log-probability pairs; the output-token count reported by the server is larger by one on every greedy reply, and the score “output tokens” below uses T .
+ Rule checks R equal 1 if the greedy reply fails at least one check and 0 otherwise: the reply is well-formed; the intent and every slot type belong to the ontology; every slot type has been observed with the predicted intent in the training split; every slot value occurs in the normalised request as a substring, so a part of a word also passes; no slot is repeated.
+ Disagreement among K=4 samples y_{1},\ldots,y_{K} was measured in three ways. The planned score is the share of samples whose record differs from the greedy record,
+ D=1-\frac{1}{K}\sum_{k=1}^{K}\mathrm{I}\big(c(y_{k})=c(\hat{y})\big), 
+ where c(\cdot) is the canonical record (intent and sorted normalised slots), \mathrm{I}(\cdot) equals 1 when the condition holds and 0 otherwise, and a sample that is not well-formed never agrees. The Jaccard version averages, over the samples, 1-|B(\hat{y})\cap B(y_{k})|/|B(\hat{y})\cup B(y_{k})| , where B(\cdot) is the multiset made of the intent and the slots and a missing record gives a distance of 1. The entropy version is D_{H}=-\sum_{j}q_{j}\log q_{j} , where q_{j} is the share of the four samples that produce the j -th distinct record, unparsable samples forming one class. A request is unanimous when D=0 .
+ Token scores aggregate \ell_{t} over a set of token positions S : the worst token \max_{t\in S}\ell_{t} , the mean, or the sum \sum_{t\in S}\ell_{t} ; an empty set scores 0. A token belongs to a set when its characters overlap the stated characters. Five sets were used: all tokens; the JSON span; the JSON span without the one token that contains the opening brace; the characters from the first to the last intent, slot-type or slot-value string, punctuation between them included; and the field strings themselves, that is the characters of the intent, slot-type and slot-value strings, excluding quotes and field names. The two scores in the analysis plan are the sum over all tokens,
+ L_{\mathrm{seq}}=\sum_{t=1}^{T}\ell_{t}, 
+ and the worst field token,
+ L_{\mathrm{field}}=\max_{t\in F}\ell_{t}, 
+ where F is the set of field-string tokens. The probability of the least probable field token is p_{\min}=\exp(-L_{\mathrm{field}}) . A slot that the model omits has no value token, so the token scores can reflect an omission only through the other tokens. Token scores are computed from the emitted text whether or not the reply is well-formed: the five greedy replies that are not well-formed still contain field strings and keep non-zero field scores. Every greedy reply contained a JSON span; a reply without one would use all its tokens for the two JSON sets.
+ Controls without token probabilities were the number of output tokens; the number of predicted slots (0 for a reply that is not well-formed); the number of words in the request; the dissimilarity of the request to the training split, 1 minus the largest TF-IDF cosine similarity; and the share of the eight retrieved examples whose intent, or whose multiset of slot types, differs from the predicted record (1 for a reply that is not well-formed). The retrieved examples are the ones shown in the prompt. A greedy reply that is not well-formed is therefore flagged by R , disagrees with every sample ( D = 1, Jaccard distance 1) and has no predicted slots.
+ Fitted combinations are logistic regressions on several scores, scored out of fold with five folds within each model, so that no record is scored by a model fitted on it. The plan specified a five-fold cross-fitted logistic regression C on R , D and L_{\mathrm{field}} ; the October implementation fitted it on the raw values, standardised over all records. The reanalysis refitted combinations in which each feature is replaced by its mid-rank empirical distribution in the training folds and standardised with training-fold moments, using the same folds (seed 2026) for every feature set: R , D and L_{\mathrm{field}} ; the controls without token probabilities ( R , predicted slots, request words, output tokens, nearest-neighbour dissimilarity and the two retrieved-example scores); the one-call features, that is these seven controls and six token scores (worst, mean and sum over field tokens, worst and sum over the JSON span without the opening token, and L_{\mathrm{seq}} ); and the one-call features with the three disagreement scores added. Fitted combinations need labelled records and serve as a reference for what the signals carry together, not as a method that runs without annotation.
+ Rules first is a ranking that places every record flagged by R above all others and orders records within each group by L_{\mathrm{field}} . When more records are flagged than the budget allows, the flagged records with the highest L_{\mathrm{field}} are reviewed; this happens for Qwen2.5-3B at a 10% budget (123 flagged records, 100 reviewed).
+ 3.5 Evaluation
+ The ranking quality of a score is its AUROC: the probability that a randomly chosen wrong record scores higher than a randomly chosen correct one, ties counting one half. For a review policy, the share \beta of records with the highest scores is sent to review, with ties ordered by one random permutation (seed 2026) that is the same for every budget, and two quantities are reported for \beta = 10, 20 and 30%: the number of wrong records among the reviewed ones per 1,000 requests, and the error among the accepted records,
+ E(\beta)=\frac{N_{\mathrm{err}}(\beta)}{N_{\mathrm{acc}}(\beta)}, 
+ where N_{\mathrm{acc}}(\beta) is the number of accepted records and N_{\mathrm{err}}(\beta) the number of wrong ones among them. Reviewing a random share leaves the expected E(\beta) at the overall error rate. Review is assumed to correct every record it receives. Bootstrap intervals for budget quantities keep each request’s tie priority fixed.
+ The 95% confidence intervals (CI) are percentile bootstrap intervals over requests with 2,000 resamples and seed 2026 [ 37 ] . Differences between two scores are paired: both are computed on the same resampled requests. Intervals for fitted combinations are conditional on the out-of-fold predictions and do not include the variability of refitting; as a check on that variability, the repository reports the AUROC range over 20 fold assignments for each of the four combinations fitted in the exploratory reanalysis. Cost is reported as the number of model calls and the wall-clock latency of each request to the Ollama server, measured on the client: the greedy call came first and the four sampling calls followed with the same prompt while the model stayed loaded. The latency of requesting log-probabilities was not measured separately.
+ 3.6 Analysis plan and exploratory analyses
+ The analysis plan – models, sample, outcome, the scores R , D , L_{\mathrm{seq}} , L_{\mathrm{field}} and C , the paired contrasts L_{\mathrm{field}}-D and L_{\mathrm{field}}-R , and the review budgets – was fixed in writing after the pilot and before the test run on 2 October 2026, and SHA-256 hashes of the plan and of the code were recorded. The plan file is unchanged; several code files were changed afterwards, as listed in the repository’s change log, so the frozen code itself cannot be replayed, while the released code reproduces the October summary exactly from the stored outputs. The kinds of error, the grouping by p_{\min} , disagreement from fewer samples and the rules-first ranking were added after the test run. The format description, the token sets and aggregations other than the two planned scores, the alternative disagreement measures, the controls, the refitted combinations, errors caught per 1,000 requests and the robustness checks were chosen after the test results were known, use the stored replies, the MASSIVE annotations and the training examples without further model calls, and are exploratory; the addendum ADDENDUM.md in the repository, dated 24 November 2026, defines these analyses and names the contrasts reported with intervals. Those intervals are pointwise, without adjustment for multiple comparisons.
+ 3.7 Replication on new data
+ The replication tests the planned contrast L_{\mathrm{field}}-D on requests, a data set and a model that played no part in the first study. Its protocol ( REPLICATION_PROTOCOL.md in the repository) fixes the data, the models, the scores, the analyses and the decision rule. The protocol, the lists of requests and the code were committed and pushed to the public repository on 25 November 2026 (commit a1520e1), before any development, test or format call of the replication, and each of these runs records the commit it started from. Only feasibility checks preceded that commit: the admission check of the new model described below and checks of the pipeline on training requests.
+ Data. Two test sets were used. The first is the full test set of SNIPS [ 11 ] in the split of Goo et al. [ 12 ] : 700 requests to a voice assistant with seven intents. Its ontology (39 slot types) and its worked examples come from the SNIPS training split of 13,084 requests, and the slots were obtained from the published word-level tags. Twenty-six of the test requests have a text that also occurs in the training split, and for each of them the examples retrieved into the prompt included that training request with the same annotation; they were kept, and the contrast is repeated without them. The second set is 500 MASSIVE test requests drawn with seed 2027 from a pool of 1,958. The pool is the test split without the requests of the first study and without any request whose normalised text occurs in the training split, among the requests of the first study or among the 20 requests of the admission check described below. One hundred development requests per data set were drawn with the same seed. For MASSIVE they came from the 1,898 requests of the development split that remained after the same exclusions and the exclusion of the texts of the new test set; for SNIPS, from the 684 requests of the validation split whose text occurs neither in the training split nor in the test set. Resampling the requests of the first study indicated that samples of 500 and 700 requests could resolve AUROC differences of the size observed there, although smaller differences in review yield could remain unresolved.
+ Models. The primary models were Qwen2.5-7B, the model of the first study that wrote bare JSON, and Granite 4.1 3B (Ollama tag ibm/granite4.1:3b, digest 6fd349357287, 3.4 billion parameters, Q4_K_M), which belongs to a third model family. Granite was admitted by a check that was run on 24 November 2026, before the protocol was fixed, and is documented in it. On 20 MASSIVE development requests excluded from all sets, every greedy reply had to return a non-empty list of tokens whose strings reproduce the reply text, with finite log-probabilities, and at least 18 replies had to be well-formed. All 20 replies met the first condition, and all 20 were well-formed. The server version, the machine, the context and output limits, the construction of the prompt, the temperatures and the seeds were those of Section 3.2, and the parser, the correctness criterion and the scores those of Sections 3.3 and 3.4. For MASSIVE the system message is that of the first study (the file data/system_prompt.txt without its final line break); for SNIPS the system message gives one training request per intent, and the user message the eight most similar training requests. Each test request received one greedy call and four sampling calls per model; development requests received the greedy call only.
+ Primary analysis and decision rule. For each of the four cells – SNIPS and MASSIVE, each with Qwen2.5-7B and Granite 4.1 3B – the analysis is the paired difference between the AUROC of L_{\mathrm{field}} and that of D , with the interval of Section 3.5. A cell is complete when every expected call has exactly one accepted reply, and estimable when it contains both wrong and correct records and its difference and interval are finite. A complete, estimable cell replicates when the unrounded lower bound of its interval is above zero. If any of the four cells is incomplete or not estimable, the replication ends without a verdict; otherwise the result of the first study is called replicated when at least three cells replicate and not replicated when at most two do. Two sensitivity analyses repeat the contrast without the replies that are not well-formed and, for SNIPS, without the 26 training-text matches.
+ Secondary analyses of the primary cells are descriptive estimates without a success rule. Review yield is the difference between L_{\mathrm{field}} and D in wrong records caught per 1,000 requests and in the error among accepted records at budgets of 10, 20 and 30%. Two aggregation contrasts give the AUROC of the sum over field tokens and of the worst token over the JSON span without the opening token, each minus that of L_{\mathrm{field}} . The counts of unanimous requests and of records flagged by the rules are reported for each cell.
+ Threshold transport. For each cell, the 30th percentile of p_{\min} over the 100 development replies was computed and committed (commit a7d8d27) before the first test call. A test record is sent to review when its p_{\min} is below this threshold, and the realised share of reviewed records and the error among the accepted ones are reported.
+ Format check. The check tests whether the text outside the record depends on the label “JSON:” in the worked examples. Two hundred of the 500 MASSIVE test requests, drawn with seed 2028, were processed with greedy calls under two prompts: the labelled prompt of the first study and a bare prompt in which the label “JSON:” is removed from the line of every worked example and nothing else is changed. Four models were run: the two primary models, and Qwen2.5-3B and Gemma 3 4B, the two models that wrapped the record in the first study. For each model and prompt the analysis reports the share W of replies with a non-whitespace character outside the JSON span and the gap
+ G=A_{\mathrm{span}}-A_{\mathrm{all}}, 
+ where A_{\mathrm{span}} is the AUROC of the worst token over the JSON span without the opening token and A_{\mathrm{all}} the AUROC of the worst token over all tokens of the reply, each prompt being scored against its own outcomes. The dependence on the label is supported for a model when W is lower under the bare prompt and the upper bound of the interval of the change in G from the labelled to the bare prompt is below zero. A model with no wrapped reply under the labelled prompt, with fewer than 20 wrong or 20 correct records under either prompt, or with a change in G that cannot be estimated is reported as not informative. The dependence is called shared by the two models that wrapped in the first study only when each of them meets the support rule. For the two primary models the labelled replies are their greedy test replies; all bare calls were made after the labelled ones.
+ After the protocol was fixed, the replication comprised 400 development, 12,000 test and 1,200 format calls. Its intervals are pointwise, as in the first study.
+ 4 Results
+ Sections 4.1–4.7 report the first study and Section 4.8 the replication.
+ 4.1 Accuracy and output format
+ The three models chose the annotated intent for 85.5–88.7% of the requests, but only 52.9–60.9% of the records matched the annotation in full (Table 2). A plurality vote over the well-formed records among the greedy and four sampled outputs, with the earliest output winning ties, changed record accuracy by at most 0.5 percentage points for any model (53.3, 59.8 and 60.4%).
+ Table 2: Quality and format of the greedy records (1,000 requests per model). Text outside JSON, strict parse and well-formed are counts of replies; strict record accuracy counts a record as correct only if the whole reply is a JSON object. Slot precision and recall are computed over the slots of all requests together.
+ Model 
+ Record accuracy, % (95% CI) 
+ Intent accuracy, % 
+ Slot precision, % 
+ Slot recall, % 
+ Text outside JSON 
+ Strict parse 
+ Well-formed 
+ Record accuracy, strict, % 
+ Qwen2.5-3B 
+ 52.9 
+ (50.0; 56.0) 
+ 85.5 
+ 59.7 
+ 71.9 
+ 517 
+ 480 
+ 996 
+ 25.0 
+ Gemma 3 4B 
+ 59.9 
+ (57.1; 62.9) 
+ 87.8 
+ 68.3 
+ 70.0 
+ 1000 
+ 0 
+ 1000 
+ 0.0 
+ Qwen2.5-7B 
+ 60.9 
+ (57.7; 63.8) 
+ 88.7 
+ 68.4 
+ 76.5 
+ 0 
+ 999 
+ 999 
+ 60.9 
+ Five of the 3,000 greedy replies were not well-formed. Gemma 3 4B put text outside the record in every reply: 68 replies wrapped the record in a code fence and the other 932 began with the label “JSON:”. Qwen2.5-3B did so in 517 replies, each time with the label “JSON:” before the record (in two of them after a repeated request line), and Qwen2.5-7B in none. Strict parsing of the whole reply succeeded for 480, 0 and 999 replies, so 1,521 of the 3,000 replies are not valid JSON as a whole even though 2,995 are well-formed in the sense above; under a strict interface, record accuracy would fall to 25.0% for Qwen2.5-3B and to 0% for Gemma 3 4B.
+ The most frequent kind of mismatch was an extra slot, found in 42.4–60.7% of the wrong records (Table 3). A wrong intent occurred in 28.6–30.4% of the wrong records and a missing slot in 23.3–37.2%. A record can contain several kinds, so the shares add up to more than 100%. At a 30% review budget, L_{\mathrm{field}} selected a smaller share of the wrong records with a missing slot than of those with an extra slot on all three models: 51.3 against 55.2, 41.6 against 60.6 and 54.9 against 61.4%. The kinds are assigned after exact matches are removed: an annotated and a predicted slot with the same value and different types count as a wrong slot type, two slots of the same type where one normalised value contains the other as a wrong slot boundary, and what remains as missing or extra slots. Table 3 gives these five kinds as shares of all wrong records; the denominators include the four replies of Qwen2.5-3B and the one reply of Qwen2.5-7B that are not well-formed.
+ Table 3: Kinds of mismatch with the annotation: share of the wrong records that contain each kind, %.
+ Kind of mismatch 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ Wrong intent 
+ 29.9 
+ 30.4 
+ 28.6 
+ Missing slot 
+ 25.3 
+ 37.2 
+ 23.3 
+ Extra slot 
+ 60.7 
+ 42.4 
+ 48.3 
+ Wrong slot type 
+ 10.8 
+ 10.7 
+ 9.0 
+ Wrong slot boundary 
+ 17.4 
+ 20.9 
+ 24.0 
+ 4.2 Rule checks
+ The rules flagged 12.3% of the records of Qwen2.5-3B and 5.7–5.8% of the records of the other two models; 96.5–99.2% of the flagged records were wrong, but they made up only 14.1–25.9% of all wrong records (Table 4). The most frequent violation was a slot type never observed with the predicted intent; five flagged replies were not well-formed. A wrong but admissible intent, or an extra slot of an admissible type whose value occurs in the request, passes every check.
+ Table 4: Rule checks.
+ Model 
+ Flagged by rules, % 
+ Wrong among flagged, % 
+ Wrong records flagged, % 
+ Qwen2.5-3B 
+ 12.3 
+ 99.2 
+ 25.9 
+ Gemma 3 4B 
+ 5.8 
+ 98.3 
+ 14.2 
+ Qwen2.5-7B 
+ 5.7 
+ 96.5 
+ 14.1 
+ 4.3 Token scores against disagreement
+ Table 5 gives the AUROC of the single scores. The planned field score L_{\mathrm{field}} reached 0.835, 0.796 and 0.820, and the planned disagreement D 0.691, 0.602 and 0.627. The planned contrasts favoured L_{\mathrm{field}} over D by 0.144 (0.117; 0.170), 0.194 (0.164; 0.221) and 0.193 (0.164; 0.222), and over R by 0.206–0.251 (Table 7). The alternative disagreement measures did not change this: the Jaccard and entropy versions were within 0.002 of D on every model. Every token score restricted to the JSON span or to the field strings (Table 6) had a higher AUROC than each of the three disagreement measures on every model. Over the whole reply of Qwen2.5-3B, the worst token and the mean reached only 0.660 and 0.670, below the 0.691 of D , for a reason given in Section 4.4.
+ Table 5: AUROC of single scores for detecting wrong records (95% CI). All scores except the last six need no token probabilities.
+ Score 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ R , rules 
+ 0.629 (0.609; 0.650) 
+ 0.570 (0.554; 0.589) 
+ 0.569 (0.552; 0.586) 
+ D , disagreement (record) 
+ 0.691 (0.664; 0.717) 
+ 0.602 (0.580; 0.625) 
+ 0.627 (0.604; 0.653) 
+ Disagreement, Jaccard 
+ 0.692 (0.666; 0.717) 
+ 0.602 (0.580; 0.626) 
+ 0.628 (0.605; 0.654) 
+ D_{H} , disagreement, entropy 
+ 0.689 (0.664; 0.715) 
+ 0.600 (0.578; 0.624) 
+ 0.628 (0.605; 0.655) 
+ Output tokens 
+ 0.700 (0.666; 0.732) 
+ 0.641 (0.607; 0.675) 
+ 0.676 (0.642; 0.709) 
+ Predicted slots 
+ 0.677 (0.644; 0.707) 
+ 0.632 (0.599; 0.663) 
+ 0.653 (0.623; 0.685) 
+ Request words 
+ 0.614 (0.580; 0.648) 
+ 0.621 (0.586; 0.656) 
+ 0.609 (0.573; 0.645) 
+ Nearest-neighbour dissimilarity 
+ 0.705 (0.674; 0.737) 
+ 0.714 (0.684; 0.747) 
+ 0.715 (0.685; 0.749) 
+ Retrieved intents differ 
+ 0.678 (0.646; 0.709) 
+ 0.662 (0.628; 0.696) 
+ 0.651 (0.616; 0.686) 
+ Retrieved slot types differ 
+ 0.800 (0.773; 0.826) 
+ 0.752 (0.722; 0.782) 
+ 0.763 (0.733; 0.793) 
+ L_{\mathrm{seq}} , sum over all tokens 
+ 0.751 (0.721; 0.781) 
+ 0.661 (0.627; 0.698) 
+ 0.842 (0.815; 0.866) 
+ Worst token, all tokens 
+ 0.660 (0.626; 0.694) 
+ 0.642 (0.606; 0.679) 
+ 0.831 (0.804; 0.857) 
+ Worst token, JSON span 
+ 0.733 (0.702; 0.763) 
+ 0.753 (0.722; 0.786) 
+ 0.831 (0.804; 0.857) 
+ Worst token, JSON span without opening token 
+ 0.822 (0.793; 0.848) 
+ 0.793 (0.767; 0.821) 
+ 0.831 (0.804; 0.857) 
+ L_{\mathrm{field}} , worst field token 
+ 0.835 (0.808; 0.860) 
+ 0.796 (0.768; 0.823) 
+ 0.820 (0.793; 0.847) 
+ Sum over field tokens 
+ 0.844 (0.818; 0.868) 
+ 0.798 (0.771; 0.826) 
+ 0.828 (0.802; 0.854) 
+ All four samples repeated the greedy record for 742, 873 and 853 of the 1,000 requests, and 257, 302 and 273 of these unanimous records were wrong, that is 54.6, 75.3 and 69.8% of all wrong records. These records receive the lowest score under all three agreement-based measures used here, which therefore cannot separate them from correct records; a measure that compared the content of the sampled records with the request could still do so. Computed from the first one to four samples, the AUROC of D rose from 0.619 to 0.691, from 0.561 to 0.602 and from 0.552 to 0.627 (Fig. 2).
+ Figure 2: AUROC of disagreement computed from the first one to four samples, with the field score L_{\mathrm{field}} and the rule checks R for reference.
+ 4.4 Output format and token aggregation
+ The token scores depend strongly on which tokens they include (Table 6, Fig. 3). On Qwen2.5-7B, whose replies were bare JSON, every token set gave an AUROC between 0.819 and 0.842, and the sum over all tokens, L_{\mathrm{seq}} , was above L_{\mathrm{field}} by 0.022 (0.006; 0.038). On Qwen2.5-3B and Gemma 3 4B the worst token over the whole reply reached only 0.660 and 0.642. For Qwen2.5-3B it lay before the JSON span in 341 replies, was the token containing the opening brace in 325 and lay in the rest of the span in 334; for Gemma 3 4B the counts were 783, 3 and 199, with 15 after the span; for Qwen2.5-7B they were 0, 5 and 995. Restricting the worst token to the JSON span raised its AUROC to 0.733 and 0.753 on the first two models, and dropping the single token that contains the opening brace raised it further to 0.822 and 0.793. On Gemma 3 4B the label or the code fence always came before that token; the brace token was nevertheless the least probable token inside the JSON span in 408 replies, and removing it changed the AUROC by 0.040. These are ablations on fixed outputs: they show which token positions lower the ranking, not why the models produced them.
+ Table 6: AUROC of token scores by token set, for the worst token / mean / sum of negative log-probabilities.
+ Token set 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ All tokens 
+ 0.660 / 0.670 / 0.751 
+ 0.642 / 0.632 / 0.661 
+ 0.831 / 0.828 / 0.842 
+ JSON span 
+ 0.733 / 0.729 / 0.778 
+ 0.753 / 0.749 / 0.765 
+ 0.831 / 0.828 / 0.842 
+ JSON span without opening token 
+ 0.822 / 0.821 / 0.842 
+ 0.793 / 0.790 / 0.798 
+ 0.831 / 0.827 / 0.842 
+ First to last field string 
+ 0.847 / 0.847 / 0.859 
+ 0.800 / 0.795 / 0.803 
+ 0.833 / 0.825 / 0.841 
+ Field strings 
+ 0.835 / 0.835 / 0.844 
+ 0.796 / 0.793 / 0.798 
+ 0.820 / 0.819 / 0.828 
+ Figure 3: AUROC of token scores for the five token sets of Table 6 and three aggregations; the horizontal line is the planned disagreement D .
+ Once the tokens outside the span and the opening token are excluded, the differences between aggregations and token sets are smaller. The worst token over the JSON span without the opening token minus L_{\mathrm{field}} was −0.013 (−0.027; 0.003), −0.003 (−0.020; 0.015) and +0.011 (−0.006; 0.029) (Table 7). The sum over field tokens was above their worst token on all three models, by 0.009 (0.006; 0.012), 0.003 (0.001; 0.004) and 0.008 (0.005; 0.011); the mean was within 0.003 of the worst token. On Qwen2.5-3B these three sets still spanned AUROC values from 0.821 to 0.859 across aggregations. The worst field token is therefore one workable aggregation among several and was not the highest. The descriptive grid of Table 6 is highest for the sum from the first to the last field string on two models, but this set was not among the named contrasts.
+ Within Qwen2.5-3B, the only model that produced both formats, the field score ranked wrong records with an AUROC of 0.864 among the 517 replies with text outside the record and 0.804 among the 483 bare replies, and the worst token over the whole reply reached 0.691 and 0.627. The error rates of the two groups were similar (238 of 517 and 233 of 483 records wrong). The whole-reply worst token thus ranked poorly also on the bare replies of this model, where the token containing the opening brace is the first token of the reply.
+ Table 7: Paired AUROC differences (95% CI). The first two rows are the contrasts of the analysis plan; the third was computed in the original analysis but not named in the plan; the others are the exploratory contrasts named in the addendum.
+ AUROC difference 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ L_{\mathrm{field}}-D (planned) 
+ +0.144 
+ (+0.117; +0.170) 
+ +0.194 
+ (+0.164; +0.221) 
+ +0.193 
+ (+0.164; +0.222) 
+ L_{\mathrm{field}}-R (planned) 
+ +0.206 
+ (+0.173; +0.235) 
+ +0.225 
+ (+0.194; +0.255) 
+ +0.251 
+ (+0.222; +0.282) 
+ L_{\mathrm{seq}}-L_{\mathrm{field}} 
+ −0.083 
+ (−0.109; −0.056) 
+ −0.134 
+ (−0.167; −0.101) 
+ +0.022 
+ (+0.006; +0.038) 
+ Field sum − field worst 
+ +0.009 
+ (+0.006; +0.012) 
+ +0.003 
+ (+0.001; +0.004) 
+ +0.008 
+ (+0.005; +0.011) 
+ JSON without opening token, worst − field worst 
+ −0.013 
+ (−0.027; +0.003) 
+ −0.003 
+ (−0.020; +0.015) 
+ +0.011 
+ (−0.006; +0.029) 
+ Field worst − all-token worst 
+ +0.175 
+ (+0.140; +0.208) 
+ +0.154 
+ (+0.120; +0.189) 
+ −0.011 
+ (−0.029; +0.006) 
+ Field worst − retrieved slot types 
+ +0.035 
+ (+0.006; +0.064) 
+ +0.044 
+ (+0.010; +0.077) 
+ +0.058 
+ (+0.026; +0.090) 
+ Field worst − fitted, no probabilities 
+ −0.015 
+ (−0.042; +0.012) 
+ −0.009 
+ (−0.040; +0.021) 
+ +0.013 
+ (−0.015; +0.040) 
+ Fitted one-call − field worst 
+ +0.059 
+ (+0.041; +0.076) 
+ +0.052 
+ (+0.033; +0.071) 
+ +0.046 
+ (+0.028; +0.063) 
+ Fitted one-call − fitted, no probabilities 
+ +0.044 
+ (+0.029; +0.060) 
+ +0.043 
+ (+0.025; +0.060) 
+ +0.058 
+ (+0.039; +0.078) 
+ Fitted one-call and sampling − fitted one-call 
+ −0.001 
+ (−0.005; +0.002) 
+ −0.004 
+ (−0.006; −0.002) 
+ −0.001 
+ (−0.003; +0.001) 
+ 4.5 Controls and fitted combinations
+ Several scores that use no token probabilities ranked wrong records better than disagreement (Table 5). The dissimilarity of the request to its nearest training request reached 0.705–0.715 on all three models, and the share of retrieved examples whose slot types differ from the predicted record reached 0.800, 0.752 and 0.763. The second score compares the prediction with examples that were part of the prompt; a record that departs from them is more often wrong. It remained below L_{\mathrm{field}} by 0.035 (0.006; 0.064), 0.044 (0.010; 0.077) and 0.058 (0.026; 0.090). The number of output tokens and of predicted slots alone reached 0.632–0.700, so record length carries part of the information. Within strata of the predicted slot count, L_{\mathrm{field}} stayed above D in every stratum of every model (Table 8).
+ Table 8: Records by predicted slot count: requests / wrong records / AUROC of L_{\mathrm{field}} / AUROC of D .
+ Predicted slots 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ 0 
+ 223 / 53 / 0.817 / 0.613 
+ 287 / 67 / 0.727 / 0.587 
+ 265 / 54 / 0.779 / 0.609 
+ 1 
+ 465 / 208 / 0.829 / 0.664 
+ 479 / 205 / 0.823 / 0.606 
+ 457 / 181 / 0.816 / 0.600 
+ 2 or more 
+ 312 / 210 / 0.751 / 0.711 
+ 234 / 129 / 0.697 / 0.591 
+ 278 / 156 / 0.746 / 0.635 
+ The October implementation of C , fitted on the raw values of R , D and L_{\mathrm{field}} , did not exceed L_{\mathrm{field}} : the paired difference in the October summary was −0.003 (−0.022; 0.014), −0.073 (−0.099; −0.045) and −0.021 (−0.039; −0.004); Table 9 gives the AUROC of each combination with its own interval. That result depends on how the combination is parameterised. With the same three features, a rank transform and standardisation fitted within the training folds gave 0.867, 0.808 and 0.830. A combination of all controls without token probabilities, fitted on labelled records, reached 0.849, 0.805 and 0.808; L_{\mathrm{field}} minus this combination was −0.015 (−0.042; 0.012), −0.009 (−0.040; 0.021) and +0.013 (−0.015; 0.040) (Table 7). Adding the token scores to these controls – the one-call combination – raised the AUROC to 0.893, 0.848 and 0.866, by 0.043–0.058 over the controls alone with intervals that exclude zero. Adding the three disagreement scores changed the out-of-fold AUROC by −0.001 (−0.005; 0.002), −0.004 (−0.006; −0.002) and −0.001 (−0.003; 0.001). This shows no gain in AUROC, but it is not an equivalence test, and at a 20% budget on Qwen2.5-7B the fit with sampling caught one more error (Table 10). Over 20 fold assignments the one-call combination ranged from 0.888 to 0.895, from 0.845 to 0.853 and from 0.861 to 0.866. In these data, combining the signals helped when the features were rank-transformed within the training folds; the combination requires labelled records, which a deployed system would have to collect.
+ Table 9: AUROC of fitted combinations and of the rules-first ranking (95% CI; for fitted scores, conditional on the out-of-fold predictions).
+ Score 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ C as in October ( R , D , L_{\mathrm{field}} ; raw values) 
+ 0.831 (0.805; 0.857) 
+ 0.723 (0.690; 0.757) 
+ 0.799 (0.769; 0.831) 
+ R , D , L_{\mathrm{field}} ; in-fold rank transform 
+ 0.867 (0.843; 0.889) 
+ 0.808 (0.781; 0.835) 
+ 0.830 (0.803; 0.855) 
+ Controls without token probabilities 
+ 0.849 (0.825; 0.872) 
+ 0.805 (0.778; 0.832) 
+ 0.808 (0.781; 0.835) 
+ One-call features 
+ 0.893 (0.873; 0.913) 
+ 0.848 (0.824; 0.871) 
+ 0.866 (0.842; 0.889) 
+ One-call and sampling features 
+ 0.892 (0.872; 0.912) 
+ 0.844 (0.820; 0.868) 
+ 0.865 (0.842; 0.887) 
+ Rules first, then L_{\mathrm{field}} 
+ 0.864 (0.841; 0.886) 
+ 0.810 (0.783; 0.837) 
+ 0.830 (0.804; 0.856) 
+ Removing the eight test requests whose normalised text also occurs in the training split, and therefore among the retrieved examples, left L_{\mathrm{field}} at 0.834, 0.794 and 0.819 and D at 0.691, 0.601 and 0.627.
+ 4.6 Review budgets
+ At a 10% budget, L_{\mathrm{field}} and D caught almost the same number of wrong records per 1,000 requests (Tables 10 and 11, Fig. 4): 91 and 90, 86 and 82, 83 and 83, with all three intervals of the difference including zero (Table 12). At 30%, L_{\mathrm{field}} caught 241, 207 and 223 against 229, 157 and 166 for D ; the paired difference was 12 (−3; 30) for Qwen2.5-3B, whose interval includes zero, and 50 (33; 66) and 57 (40; 75) for the other two models. The error among accepted records at 30% was 32.9% (29.0; 36.6), 27.7% (24.3; 30.9) and 24.0% (20.4; 27.9) with L_{\mathrm{field}} , against 34.6% (31.1; 38.1), 34.9% (31.4; 38.0) and 32.1% (29.1; 35.7) with D and an overall error of 47.1, 40.1 and 39.1%. The October combination C caught 255, 215 and 223 wrong records at 30%, more than L_{\mathrm{field}} on the first two models. The sum over field tokens caught slightly more errors than L_{\mathrm{field}} at 10%, and its gain over D at that budget was 8, 7 and 10 errors per 1,000 requests, with an interval including zero for Gemma 3 4B (Table 12). The fitted one-call combination caught at least as many errors as each unfitted score in Table 10 at every budget, 271, 236 and 237 at 30%, which is 42–79 more than D . At 30%, disagreement with the retrieved slot types caught one more wrong record than L_{\mathrm{field}} on Qwen2.5-3B (242 against 241), one fewer on Gemma 3 4B (206 against 207) and 20 fewer on Qwen2.5-7B (203 against 223). At the same budget L_{\mathrm{field}} alone sent one of the five replies that were not well-formed to review; an application that needs structurally valid records must handle parsing failures separately, for example with the rule checks, which flagged all five.
+ Table 10: Wrong records among the reviewed ones per 1,000 requests at review budgets of 10 / 20 / 30%.
+ Score 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ No signal (random order, expected) 
+ 47 / 94 / 141 
+ 40 / 80 / 120 
+ 39 / 78 / 117 
+ R , rules 
+ 99 / 147 / 190 
+ 71 / 104 / 140 
+ 65 / 101 / 139 
+ D , disagreement 
+ 90 / 167 / 229 
+ 82 / 121 / 157 
+ 83 / 132 / 166 
+ Retrieved slot types differ 
+ 81 / 169 / 242 
+ 86 / 163 / 206 
+ 79 / 156 / 203 
+ L_{\mathrm{field}} 
+ 91 / 164 / 241 
+ 86 / 152 / 207 
+ 83 / 160 / 223 
+ Field sum 
+ 98 / 170 / 245 
+ 89 / 153 / 209 
+ 93 / 164 / 224 
+ Rules first, then L_{\mathrm{field}} 
+ 99 / 186 / 255 
+ 92 / 156 / 216 
+ 94 / 164 / 223 
+ C as in October (raw values) 
+ 99 / 185 / 255 
+ 93 / 161 / 215 
+ 92 / 163 / 223 
+ Fitted, no probabilities 
+ 99 / 184 / 257 
+ 89 / 164 / 221 
+ 92 / 161 / 219 
+ Fitted, one call 
+ 99 / 193 / 271 
+ 94 / 170 / 236 
+ 95 / 175 / 237 
+ Fitted, one call and sampling 
+ 99 / 193 / 267 
+ 91 / 166 / 234 
+ 94 / 176 / 237 
+ Table 11: Error among accepted records at review budgets of 10 / 20 / 30%, %.
+ Score 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ No signal (random order, expected) 
+ 47.1 / 47.1 / 47.1 
+ 40.1 / 40.1 / 40.1 
+ 39.1 / 39.1 / 39.1 
+ R , rules 
+ 41.3 / 40.5 / 40.1 
+ 36.7 / 37.1 / 37.3 
+ 36.2 / 36.3 / 36.0 
+ D , disagreement 
+ 42.3 / 38.0 / 34.6 
+ 35.4 / 35.0 / 34.9 
+ 34.2 / 32.4 / 32.1 
+ Retrieved slot types differ 
+ 43.3 / 37.8 / 32.7 
+ 35.0 / 29.8 / 27.9 
+ 34.7 / 29.4 / 26.9 
+ L_{\mathrm{field}} 
+ 42.2 / 38.4 / 32.9 
+ 35.0 / 31.1 / 27.7 
+ 34.2 / 28.9 / 24.0 
+ Field sum 
+ 41.4 / 37.6 / 32.3 
+ 34.7 / 31.0 / 27.4 
+ 33.1 / 28.4 / 23.9 
+ Rules first, then L_{\mathrm{field}} 
+ 41.3 / 35.6 / 30.9 
+ 34.3 / 30.6 / 26.4 
+ 33.0 / 28.4 / 24.0 
+ C as in October (raw values) 
+ 41.3 / 35.8 / 30.9 
+ 34.2 / 30.0 / 26.6 
+ 33.2 / 28.5 / 24.0 
+ Fitted, no probabilities 
+ 41.3 / 35.9 / 30.6 
+ 34.7 / 29.6 / 25.7 
+ 33.2 / 28.8 / 24.6 
+ Fitted, one call 
+ 41.3 / 34.8 / 28.6 
+ 34.1 / 28.9 / 23.6 
+ 32.9 / 27.0 / 22.0 
+ Fitted, one call and sampling 
+ 41.3 / 34.8 / 29.1 
+ 34.4 / 29.4 / 23.9 
+ 33.0 / 26.9 / 22.0 
+ Figure 4: Wrong records caught per 1,000 requests as a function of the share sent to review.
+ Table 12: Paired differences in wrong records caught per 1,000 requests (95% CI).
+ Difference 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ L_{\mathrm{field}}-D , 10% 
+ +1 (−7; +9) 
+ +4 (−4; +13) 
+ +0 (−6; +8) 
+ L_{\mathrm{field}}-D , 20% 
+ −3 (−14; +8) 
+ +31 (+14; +44) 
+ +28 (+14; +41) 
+ L_{\mathrm{field}}-D , 30% 
+ +12 (−3; +30) 
+ +50 (+33; +66) 
+ +57 (+40; +75) 
+ Field sum − D , 10% 
+ +8 (+2; +15) 
+ +7 (−2; +14) 
+ +10 (+2; +16) 
+ Field sum − D , 30% 
+ +16 (+0; +32) 
+ +52 (+35; +68) 
+ +58 (+42; +76) 
+ Fitted one-call − D , 10% 
+ +9 (+3; +16) 
+ +12 (+3; +20) 
+ +12 (+4; +20) 
+ Fitted one-call − D , 30% 
+ +42 (+25; +60) 
+ +79 (+61; +94) 
+ +71 (+57; +90) 
+ Table 13 describes how the error rate varied with p_{\min} in this sample. Among the records with p_{\min} below 0.8, 81.4, 88.5 and 80.3% were wrong (227 of 279, 69 of 78 and 147 of 183), and the records with p_{\min} of at least 0.99, 47.9–75.6% of all records, were still wrong in 17–29% of cases. In the first study no cut-off was chosen on separate data and carried to new requests, so the table describes this sample and is not a threshold recommendation; the replication carries a threshold from development to test data (Section 4.8).
+ Table 13: Records grouped by p_{\min} : share of the records of a model, % / wrong records in the group, %.
+ p_{\min} 
+ Qwen2.5-3B 
+ Gemma 3 4B 
+ Qwen2.5-7B 
+ below 0.5 
+ 4.7 / 100 
+ 0.5 / 80 
+ 2.0 / 95 
+ 0.5–0.8 
+ 23.2 / 78 
+ 7.3 / 89 
+ 16.3 / 79 
+ 0.8–0.95 
+ 14.2 / 70 
+ 8.4 / 70 
+ 13.5 / 66 
+ 0.95–0.99 
+ 10.0 / 52 
+ 8.2 / 61 
+ 9.8 / 56 
+ 0.99 and above 
+ 47.9 / 19 
+ 75.6 / 29 
+ 58.4 / 17 
+ 4.7 Latency
+ R and the token scores require only one greedy model call, and the log-probabilities are returned by the same call. Disagreement needs four further calls. On the test computer, with the call order described in Section 3.5, a greedy call took 1.4, 2.1 and 2.6 s on average and the four sampling calls together 2.8, 4.6 and 5.1 s, so obtaining the samples roughly tripled the wall-clock latency per request. These are latencies of one call order on one machine, not isolated decoding times.
+ 4.8 Replication on new data
+ Every one of the 13,600 development, test and format calls returned an accepted reply at the first attempt, so all four cells were complete. The two models matched the annotation in full for 63.3 and 63.1% of the SNIPS requests and for 61.8 and 56.6% of the MASSIVE requests (Qwen2.5-7B and Granite 4.1 3B), and one of the 2,400 greedy test replies was not well-formed.
+ The field score ranked wrong records with an AUROC of 0.799–0.842 and disagreement with 0.626–0.664 (Table 14). The difference was 0.178 (0.148; 0.207) and 0.173 (0.141; 0.204) on SNIPS and 0.182 (0.140; 0.223) and 0.197 (0.158; 0.238) on MASSIVE. All four lower bounds are above zero, which meets the criterion fixed in advance: the result of the first study is replicated. Leaving out the one reply that was not well-formed gave 0.175 (0.145; 0.208) for Granite 4.1 3B on SNIPS (699 requests) and changed no other cell, and leaving out the 26 training-text matches gave 0.172 (0.142; 0.202) and 0.166 (0.135; 0.199).
+ Table 14: Replication: AUROC of the field score L_{\mathrm{field}} and of disagreement D , and their paired difference (95% CI). The last column repeats the difference without the SNIPS test requests whose text occurs in the training split.
+ Data 
+ Model 
+ Requests 
+ Wrong records (%) 
+ L_{\mathrm{field}} 
+ D 
+ L_{\mathrm{field}}-D 
+ Without training-text matches 
+ SNIPS 
+ Qwen2.5-7B 
+ 700 
+ 257 
+ (36.7) 
+ 0.842 
+ 0.664 
+ +0.178 
+ (+0.148; +0.207) 
+ +0.172 
+ (+0.142; +0.202), 674 requests 
+ SNIPS 
+ Granite 4.1 3B 
+ 700 
+ 258 
+ (36.9) 
+ 0.799 
+ 0.626 
+ +0.173 
+ (+0.141; +0.204) 
+ +0.166 
+ (+0.135; +0.199), 674 requests 
+ MASSIVE 
+ Qwen2.5-7B 
+ 500 
+ 191 
+ (38.2) 
+ 0.817 
+ 0.635 
+ +0.182 
+ (+0.140; +0.223) 
+ – 
+ MASSIVE 
+ Granite 4.1 3B 
+ 500 
+ 217 
+ (43.4) 
+ 0.827 
+ 0.630 
+ +0.197 
+ (+0.158; +0.238) 
+ – 
+ All four samples repeated the greedy record for 559 and 589 of the 700 SNIPS requests and for 430 and 425 of the 500 MASSIVE requests, and 152, 176, 133 and 153 of these unanimous records were wrong, that is 59.1–70.5% of all wrong records. At a 30% budget, disagreement therefore had to fill 69, 99, 80 and 75 of the 210, 210, 150 and 150 review places from records tied at zero, in the fixed random order of Section 3.5. Averaging over random orders of these ties instead gives expected gains of the field score at 30% of 35, 41, 57 and 54 wrong records per 1,000 requests; these are exploratory point estimates, and Table 15 keeps the prespecified fixed order. In an exploratory analysis restricted to the records for which all four samples repeated the greedy record, the field score reached AUROCs of 0.828 and 0.778 on SNIPS and 0.777 and 0.797 on MASSIVE for Qwen2.5-7B and Granite 4.1 3B, respectively. The rules flagged 49, 49, 29 and 32 records, of which 49, 49, 28 and 31 were wrong; they found 14.3–19.1% of the wrong records.
+ The sum over field tokens was above their worst token in every cell, by 0.007 (0.004; 0.011), 0.006 (0.004; 0.009), 0.004 (0.001; 0.008) and 0.002 (0.001; 0.004). For the worst token over the JSON span without the opening token minus the field score, none of the four intervals excluded zero: −0.004 (−0.013; 0.005), −0.001 (−0.008; 0.007), +0.014 (−0.015; 0.044) and −0.014 (−0.041; 0.014). The October plan specified the worst field token and the whole-reply sum as token scores, and the replication took the worst field token for its primary contrast; in both studies it was slightly below the field sum. In an exploratory comparison, the sum of negative log-probabilities over the whole reply ( L_{\mathrm{seq}} ), which needs no field extraction and corresponds to the greedy negative log-likelihood of Ye et al. [ 7 ] , reached AUROCs of 0.848, 0.806, 0.839 and 0.821; its difference from the field score was +0.006 (−0.004; 0.015), +0.007 (−0.002; 0.015), +0.022 (−0.005; 0.050) and −0.006 (−0.035; 0.022), and at a 30% budget it caught 150, 142, 113 and 116 wrong records against 148, 140, 111 and 118. Qwen2.5-7B returned bare JSON in all 1,200 greedy test replies and Granite 4.1 3B in 1,197 of 1,200; all four intervals for the AUROC difference between the whole-reply sum and the worst field token included zero, and at a 30% budget the two scores differed by two wrong records in each cell.
+ The review advantage of the field score over disagreement depended on the budget (Table 15). At 10% no cell resolved a difference, and for Granite 4.1 3B the point estimates favoured disagreement on both data sets. At 20% the field score caught 28 (2; 48) and 26 (2; 48) more wrong records per 1,000 requests on MASSIVE, while both SNIPS intervals included zero. At 30% it caught 30–62 more in all four cells, with every interval above zero, and the error among accepted records was lower by 4.3–8.9 percentage points.
+ Table 15: Replication: wrong records caught per 1,000 requests by L_{\mathrm{field}} minus those caught by D at three review budgets, and the difference in the error among accepted records at 30%, percentage points (95% CI).
+ Data 
+ Model 
+ 10% 
+ 20% 
+ 30% 
+ Error among accepted, 30% 
+ SNIPS 
+ Qwen2.5-7B 
+ +0 
+ (−13; +10) 
+ −1 
+ (−11; +13) 
+ +30 
+ (+13; +47) 
+ −4.3 
+ (−6.7; −1.8) 
+ SNIPS 
+ Granite 4.1 3B 
+ −7 
+ (−19; +4) 
+ +10 
+ (−6; +31) 
+ +47 
+ (+29; +66) 
+ −6.7 
+ (−9.4; −4.1) 
+ MASSIVE 
+ Qwen2.5-7B 
+ +4 
+ (−10; +14) 
+ +28 
+ (+2; +48) 
+ +62 
+ (+44; +90) 
+ −8.9 
+ (−12.9; −6.3) 
+ MASSIVE 
+ Granite 4.1 3B 
+ −8 
+ (−18; +6) 
+ +26 
+ (+2; +48) 
+ +60 
+ (+36; +82) 
+ −8.6 
+ (−11.7; −5.1) 
+ The thresholds chosen on development data to send 30% of the records to review sent 30.0, 25.0, 31.0 and 22.2% of the test records (Table 16). The error among the accepted records was 22.2, 26.5, 22.0 and 31.4%, against an overall error of 36.7–43.4%; reviewing exactly 30% of the test records by rank would have left 22.2, 24.1, 22.9 and 28.3%. For Granite 4.1 3B a threshold set on 100 development records therefore sent appreciably fewer records to review than intended on both data sets.
+ Table 16: Replication: transport of a threshold on p_{\min} set at the 30th percentile of 100 development replies.
+ Data 
+ Model 
+ Threshold 
+ Reviewed, % 
+ Error among accepted, % 
+ Error among accepted, 30% reviewed by rank, % 
+ Overall error, % 
+ SNIPS 
+ Qwen2.5-7B 
+ 0.868 
+ 30.0 
+ 22.2 
+ 22.2 
+ 36.7 
+ SNIPS 
+ Granite 4.1 3B 
+ 0.860 
+ 25.0 
+ 26.5 
+ 24.1 
+ 36.9 
+ MASSIVE 
+ Qwen2.5-7B 
+ 0.969 
+ 31.0 
+ 22.0 
+ 22.9 
+ 38.2 
+ MASSIVE 
+ Granite 4.1 3B 
+ 0.897 
+ 22.2 
+ 31.4 
+ 28.3 
+ 43.4 
+ Removing the label from the worked examples changed the format of the two models that had wrapped the record (Table 17). Under the labelled prompt Qwen2.5-3B put text outside the record in 97 of 200 replies and Gemma 3 4B in all 200. Under the bare prompt they did so in 1 and 0, and strict parsing of the whole reply succeeded for 199 and 200 replies instead of 102 and 0. The gap G fell from 0.174 to 0.007 and from 0.185 to 0.039, a change of −0.167 (−0.248; −0.090) and −0.146 (−0.227; −0.065), so the dependence on the label is supported for both models. Qwen2.5-7B wrapped no reply under either prompt and is not informative. Granite 4.1 3B wrapped one reply under the labelled prompt and none under the bare one, and the estimated change in its G was +0.011 (−0.003; 0.032), so its contrast, although informative, did not meet the support rule. The bare prompt did not make the records more accurate: the number of wrong records was 99 under both prompts for Qwen2.5-3B and rose from 85 to 91 for Gemma 3 4B, where ten records that were correct under the labelled prompt became wrong and four changed the other way. Because each prompt is scored against its own outcomes, the check shows the effect of the prompt edit on the format and on G ; it does not isolate wrapping as the only cause of the change in G .
+ Table 17: Format check on 200 MASSIVE test requests: labelled prompt / bare prompt. G is the AUROC of the worst token over the JSON span without the opening token minus that of the worst token over the whole reply.
+ Model 
+ Wrong records 
+ Text outside JSON 
+ Strict parse 
+ G 
+ Change in G (95% CI) 
+ Dependence on the label 
+ Qwen2.5-3B 
+ 99 / 99 
+ 97 / 1 
+ 102 / 199 
+ +0.174 / +0.007 
+ −0.167 
+ (−0.248; −0.090) 
+ supported 
+ Gemma 3 4B 
+ 85 / 91 
+ 200 / 0 
+ 0 / 200 
+ +0.185 / +0.039 
+ −0.146 
+ (−0.227; −0.065) 
+ supported 
+ Qwen2.5-7B 
+ 83 / 84 
+ 0 / 0 
+ 200 / 200 
+ +0.000 / +0.000 
+ +0.000 
+ (+0.000; +0.001) 
+ not informative 
+ Granite 4.1 3B 
+ 87 / 91 
+ 1 / 0 
+ 199 / 200 
+ −0.011 / +0.000 
+ +0.011 
+ (−0.003; +0.032) 
+ not supported 
+ 5 Discussion
+ The comparison planned before the first test run held after the controls and on new data: the worst field-token score from one greedy call ranked wrong intent-and-slot records better than disagreement among four samples on all three models of the first study, for each of the three disagreement measures tried there, and in all four cells of the replication, where the difference of 0.173–0.197 was close to the 0.144–0.194 of the first study. The share of the four samples that differ from the greedy record has only five possible values, and at temperature 0.7 the models repeated their greedy record for 74–87% of the requests in the first study and 80–86% in the replication, including more than half of their wrong records. A well-formed but wrong record that all four samples reproduce gives the agreement-based measures used here nothing to measure; semantic entropy was designed for the opposite case, errors that vary between samples [ 23 ] . More samples might help; Fig. 2 describes one ordering of four samples, the request bootstrap does not estimate variability across sets of sampling seeds, and every sample is one more model call.
+ The October plan specified two token scores, and the higher AUROC of the worst field token than of the whole-output sum on Qwen2.5-3B and Gemma 3 4B invites the reading that a record is as uncertain as its least certain field. The reanalysis does not support that reading. On the two models that wrapped the record in a label or a code fence, the least probable token of the whole reply lay outside the record or in the token containing the opening brace in most replies, and removing those positions brought the worst token over the rest of the span close to the field score. With them removed, the worst token, the mean and the sum gave similar values, and the sum over field tokens was slightly higher than their worst token on every model, as the product of field confidences was slightly better than their minimum for the conditional random field of Culotta and McCallum [ 9 ] . For Qwen2.5-7B, which wrote bare JSON, the sum over the whole output was at least as high as any field-restricted score. The replication gave the same order of aggregations on the test replies of the two primary models: the field sum was above the worst field token in all four cells, by 0.002–0.007. In the prompt, the answer of each worked example is preceded by the label “JSON:”; with that label removed and nothing else changed, Qwen2.5-3B and Gemma 3 4B put text outside the record in 1 and 0 of 200 replies instead of 97 and 200, and the gap G of Eq. 6, between the AUROC of the worst token of the JSON span without its opening token and that of the worst token of the whole reply, fell from 0.17–0.18 to 0.01–0.04. Each prompt was scored against its own outcomes, so this is the effect of the prompt edit and not of the wrapper alone. Qwen2.5-7B and Granite 4.1 3B received the same labelled examples and wrote bare JSON in all or nearly all replies, so the label invites the wrapper only on some models. A comparison of token aggregations can therefore be read only together with the output format of each model, and that format can depend on a detail of the prompt.
+ The analysis plan of the first study also included a fitted combination, whose AUROC point estimate was below that of the field score on all three models. In the exploratory reanalysis that result depended on how the combination was fitted: with every feature rank-transformed and standardised within the training folds, the same three features reached 0.867, 0.808 and 0.830, above the field score, and a wider set of one-call features improved on the field score by 0.046–0.059. Adding the disagreement features to the one-call features did not raise the out-of-fold AUROC. A combination of the seven features that need no token probabilities ranked records about as well as the unfitted field score (differences of −0.015 to +0.013 with intervals including zero), so a system with labelled records can fit a review score from features available without log-probabilities; the token scores still added 0.043–0.058 to that combination.
+ At a 10% budget the field score caught at most four more errors per 1,000 requests than disagreement, because 82–91 of the 100 records ranked highest by either score were wrong. At 20% and at 30% the field score caught more errors than disagreement on Gemma 3 4B and Qwen2.5-7B, with paired intervals above zero; on Qwen2.5-3B the intervals included zero at all three budgets. The replication showed the same pattern: no resolved difference at 10%, point estimates in favour of disagreement for Granite 4.1 3B at that budget, a resolved gain at 20% on MASSIVE only, and 30–62 more errors caught per 1,000 requests at 30% in all four cells. Even the best fitted combination of the first study left 22.0–28.6% wrong records among those accepted at a 30% budget, and the field score left 22.2–28.3% in the replication: the scores rank records and do not make the extraction reliable. A threshold on the field score also needs care: set on 100 development records, it reviewed 22–25% of the test records of Granite 4.1 3B instead of the intended 30%. The rules remain useful as a first filter, since almost every record they flag is wrong, and in the first study placing flagged records first raised the AUROC of the field score by 0.010–0.029.
+ For function calls, Ye et al. [ 7 ] also found no consistent advantage in AUROC of entropy-based multi-sample methods over the negative log-likelihood of the greedy output, with three of the models used here among eight. Two document studies report the other ordering. In FiReIQ [ 4 ] , agreement among three generations had a higher field-level AUROC than the minimum token log-probability of the extracted answer for reasoning vision-language models on receipts and on contracts; on the contracts, however, both AUROC values were at most 0.51, and the minimum log-probability had the lower, better area under the risk–coverage curve. In the invoice study of Kumar [ 3 ] , self-consistency over five samples was above the mean log-probability of GPT-4o. Those studies score individual fields of receipts, invoices and contract pages, with other models, sampling settings and token sets. Here the review unit was one greedy intent-and-slot record from a short English request, and whether the ordering found here persists for multi-field documents when the greedy target, the model and the sampling budget are held fixed remains open. The field-level result of Srivastava and Casas Hernandez [ 5 ] for vision-language models is in line with the usefulness of the minimum token probability, but it concerns single fields of documents, and its main comparison does not include agreement among repeated samples. For financial named entity recognition with Qwen2.5-0.5B, Zheng et al. [ 38 ] found that the geometric mean of all output-token probabilities ranked predicted entities best in-domain, while the geometric mean of the token probabilities of the entity’s surface form and the fraction of five samples containing its normalised surface form and type both ranked them better on news and tweets.
+ 6 Limitations
+ Scope. The evaluation covers two data sets of short English requests to voice assistants, one prompt design with one variant, and four checkpoints from three model families in one quantisation, all run on one machine; only two checkpoints entered the replicated comparison. The results should not be generalised to other languages, schemas, longer documents, larger models or constrained decoding without new data. Disagreement was measured with four samples at one temperature, 0.7, so the planned score D has five possible values; more samples, other temperatures or a separately queried verifier were not tried. In the function-calling benchmark of Ye et al. [ 7 ] , lowering the temperature from 1.0 to 0.5 reduced the AUROC of the best multi-sample method, so a higher temperature might narrow the gap reported here.
+ Inference. The replication was run by the first author with the same code base and is not an independent reproduction; its request settings are fixed by the published code and are not stored with each reply. Its four cells share requests between the two models, and their intervals are pointwise. In the first study the analyses identified as exploratory in Section 3.6 were chosen after the test outputs had been seen, and their intervals are not adjusted for multiplicity; the October plan and its hashes were recorded but not publicly registered before the test run, and several frozen code files were later revised. The fitted combinations need labelled records and were evaluated by cross-fitting on the same 1,000 requests of the first study; their intervals do not include the variability of refitting, and they were not part of the replication. The format check used 200 requests and a fixed order of the two prompts, and it scores each prompt against its own outcomes, so it cannot separate the effect of the wrapper from other changes in the generated records.
+ Deployment. Correctness is agreement with the annotation; some mismatches reflect annotation conventions, and neither downstream harm nor the accuracy of human correction was measured. Review was assumed to be perfect. The transported threshold rests on 100 development records per cell. Latency comparisons are reported for the first study only, for one call order on one machine, and the overhead of returning log-probabilities was not isolated.
+ 7 Conclusion
+ For intent-and-slot extraction by small local models, the field score – the negative log-probability of the least probable intent or slot token of one greedy reply – ranked records that mismatch the annotation better than disagreement, the share of four sampled records that differ from the greedy record. The planned comparison of the first study, on 1,000 MASSIVE requests and three models, put the field score ahead by 0.144–0.194 AUROC. The replication, whose protocol and decision rule were published before its development, test and format calls, gave 0.173–0.197 on the full SNIPS test set and on 500 further MASSIVE requests for Qwen2.5-7B and Granite 4.1 3B, with every interval above zero. The four samples repeated the greedy record for more than half of the wrong records in every comparison. At a 30% review budget the field score caught 30–62 more errors per 1,000 requests than disagreement in all four cells of the replication and still left 22.2–28.3% wrong records among the accepted ones; at 20% only the two MASSIVE cells resolved a gain, and at 10% none did. Summing the negative log-probabilities of the field tokens ranked wrong records slightly better than taking the worst token, in the first study and in all four cells of the replication. On Qwen2.5-3B and Gemma 3 4B, removing the label before each example answer reduced the replies with text outside the record from 97 and 200 of 200 to 1 and 0 and narrowed the AUROC gap between the worst token of the JSON span without its opening token and the worst token of the whole reply. Rule checks were precise but found only 14–26% of the wrong records. These results concern short English requests, four checkpoints and one machine.
+ Data availability
+ The code, including the code that builds the prompts, the model replies of the first study (the greedy replies include token log-probabilities, whereas the sampled replies are stored as text) and its October summary ( results/summary.json ) are available at https://github.com/kholdrex/llm-extraction-review and archived on Zenodo [ 39 ] . The same repository holds the exploratory reanalysis ( results/reanalysis.json ) with the dated addendum that defines it ( ADDENDUM.md ), and the replication: the protocol, the lists of requests and the code as committed before the runs (commit a1520e1685d7a9343415c11540085672f75342c3 ), the development replies and thresholds (commit a7d8d27ac006c6ca3d6b68f174e68574deed7ad7 ), and all replies of the test and format runs with the analysis output results/replication/analysis.json (commit c4159ced1198c1e725c956abfffad4f9b7addd4b , https://github.com/kholdrex/llm-extraction-review/tree/c4159ced1198c1e725c956abfffad4f9b7addd4b ). Token log-probabilities accompany the 2,400 greedy test replies and the 1,200 format replies; the sampled replies are stored as text. The Zenodo record holds version 1.0.0, that is, the first study; the reanalysis and the replication are in the GitHub repository at the commits given above. The MASSIVE data set is available from its authors under the CC BY 4.0 licence. The original SNIPS benchmark is distributed under CC0 1.0; the code retrieves the word-tagged split of Goo et al. [ 12 ] from their repository at a pinned commit, which states no separate licence. The code verifies the SHA-256 checksums of the MASSIVE archive and of the nine SNIPS files.
+ Declaration of competing interest
+ The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+ Funding
+ This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+ CRediT authorship contribution statement
+ Oleksandr Kholodniak: Conceptualization, Methodology, Software, Investigation, Formal analysis, Data curation, Visualization, Writing – original draft, Writing – review & editing.
+ Oleksandr Prokhorov: Writing – review & editing.
+ References
+ [1] 
+H. W. Goh, J. Mueller, Real-time trustworthiness scoring for LLM structured
+outputs and data extraction (2026).
+ arXiv:2603.18014 ,
+ doi:10.48550/arXiv.2603.18014 .
+ [2] 
+P. Roy, S. Martin, M. Rostami, S. Romo, R. Xue, B. Strahan, D. A. Socolinsky,
+B. Xie, M. M. Islam, Can you trust the confidence? ConfBench for
+vision-language models on document extraction (2026).
+ arXiv:2608.01792 ,
+ doi:10.48550/arXiv.2608.01792 .
+ [3] 
+N. Kumar, Beyond logprobs: A multi-signal confidence engine for LLM-based
+document field extraction (2026).
+ arXiv:2606.24420 ,
+ doi:10.48550/arXiv.2606.24420 .
+ [4] 
+X. Liu, Y. Wang, Q. Yu, G. Iyengar, FiReIQ: Field-level confidence estimation
+with reasoning and image quality in document extraction (2026).
+ arXiv:2611.18865 ,
+ doi:10.48550/arXiv.2611.18865 .
+ [5] 
+V. Srivastava, V. Casas Hernandez, Could this BE any more wrong? teaching
+VLMs to know what they don’t know in document extraction (2026).
+ arXiv:2611.30119 ,
+ doi:10.48550/arXiv.2611.30119 .
+ [6] 
+L. E. Schimmelpfennig, K. Bhattarai, I. Y. Oh, J. Lever, O. L. Griffith,
+M. Griffith, A. M. Lai, Z. B. Abrams, CeRTS: Certainty retrieval token
+search in large language model clinical information extraction, J. Biomed.
+Inform. 170 (2025) 104900.
+ doi:10.1016/j.jbi.2025.104900 .
+ [7] 
+Z. Ye, L. Aichberger, M. Kirchhof, S. Williamson, L. Zappella, Y. Gal,
+A. Blaas, A. Golinski,
+ Uncertainty quantification
+for LLM function-calling , Trans. Mach. Learn. Res. (2026).
+ doi:10.48550/arXiv.2604.22985 .
+ URL https://openreview.net/forum?id=5ah8wJpDRt 
+ [8] 
+Y.-J. Sun, S. Dey, D. Hakkani-Tür, G. Tur, Confidence estimation for
+LLM-based dialogue state tracking, in: 2024 IEEE Spoken Language Technology
+Workshop (SLT), 2024, pp. 1083–1090.
+ doi:10.1109/SLT61566.2024.10832237 .
+ [9] 
+A. Culotta, A. McCallum, Confidence
+estimation for information extraction , in: Proceedings of HLT-NAACL 2004:
+Short Papers, Association for Computational Linguistics, Boston,
+Massachusetts, USA, 2004, pp. 109–112.
+ doi:10.3115/1613984.1614012 .
+ URL https://aclanthology.org/N04-4028/ 
+ [10] 
+J. FitzGerald, C. Hench, C. Peris, S. Mackie, K. Rottmann, A. Sanchez, A. Nash,
+L. Urbach, V. Kakarala, R. Singh, S. Ranganath, L. Crist, M. Britan,
+W. Leeuwis, G. Tur, P. Natarajan, MASSIVE: A 1M-example multilingual
+natural language understanding dataset with 51 typologically-diverse
+languages, in: Proceedings of the 61st Annual Meeting of the Association for
+Computational Linguistics (Volume 1: Long Papers), Association for
+Computational Linguistics, 2023, pp. 4277–4302.
+ doi:10.18653/v1/2023.acl-long.235 .
+ [11] 
+A. Coucke, A. Saade, A. Ball, T. Bluche, A. Caulier, D. Leroy, C. Doumouro,
+T. Gisselbrecht, F. Caltagirone, T. Lavril, M. Primet, J. Dureau, Snips voice
+platform: an embedded spoken language understanding system for
+private-by-design voice interfaces (2018).
+ arXiv:1805.10190 ,
+ doi:10.48550/arXiv.1805.10190 .
+ [12] 
+C.-W. Goo, G. Gao, Y.-K. Hsu, C.-L. Huo, T.-C. Chen, K.-W. Hsu, Y.-N. Chen,
+Slot-gated modeling for joint slot filling and intent prediction, in:
+Proceedings of the 2018 Conference of the North American Chapter of the
+Association for Computational Linguistics: Human Language Technologies,
+Volume 2 (Short Papers), Association for Computational Linguistics, 2018, pp.
+753–757.
+ doi:10.18653/v1/N18-2118 .
+ [13] 
+R. Price, M. Mehrabani, N. Gupta, Y.-J. Kim, S. Jalalvand, M. Chen, Y. Zhao,
+S. Bangalore, A hybrid approach to scalable and robust spoken language
+understanding in enterprise virtual agents, in: Proceedings of the 2021
+Conference of the North American Chapter of the Association for Computational
+Linguistics: Human Language Technologies: Industry Papers, Association for
+Computational Linguistics, 2021, pp. 63–71.
+ doi:10.18653/v1/2021.naacl-industry.9 .
+ [14] 
+L. Dong, C. Quirk, M. Lapata, Confidence modeling for neural semantic parsing,
+in: Proceedings of the 56th Annual Meeting of the Association for
+Computational Linguistics (Volume 1: Long Papers), Association for
+Computational Linguistics, Melbourne, Australia, 2018, pp. 743–753.
+ doi:10.18653/v1/P18-1069 .
+ [15] 
+E. Stengel-Eskin, B. Van Durme, Did you mean…? confidence-based trade-offs in
+semantic parsing, in: Proceedings of the 2023 Conference on Empirical Methods
+in Natural Language Processing, Association for Computational Linguistics,
+Singapore, 2023, pp. 2621–2629.
+ doi:10.18653/v1/2023.emnlp-main.159 .
+ [16] 
+K. Hashimoto, I. Naim, K. Raman, How does beam search improve span-level
+confidence estimation in generative sequence labeling?, in: Proceedings of
+the 1st Workshop on Uncertainty-Aware NLP (UncertaiNLP 2024), Association for
+Computational Linguistics, St Julians, Malta, 2024, pp. 62–69.
+ doi:10.18653/v1/2024.uncertainlp-1.6 .
+ [17] 
+J. Aguirre-Chavez, S. Malkasian, R. Sankaran, B. Crabb, A. Hsiao,
+Distinguishing extraction failures and clinical discordance with LLM
+uncertainty on radiology reports (2026).
+ arXiv:2611.10502 ,
+ doi:10.48550/arXiv.2611.10502 .
+ [18] 
+M. T. H. Munim, R. Ahmed, M. A. Karim, K. Lee, J. Y. Yoo, Confidence-gated
+extraction of handwritten Bengali land records with a fine-tuned
+vision-language model (2026).
+ arXiv:2611.38024 ,
+ doi:10.48550/arXiv.2611.38024 .
+ [19] 
+N. Subramani, J. Eisner, J. Svegliato, B. Van Durme, Y. Su, S. Thomson, MICE
+for CATs: Model-internal confidence estimation for calibrating agents with
+tools, in: Proceedings of the 2025 Conference of the Nations of the Americas
+Chapter of the Association for Computational Linguistics: Human Language
+Technologies (Volume 1: Long Papers), Association for Computational
+Linguistics, Albuquerque, New Mexico, 2025, pp. 12362–12375.
+ doi:10.18653/v1/2025.naacl-long.615 .
+ [20] 
+Sarus Technologies,
+ structured-logprobs:
+Logprobs for OpenAI structured outputs , Python package, first released 10
+January 2025 (2025).
+ URL https://github.com/arena-ai/structured-logprobs 
+ [21] 
+X. Wang, J. Wei, D. Schuurmans, Q. Le, E. Chi, S. Narang, A. Chowdhery,
+D. Zhou, Self-consistency improves chain of thought reasoning in language
+models, in: The Eleventh International Conference on Learning Representations
+(ICLR 2023), 2023.
+ doi:10.48550/arXiv.2203.11171 .
+ [22] 
+P. Manakul, A. Liusie, M. J. F. Gales, SelfCheckGPT: Zero-resource black-box
+hallucination detection for generative large language models, in: Proceedings
+of the 2023 Conference on Empirical Methods in Natural Language Processing,
+Association for Computational Linguistics, 2023, pp. 9004–9017.
+ doi:10.18653/v1/2023.emnlp-main.557 .
+ [23] 
+S. Farquhar, J. Kossen, L. Kuhn, Y. Gal, Detecting hallucinations in large
+language models using semantic entropy, Nature 630 (8017) (2024) 625–630.
+ doi:10.1038/s41586-024-07421-0 .
+ [24] 
+P.-Y. Chen, B. Chen, SFL-MTSC: Leveraging semantic frame-level multi-task
+self-consistency for robust multi-intent spoken language understanding, in:
+Proc. Interspeech 2026, 2026, pp. 5824–5829.
+ doi:10.21437/Interspeech.2026-3369 .
+ [25] 
+E. Fadeeva, A. Rubashevskii, A. Shelmanov, S. Petrakov, H. Li, H. Mubarak,
+E. Tsymbalov, G. Kuzmin, A. Panchenko, T. Baldwin, P. Nakov, M. Panov,
+Fact-checking the output of large language models via token-level uncertainty
+quantification, in: Findings of the Association for Computational
+Linguistics: ACL 2024, Association for Computational Linguistics, 2024, pp.
+9367–9385.
+ doi:10.18653/v1/2024.findings-acl.558 .
+ [26] 
+J. Duan, H. Cheng, S. Wang, A. Zavalny, C. Wang, R. Xu, B. Kailkhura, K. Xu,
+Shifting attention to relevance: Towards the predictive uncertainty
+quantification of free-form large language models, in: Proceedings of the
+62nd Annual Meeting of the Association for Computational Linguistics (Volume
+1: Long Papers), Association for Computational Linguistics, 2024, pp.
+5050–5063.
+ doi:10.18653/v1/2024.acl-long.276 .
+ [27] 
+K. Tian, E. Mitchell, A. Zhou, A. Sharma, R. Rafailov, H. Yao, C. Finn,
+C. Manning, Just ask for calibration: Strategies for eliciting calibrated
+confidence scores from language models fine-tuned with human feedback, in:
+Proceedings of the 2023 Conference on Empirical Methods in Natural Language
+Processing, Association for Computational Linguistics, 2023, pp. 5433–5442.
+ doi:10.18653/v1/2023.emnlp-main.330 .
+ [28] 
+Y. Zhao, S. Pandey, P. K. Misra, Proxy confidence: Auditing black-box LLM
+agents with a surrogate’s log-probabilities (2026).
+ arXiv:2610.03894 ,
+ doi:10.48550/arXiv.2610.03894 .
+ [29] 
+M. S. Chauhan, DECK:
+A consistency × confidence taxonomy of LLM hallucinations , in:
+Findings of the Association for Computational Linguistics: IJCNLP-AACL 2026,
+Association for Computational Linguistics, Hengqin, China, 2026, pp.
+3265–3285.
+ doi:10.18653/2026.findings-aacl.164 .
+ URL https://aclanthology.org/2026.findings-aacl.164/ 
+ [30] 
+J. Geng, F. Cai, Y. Wang, H. Koeppl, P. Nakov, I. Gurevych, A survey of
+confidence estimation and calibration in large language models, in:
+Proceedings of the 2024 Conference of the North American Chapter of the
+Association for Computational Linguistics: Human Language Technologies
+(Volume 1: Long Papers), Association for Computational Linguistics, 2024, pp.
+6577–6595.
+ doi:10.18653/v1/2024.naacl-long.366 .
+ [31] 
+P. Mirza, V. Sudhi, S. R. Sahoo, S. R. Bhat,
+ ILLUMINER:
+Instruction-tuned large language models as few-shot intent classifier and
+slot filler , in: Proceedings of the 2024 Joint International Conference on
+Computational Linguistics, Language Resources and Evaluation (LREC-COLING
+2024), ELRA and ICCL, Torino, Italia, 2024, pp. 8639–8651.
+ doi:10.63317/5edt58jvc8zt .
+ URL https://aclanthology.org/2024.lrec-main.758/ 
+ [32] 
+S. Geng, M. Josifoski, M. Peyrard, R. West, Grammar-constrained decoding for
+structured NLP tasks without finetuning, in: Proceedings of the 2023
+Conference on Empirical Methods in Natural Language Processing, Association
+for Computational Linguistics, 2023, pp. 10932–10952.
+ doi:10.18653/v1/2023.emnlp-main.674 .
+ [33] 
+S. Geng, H. Cooper, M. Moskal, S. Jenkins, J. Berman, N. Ranchin, R. West,
+E. Horvitz, H. Nori, JSONSchemaBench: A rigorous benchmark of structured
+outputs for language models (2025).
+ arXiv:2501.10868 ,
+ doi:10.48550/arXiv.2501.10868 .
+ [34] 
+Y. Geifman, R. El-Yaniv, Selective classification for deep neural networks, in:
+Advances in Neural Information Processing Systems 30, 2017, pp. 4878–4887.
+ doi:10.48550/arXiv.1705.08500 .
+ [35] 
+V. Kotte, The best second opinion is right where the primary is wrong: Partner
+selection for selective span tagging (2026).
+ arXiv:2610.37678 ,
+ doi:10.48550/arXiv.2610.37678 .
+ [36] 
+E. Bastianelli, A. Vanzo, P. Swietojanski, V. Rieser, SLURP: A spoken
+language understanding resource package, in: Proceedings of the 2020
+Conference on Empirical Methods in Natural Language Processing (EMNLP),
+Association for Computational Linguistics, 2020, pp. 7252–7262.
+ doi:10.18653/v1/2020.emnlp-main.588 .
+ [37] 
+B. Efron, R. Tibshirani, Bootstrap methods for standard errors, confidence
+intervals, and other measures of statistical accuracy, Stat. Sci. 1 (1)
+(1986) 54–75.
+ doi:10.1214/ss/1177013815 .
+ [38] 
+Z. Zheng, B. Li, J. Yao, J. Long, Reliable financial named entity recognition
+under domain shift: Confidence estimation and selective prediction (2026).
+ arXiv:2608.19558 ,
+ doi:10.48550/arXiv.2608.19558 .
+ [39] 
+O. Kholodniak, Error signals for language-model information extraction: code
+and data, Software, version 1.0.0, Zenodo (2026).
+ doi:10.5281/zenodo.23112379 .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

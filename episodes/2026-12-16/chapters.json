@@ -1,0 +1,50 @@
+{
+  "duration_ms": 348891,
+  "chapters": [
+    {
+      "title": "Introduction",
+      "start_time_ms": 0,
+      "sources": []
+    },
+    {
+      "title": "OFAI - what the training data should contain",
+      "start_time_ms": 20512,
+      "sources": [
+        "https://arxiv.org/abs/2612.21192"
+      ]
+    },
+    {
+      "title": "NetEase Cloud Music - one small model, two search interfaces",
+      "start_time_ms": 78443,
+      "sources": [
+        "https://arxiv.org/abs/2612.16518"
+      ]
+    },
+    {
+      "title": "Kharkiv - one call beats four samples",
+      "start_time_ms": 137889,
+      "sources": [
+        "https://arxiv.org/abs/2612.23581"
+      ]
+    },
+    {
+      "title": "Karabuk - route only the unsure prompts",
+      "start_time_ms": 198145,
+      "sources": [
+        "https://arxiv.org/abs/2612.24715"
+      ]
+    },
+    {
+      "title": "ETS Montreal - token coverage can hide field failures",
+      "start_time_ms": 256468,
+      "sources": [
+        "https://arxiv.org/abs/2612.17853"
+      ]
+    },
+    {
+      "title": "Patterns this week and sign-off",
+      "start_time_ms": 309122,
+      "sources": []
+    }
+  ]
+}

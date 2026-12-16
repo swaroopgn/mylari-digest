@@ -95,7 +95,19 @@
     "Bielefeld": "Bee-leh-feld",
     "Göttingen": "Gert-ing-en",
     "Negev": "Neh-gev",
-    "Khmer": "Kuh-mair"
+    "Khmer": "Kuh-mair",
+    "OFAI": "O F A I",
+    "LayoutLMv3": "Layout L M v three",
+    "SROIE": "S R O I E",
+    "ÉTS": "E T S",
+    "Karabuk": "Kah-rah-book",
+    "Kharkiv": "Khar-keev",
+    "Kholodniak": "Kho-lod-nyak",
+    "CaliDoc": "Cali Doc",
+    "NetEase": "Net Ease",
+    "MusicMind": "Music Mind",
+    "UltraBERT": "Ultra Bert",
+    "ToxicChat": "Toxic Chat"
   },
   "kokoro": {
     "voice": "af_heart",

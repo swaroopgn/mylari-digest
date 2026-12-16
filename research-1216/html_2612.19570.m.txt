@@ -1,0 +1,1249 @@
+ 
+ Evidence-Gated Lifecycle Decision Framework for LoRA Adapter Ecosystems 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Work 
+ 2.1 Serving, Selecting, and Composing LoRA Adapters 
+ 2.2 Model Merging 
+ 2.3 Drift and Dataset-Shift Detection 
+ 2.4 Positioning 
+ 3 Problem Statement 
+ 3.1 Adapter Ecosystem and Capabilities 
+ Capability. 
+ 3.2 Lifecycle Actions 
+ 3.3 Inputs, Output, and Objective 
+ 4 Evidence-Gated Lifecycle Decision Framework 
+ 4.1 Overview 
+ 4.2 Stage 1: Evidence Collection 
+ Usage frequency. 
+ Capability overlap. 
+ Drift. 
+ 4.3 Stage 2: Nomination 
+ 4.4 Stages 3 and 4: Counterfactual Evaluation and Evidence Gate 
+ 4.5 Stage 5: Cost-Aware Selection and Decision Record 
+ 5 Experimental Design and Setup 
+ 5.1 Research Questions and Experimental Flow 
+ 5.2 Base Model and Adapters 
+ 5.3 Workloads: Reference and Comparison 
+ 5.4 Inference and Metrics 
+ 5.5 Drift Features and Statistical Analysis 
+ 5.6 Decision Policy and Operational Inputs 
+ 6 Results 
+ 6.1 Cross-Adapter Capability Matrix (RQ1) 
+ 6.2 Coverage and Replacement (RQ1) 
+ 6.3 Weight Similarity Versus Functional Replaceability (RQ1) 
+ 6.4 Quality Change on the Comparison Workload (RQ2) 
+ 6.5 Drift Signals and Their Calibration (RQ2) 
+ 6.6 Integrated Lifecycle Decision (RQ3) 
+ 7 Discussion 
+ 7.1 Findings 
+ 7.2 Limitations and Threats to Validity 
+ 7.3 Future Work 
+ SPLIT. 
+ Automatic execution with rollback. 
+ Lifecycle over successive batches. 
+ Validation on live production traffic. 
+ Other evidence gaps. 
+ 8 Conclusion 
+ Disclosure of Interests. 
+ References 
+ 0.A Supplementary Results 
+ 0.A.1 Cross-Evaluation and Per-Adapter Quality Change 
+ 0.A.2 Per-Adapter Output Drift 
+ 0.A.3 Operational Simulation 
+ 0.B Lifecycle Decision Pseudocode 
+ License: CC BY 4.0
+arXiv:2612.19570v1 [cs.AI] 12 Dec 2026
+ Evidence-Gated Lifecycle Decision Framework for LoRA Adapter Ecosystems Thanks:  Accepted at ICDMAI 2027 (Springer LNCS). Preprint version. 
+ Joyita Chakraborty
+ Arpita Kundu
+ Ashutosh Kumar
+ Sudhir Kakumanu
+ E-mail  kunduarpita2012@gmail.com 
+ E-mail  ashutoshkumar1801@gmail.com 
+ E-mail  kakumanu.sudhir@gmail.com 
+ Affiliation:  LTM Ltd., India
+ , ,
+ , 
+ E-mail  joyita.ckra@gmail.com 
+ Abstract
+ Enterprise deployments of large language models accumulate many low-rank (LoRA) adapters, each trained for a domain, task, or client. Without lifecycle management, such ecosystems become redundant, costly to serve and re-evaluate, and silently mismatched to changing workloads. We propose an Evidence-Gated Lifecycle Decision Framework that recommends whether to CREATE, MERGE, RETIRE, SPLIT, or KEEP adapters. Three signals (usage frequency, capability overlap, and drift) only nominate candidate actions; a change is authorized only if its counterfactual configuration passes per-capability quality-retention gates, and only then is operational cost considered. Capability overlap is measured behaviorally by cross-evaluating every adapter on every capability, and drift is reported as separate input, output, and quality signals calibrated against resampling variability. We instantiate the framework with four LoRA adapters on Qwen3.5-0.8B across seven capabilities, using a 1,640-example reference workload and an independently curated 500-example comparison workload (8,560 predictions). The cross-evaluation matrix exposes complementary specialists (math accuracy 0.5160, SynQA F1 0.6948, tool-call AST accuracy 0.8040) and three capabilities that no adapter covers under the declared quality floors. Input and output shifts on paraphrase QA and output shifts on SynQA lie far outside resampling variability ( p=0.0002 , the smallest attainable), whereas a fixed-threshold alert on SQL is attributable to one sparse bin ( p=0.035 ); no quality score declines significantly. A low-usage adapter is nominated for retirement but fails the replacement gates, so the framework returns KEEP even though retirement has a lower modeled cost. Cosine similarity of the adapters’ effective weight updates identifies the one pair with shared training data but does not track functional closeness or replaceability. These results position the framework as an auditable decision layer that blocks cost-attractive but quality-harmful changes. Extending this offline study, in which usage and timing are simulated, to production logs, drift-type attribution, SPLIT candidates, and automated execution with rollback is left to future work.
+ Keywords: 
+LoRA adapters Adapter lifecycle management Cross-evaluation Drift detection Model merging MLOps governance.
+ 1 Introduction
+ Parameter-efficient fine-tuning makes it inexpensive to specialize a shared base model, and LoRA  [ 6 ] has become the default mechanism for doing so. Serving systems such as S-LoRA  [ 17 ] and Punica  [ 1 ] now batch thousands of concurrent adapters on a single base model, so the number of adapters an enterprise operates is no longer bounded by serving infrastructure. Enterprises can therefore accumulate hundreds of adapters for departments, products, document collections, and tool integrations. Each adapter carries a recurring cost: it must be stored, routed to, re-evaluated after base-model or data changes, and audited. Some adapters become redundant, some fall out of use, and some no longer match the requests they receive.
+ The natural goal is a self-evolving adapter ecosystem that automatically creates, merges, retires, and splits adapters on the basis of usage frequency, capability overlap, and drift, including semantic, intent, knowledge, and behavioral drift. Acting directly on these signals is risky because each is only a proxy. A rarely used adapter may hold the only adequate model of a critical capability. Adapters with similar weights or names need not behave alike, and merged adapters can interfere  [ 21 , 23 ] . A change in the input distribution need not degrade quality, and quality can degrade without a visible input change. An automated system that converts proxy signals into irreversible actions can therefore delete capabilities, merge incompatible behavior, or retrain without need.
+ We address this with an Evidence-Gated Lifecycle Decision Framework. Signals only nominate candidate actions. A candidate is authorized only after a counterfactual configuration passes per-capability retention tests and absolute quality floors on a protected evaluation suite, and only then does operational cost decide among feasible actions. KEEP is an explicit outcome whenever evidence is insufficient, contradictory, or offers no benefit. Every decision records the evidence and blockers that produced it.
+ Our contributions are:
+ (1) 
+ A lifecycle decision formulation covering KEEP, CREATE, MERGE, RETIRE, and SPLIT, with separate nomination and authorization criteria for each action, and a drift taxonomy that maps semantic, intent, knowledge, and behavioral drift to observable evidence.
+ (2) 
+ A behavioral definition of capability overlap based on full adapter-by-capability cross-evaluation and directed replacement tests, with an analysis showing that the cosine of effective LoRA updates reflects training lineage rather than replaceability.
+ (3) 
+ Independent drift signals with resampling-based calibration, showing that fixed PSI/KL thresholds both over- and under-flag at realistic per-capability sample sizes.
+ (4) 
+ An empirical instantiation with four adapters and seven capabilities, 8,560 predictions on two workloads, and an end-to-end offline decision in which the gates block a cost-attractive retirement that would have reduced MuSiQue quality on rerouted traffic.
+ The study evaluates decision support, not autonomous execution. Usage counts and timing costs are simulated, the comparison workload is curated offline rather than drawn from production traffic, and no CREATE, MERGE, or SPLIT candidate was trained or built. Section  7 separates these limits from the measured findings.
+ 2 Related Work
+ 2.1 Serving, Selecting, and Composing LoRA Adapters
+ LoRA freezes the base model and learns low-rank weight updates  [ 6 ] ; QLoRA  [ 4 ] and DoRA  [ 12 ] lower the memory cost of training or narrow the gap to full fine-tuning, which makes new adapters even cheaper to create. On the serving side, S-LoRA  [ 17 ] stores adapters in a unified memory pool to serve thousands concurrently, Punica  [ 1 ] introduces batched kernels for multi-tenant LoRA serving, and dLoRA  [ 19 ] dynamically merges adapters into the base model and migrates requests between replicas. Other work selects or combines adapters per request: LoraHub  [ 7 ] composes existing LoRA modules for unseen tasks, LoraRetriever  [ 25 ] retrieves and composes input-relevant LoRAs, MoLE  [ 20 ] learns a gating function over LoRA experts, and Ostapenko et al.  [ 14 ] build a LoRA library by clustering tasks on adapter-parameter similarity and route new inputs among its members. These systems decide how adapters are trained, served, selected, or combined for a request; they do not decide which adapters an ecosystem should add, consolidate, or remove.
+ 2.2 Model Merging
+ TIES-Merging  [ 21 ] reduces interference by trimming small updates and resolving sign conflicts, and DARE  [ 23 ] sparsifies and rescales task deltas before merging. A recent survey  [ 22 ] shows that merge quality depends on the models, tasks, and merging hyperparameters. We therefore treat merging as a way to construct candidates, each of which must pass the same retention gates as any other change.
+ 2.3 Drift and Dataset-Shift Detection
+ Concept-drift research distinguishes changes in input distributions from changes in the input-output relation and studies detection and adaptation strategies  [ 5 ] . Rabanser et al.  [ 15 ] show that two-sample tests on learned representations detect dataset shift effectively and that detected shift is not always harmful. For hosted LLMs, Chen et al.  [ 2 ] found that the behavior of the same model changed substantially within a few months, which motivates monitoring outputs and quality, not only inputs. The Population Stability Index (PSI) is widely used in credit-risk monitoring, and its sampling distribution depends on sample size and binning  [ 24 ] ; Kullback–Leibler divergence  [ 9 ] is a standard measure of distributional difference. We do not propose a new detector. We use lightweight per-capability signals, calibrate them against resampling variability, and connect them to lifecycle decisions.
+ 2.4 Positioning
+ Prior work optimizes serving, selection, composition, merging, and shift detection separately, and MLOps practice  [ 8 ] prescribes monitoring, versioning, and governance for deployed models without specifying when an adapter should be created, merged, or retired. Our contribution is the decision layer between them: which evidence each lifecycle action requires, how that evidence is gated, and when the system should decline to act. Unlike library approaches that group adapters by parameter similarity  [ 14 ] , we measure replaceability behaviorally; Section  6.3 shows that weight similarity need not imply it.
+ 3 Problem Statement
+ 3.1 Adapter Ecosystem and Capabilities
+ An adapter ecosystem consists of a shared base model, active LoRA adapters A=\{A_{1},\dots,A_{n}\} , capabilities C=\{1,\dots,K\} , and routes that send each capability’s requests to one adapter; D_{i}\subseteq C is the set of capabilities served by adapter A_{i} .
+ Capability.
+ A capability is a family of requests that share a task, an input and output form, and a scoring rule, so that every adapter can be measured on it with one protocol. Capability k has a protected evaluation set E_{k} , a quality floor q_{\min,k} (lowest acceptable score), and a regression tolerance \varepsilon_{k} (largest acceptable loss against the current configuration); Q(A_{i},E_{k}) is the score of A_{i} on k . Capabilities describe what users ask, not what an adapter was trained on: a tool-calling adapter may also be the best summarizer (Section  6.1 ).
+ 3.2 Lifecycle Actions
+ A lifecycle action changes the ecosystem. Five actions are considered:
+ • 
+ CREATE trains a new adapter for an uncovered capability (e.g., a SQL specialist).
+ • 
+ MERGE combines two adapters into one (e.g., two QA adapters trained on overlapping documents).
+ • 
+ RETIRE removes an adapter and reroutes its traffic (e.g., a rarely used FAQ adapter).
+ • 
+ SPLIT replaces a multi-capability adapter with specialists for subsets of its capabilities.
+ • 
+ KEEP leaves the ecosystem unchanged.
+ 3.3 Inputs, Output, and Objective
+ • 
+ Input (per window): ecosystem state S (adapters, routes, D_{i} ), protected suite \{E_{k}\} , request logs, reference and current workloads, and a policy (q_{\min,k},\varepsilon_{k},u_{\min},\lambda,\mu) .
+ • 
+ Output: one recommended action a^{*} with its target adapters, and a decision record of the evidence, gate results, and blockers of every rejected candidate.
+ Let S\oplus a be the ecosystem after action a , Q_{k}(\cdot) its score on capability k , \Delta_{k}(a)=Q_{k}(S)-Q_{k}(S\oplus a) the regression on k (higher-is-better metrics), and J(a) the operational cost (Section  4.5 ). The goal is the cheapest change that harms no protected capability:
+ \displaystyle a^{*} 
+ \displaystyle=\operatorname*{arg\,min}_{a\in\{\mathrm{KEEP}\}\cup\Omega}J(a) 
+ (1) 
+ \displaystyle\text{s.t.} 
+ \displaystyle\Delta_{k}(a)\leq\varepsilon_{k}\quad\text{and}\quad Q_{k}(S\oplus a)\geq q_{\min,k}\qquad\forall k\in C 
+ where \Omega is the set of candidate changes; KEEP is exempt from the constraints and wins ties. Q_{k}(S\oplus a) is unknown until a candidate is built and evaluated, and the signals that suggest a change are only proxies.
+ 4 Evidence-Gated Lifecycle Decision Framework
+ 4.1 Overview
+ The framework approximates Eq. ( 1 ) by separating nomination from authorization: inexpensive signals propose candidates, and only measured counterfactual quality can authorize one. It runs in five stages (Fig.  1 ), each consuming the output of the previous one:
+ (1) 
+ Collect evidence (Section  4.2 ): usage, cross-evaluation, and drift signals, each kept separate.
+ (2) 
+ Nominate (Section  4.3 ): rules map evidence to a candidate set that always contains KEEP.
+ (3) 
+ Build counterfactuals (Section  4.4 ): train, merge, or reroute, then score on protected rows.
+ (4) 
+ Gate (Section  4.4 ): reject candidates that fail a retention or floor check or lack evidence.
+ (5) 
+ Select and record (Section  4.5 ): pick the cheapest feasible candidate if cheaper than KEEP.
+ \Description 
+ Five-stage flowchart of the Evidence-Gated Lifecycle Decision Framework: Inputs feed into Stage 1 (Collect evidence: usage frequency, capability overlap, and drift), followed by Stage 2 (Nominate), Stage 3 (Build counterfactual, dashed), Stage 4 (Gate), and Stage 5 (Select), with fallback paths to KEEP and a final recommendation output with decision record.
+ Figure 1: Evidence-Gated Lifecycle Decision Framework. Signals only nominate; a change needs a passing counterfactual and a strictly lower cost than KEEP. Dashed: only the RETIRE counterfactual was evaluated here.
+ 4.2 Stage 1: Evidence Collection
+ Usage frequency.
+ If N_{i} of the N requests in a declared window are routed to A_{i} , its share is
+ U_{i}=\frac{N_{i}}{N} 
+ (2) 
+ A share below u_{\min} can nominate retirement but never authorizes it.
+ Capability overlap.
+ Every adapter is evaluated on every capability, giving the matrix Q(A_{i},E_{k}) , so overlap is defined by behavior, not by weight similarity or training labels (Section  6.3 ). A_{j} can replace A_{i} if it stays within tolerance and above the floor on all of D_{i} :
+ \displaystyle\mathrm{Replace}(i\to j)\iff{} 
+ \displaystyle Q(A_{j},E_{k})\geq Q(A_{i},E_{k})-\varepsilon_{k} 
+ (3) 
+ \displaystyle\text{and }Q(A_{j},E_{k})\geq q_{\min,k}\qquad\forall k\in D_{i} 
+ \mathrm{WorstRegression}(i\to j) is the largest Q(A_{i},E_{k})-Q(A_{j},E_{k}) over k\in D_{i} .
+ Drift.
+ Input drift is measured per capability by the Population Stability Index over fixed bins b of an input feature (reference proportions p_{b} , current q_{b} ); output drift is measured per adapter by the KL divergence of output-category distributions:
+ \mathrm{PSI}(p,q)=\sum_{b}(q_{b}-p_{b})\ln(q_{b}/p_{b}),\qquad\mathrm{KL}(q\parallel p)=\sum_{b}q_{b}\ln(q_{b}/p_{b}) 
+ (4) 
+ Proportions are floored at 10^{-6} . Quality drift is the score change on the current workload; sustained degradation needs m consecutive windows beyond an allowed drop. PSI and KL are biased upward for small samples, so each is compared with a resampling null drawn from the reference. Table  1 maps drift types to these proxies, which are correlates, not validated classifiers.
+ Table 1: Drift types, observable evidence, and implemented proxies.
+ Drift type 
+ Meaning 
+ Observable evidence 
+ Proxy in this study (status) 
+ Semantic 
+ Content or topics of requests within a capability change 
+ Input representation distributions (e.g., embeddings, topics) 
+ Prompt-length PSI per capability (structural) (partial proxy, measured) 
+ Intent 
+ What users ask the system to do changes (task mix, routing) 
+ Capability mix and routing shares 
+ Per-adapter usage share (simulated only) 
+ Knowledge 
+ Correct answers change (facts, policies, schemas) 
+ Quality against current references 
+ Single-batch quality change with bootstrap CI (measured, one batch) 
+ Behavioral 
+ Adapter output behavior changes (format, length, refusals) 
+ Output distributions 
+ Output-length or parse-category KL per adapter (measured) 
+ 4.3 Stage 2: Nomination
+ Table  2 lists what nominates and what authorizes each action. Drift alerts nominate only investigation and current-batch validation. Appendix  0.B gives the procedure as pseudocode: Algorithm  0.B1 shows the five stages, and Algorithm  0.B2 implements the rules of Table  2 .
+ Table 2: Nomination and authorization rules, and status in this study.
+ Action 
+ Nominated when 
+ Authorized only if 
+ Status here 
+ CREATE 
+ No adapter meets every floor of a capability, or quality degrades for m consecutive windows 
+ New specialist meets its floor; all other capabilities stay within tolerance 
+ Nominated; none trained 
+ MERGE 
+ Pair with consolidation potential; on every affected check at least one source meets the floor 
+ Built merged adapter passes every affected check 
+ Nominated; none built 
+ RETIRE 
+ U_{i} and some A_{j} satisfies \mathrm{Replace}(i\to j) 
+ Full-suite rerouting counterfactual passes; routes and probe validated 
+ Gates measured; usage and cost simulated 
+ SPLIT 
+ A multi-capability adapter misses a floor or trails the best adapter by more than \varepsilon_{k} on some capabilities 
+ Specialists jointly retain all served capabilities 
+ Specified; not evaluated 
+ KEEP 
+ Always a candidate 
+ Default when evidence is missing, unsafe, or offers no strict benefit 
+ Measured outcome 
+ 4.4 Stages 3 and 4: Counterfactual Evaluation and Evidence Gate
+ Each non-KEEP candidate is built as a counterfactual S\oplus a (a trained specialist, a merged adapter, or rerouted traffic) and scored on the incumbent’s protected rows. It is feasible only if every check passes; missing evidence counts as a failure and is recorded as a blocker. Algorithm  0.B3 in Appendix  0.B formalizes this gate. The required checks are:
+ • 
+ Retention and floor: \Delta_{k}(a)\leq\varepsilon_{k} and Q_{k}(S\oplus a)\geq q_{\min,k} for every protected k .
+ • 
+ General capability: a general-capability probe passes.
+ • 
+ Routing: incumbent routes are defined, so the rerouted traffic is known.
+ • 
+ Current batch: if drift was flagged, the candidate is also validated on the current batch.
+ 4.5 Stage 5: Cost-Aware Selection and Decision Record
+ Among feasible candidates, the framework minimizes
+ J(a)=C_{\mathrm{serve}}(a)+\lambda\cdot C_{\mathrm{maintain}}(a)+\mu\cdot C_{\mathrm{change}}(a) 
+ (5) 
+ where C_{\mathrm{serve}} is serving latency per request, C_{\mathrm{maintain}} the number of active adapters, and C_{\mathrm{change}} the one-time transition time. A candidate replaces KEEP only with a strictly lower J ; ties and missing costs yield KEEP, and without credible \lambda and \mu raw costs should be reported instead. Each run emits a decision record of evidence, gate results, and blockers. Algorithm  0.B4 in Appendix  0.B gives this selection rule.
+ 5 Experimental Design and Setup
+ 5.1 Research Questions and Experimental Flow
+ The framework rests on one premise: lifecycle signals are useful for proposing changes but unreliable for approving them. The experiments test this premise on a real four-adapter ecosystem. Each research question takes one of the framework’s evidence sources and asks whether a cheaper shortcut would have been enough:
+ RQ1. How much functional overlap and coverage exists among the adapters when measured by cross-evaluation rather than inferred from training labels? Training labels and weight similarity are cheap guesses of what an adapter can do. If they were reliable, overlap could be read off them; if not, MERGE and RETIRE must rest on measured cross-evaluation, as the framework requires.
+ RQ2. Do independent drift signals detect workload differences beyond sampling variability, and are fixed thresholds reliable at per-capability sample sizes of 44–76? A drift alarm should only fire when a change exceeds what a sample of this size shows by chance. If fixed PSI and KL thresholds were reliable at monitoring-window sizes, calibration would be unnecessary; if not, uncalibrated alerts would trigger spurious or missed actions.
+ RQ3. Do the evidence gates block lifecycle changes that a single signal, such as low usage or lower cost, would recommend? This is the central claim. A single-signal policy acts whenever usage is low or cost falls; the framework acts only if the counterfactual also preserves quality. If the gates matter, the two policies should disagree on some candidate, and measured quality should show which one is right.
+ The questions are answered in this order because each step produces the evidence the next one consumes, mirroring the stages of Fig.  1 :
+ Step 1: What can the ecosystem do? (RQ1, Sections  6.1 – 6.3 ). Every adapter is scored once on the fixed, labeled reference workload. This yields the capability matrix, the coverage gaps that nominate CREATE, and the coverage and replacement checks on which MERGE and RETIRE nominations rest.
+ Step 2: Has anything changed? (RQ2, Sections  6.4 – 6.5 ). The same adapters are re-run on the comparison workload, and each quality or distribution difference is judged against what sampling noise alone would produce.
+ Step 3: What should be done? (RQ3, Section  6.6 ). The evidence of steps 1 and 2 is combined with usage and cost, and the full nominate-gate-select procedure is run, so that the final decision can be traced back to specific measurements.
+ Table 3: Research questions, experiments, and where their evidence is reported.
+ Question 
+ Experiment 
+ Workload 
+ Framework stage 
+ Reported in 
+ RQ1: overlap and coverage 
+ Score every adapter on every capability; apply floors; test replacements; compare with weight-update cosine 
+ Reference 
+ 1 (overlap); 2–4 (coverage, replacement) 
+ Sec.  6.1 – 6.3 ; Tables  6 – 9 ; Figs.  2 , 0.A1 
+ RQ2: drift beyond noise 
+ Re-run all adapters; compare quality, input PSI, and output KL with resampling nulls 
+ Reference vs. comparison 
+ 1 (drift) 
+ Sec.  6.4 – 6.5 ; Tables  10 – 11 ; Figs.  3 – 4 
+ RQ3: gated decision 
+ Combine RQ1 and RQ2 evidence with simulated usage and cost; nominate, gate, and select 
+ Both, plus simulated usage and cost 
+ 2–5 
+ Sec.  6.6 ; Tables  12 – 14 
+ Table  3 summarizes this design. Each row names a question, the experiment that answers it, the workload it uses, the framework stage it exercises (Fig.  1 ), and where its results appear. RQ1 and RQ2 examine the evidence sources individually; RQ3 is the only one that runs the complete pipeline, which is why it comes last.
+ 5.2 Base Model and Adapters
+ All adapters use the base model unsloth/Qwen3.5-0.8B (765M parameters) at a pinned revision. They were trained before this study with one shared recipe, so that differences between them come from their training data rather than from hyperparameters; no adapter was trained or modified for this study. Each is a LoRA adapter of rank 32 with alpha 32 (scaling \alpha/r=1 ) and dropout 0 on all attention and MLP projections ( q , k , v , o , gate , up , down ), giving 12.8M trainable parameters (1.67% of the base model); rank 32 gives enough capacity for task specialization while keeping each adapter below 50 MiB. Training used supervised fine-tuning with Hugging Face PEFT and TRL on chat-formatted examples: 3 epochs, AdamW with learning rate 2\times 10^{-4} and weight decay 0.01, a cosine schedule with 5% warmup, a per-device batch of 4 with 8 gradient-accumulation steps (effective batch 32), bf16 precision, gradient checkpointing, and seed 3407. These are common LoRA settings for small models. The maximum sequence length was the 95th percentile of each training set’s token lengths, which avoids padding every batch to rare long examples. Each run took 0.5–3.7 h on a single GPU with under 5.1 GB peak memory. Table  4 lists the training data and the evaluated checkpoint, the final one after three epochs, chosen without reference to the protected suite. A1 and A2 share FAQ data, A3 is a math specialist, and A4 a tool-calling specialist; training labels describe provenance, not verified capability, and the sizes reappear in Section  6.6 .
+ Table 4: Evaluated adapters and their training runs.
+ Adapter 
+ Training data 
+ Train / 
+ held-out 
+ Steps 
+ Max 
+ length 
+ Held-out 
+ loss 
+ Size 
+ (MiB) 
+ A1 
+ Grounded FAQ QA 
+ 2,414 / 25 
+ 228 
+ 1,095 
+ 0.743 
+ 48.8 
+ A2 
+ FAQ + policy grounded QA 
+ 15,840 / 160 
+ 1,485 
+ 1,525 
+ 0.525 
+ 48.8 
+ A3 
+ Math reasoning (GSM8K subset) 
+ 5,000 / 250 
+ 471 
+ 358 
+ 0.773 
+ 48.8 
+ A4 
+ Tool calling 
+ 4,950 / 50 
+ 465 
+ 1,143 
+ 0.250 
+ 48.8 
+ Steps equal the evaluated (final) checkpoint; held-out loss is on each run’s own held-out split at that checkpoint, not on the protected suite. Max length is in tokens. Size is the adapter’s configuration and weight files; the shared base model is excluded. 
+ 5.3 Workloads: Reference and Comparison
+ The framework compares the data on which the ecosystem was validated with the requests it receives now. Two workloads over the same seven capabilities (Table  5 ) instantiate these views:
+ • 
+ Reference workload (1,640 examples) plays the protected suite \{E_{k}\} and answers “what can each adapter do?” It feeds cross-evaluation, floors, and replacement tests (RQ1) and supplies the reference distributions p for drift.
+ • 
+ Comparison workload (500 examples) plays the current window, with the same capability mix but different examples, and answers “has anything changed?” It gives the quality change and the current distributions q (RQ2) and is the batch on which flagged candidates are validated.
+ Fixing the task mix isolates changes within a capability (prompt length, phrasing, answer style) from changes in which capabilities are requested, which the usage signal covers. With 76 examples per capability (44 for SQL), about one monitoring window, the comparison exposes the small-sample behavior that RQ2 examines. It was curated offline, so it tests whether signals separate real differences from sampling noise, not whether drift occurred over time.
+ The two in-house QA sets ask questions about enterprise documents supplied as context and expect descriptive answers ending with a references block. Neither workload shares an exact prompt with the other or with any configured training file, and none of the GSM8K items is among the 5,000 problems used to train A3. Table  5 gives each capability’s source, metric(s), and sample sizes; tool calling has two metrics, giving eight checks.
+ Table 5: Capabilities, sources, metrics, and sample sizes.
+ Capability 
+ Source 
+ Metric(s) 
+ Ref. 
+ n 
+ Comp. 
+ n 
+ Math 
+ GSM8K problems  [ 3 ] 
+ Answer acc. 
+ 250 
+ 76 
+ Paraphrase QA 
+ In-house grounded QA, paraphrased questions 
+ Token F1 
+ 250 
+ 76 
+ MuSiQue QA 
+ MuSiQue multi-hop QA  [ 18 ] 
+ Token F1 
+ 250 
+ 76 
+ SQL 
+ BIRD, toxicology database  [ 10 ] 
+ Execution acc. 
+ 140 
+ 44 
+ Summarization 
+ CNN/DailyMail  [ 16 ] 
+ ROUGE-Lsum 
+ 250 
+ 76 
+ SynQA 
+ In-house grounded QA (SynQA) 
+ Token F1 
+ 250 
+ 76 
+ Tool calling 
+ xLAM function calling  [ 13 ] 
+ AST acc.; Function-name F1 
+ 250 
+ 76 
+ Total 
+ 8 checks 
+ 1,640 
+ 500 
+ 5.4 Inference and Metrics
+ Generation uses greedy decoding (seed 3407, batch size 8, at most 256 new tokens) with the model’s chat template; SQL prompts include the database schema, and inputs that exceed the context limit are rejected rather than truncated. Greedy decoding makes every prediction deterministic, so differences between adapters or workloads are not sampling noise; the 256-token cap bounds the cost of 8,560 generations, and outputs that reach it fall into the top output-length bin. Reference answers never appear in prompts. Math uses final-answer accuracy, the three QA tasks use normalized token F1, SQL uses execution accuracy against the gold query, summarization uses ROUGE-Lsum  [ 11 ] , and tool calling uses exact AST matching of names and arguments plus function-name F1. All scores lie in [0,1] , and higher is better. The 2,140 distinct examples evaluated by four adapters give 8,560 predictions.
+ 5.5 Drift Features and Statistical Analysis
+ Input PSI uses the token length of the full chat-formatted prompt, binned at 128, 512, 2,048, and 8,192 tokens; the bins grow by a factor of four to span short questions and long document contexts. Output KL is computed for each adapter: math uses parseable versus unparseable numeric answers, tool calling uses valid-call, no-call, and malformed categories, and the remaining tasks use output length binned at 32, 64, 128, and 256 tokens, doubling up to the generation cap. The fixed alert thresholds ( \mathrm{PSI}>0.20 , \mathrm{KL}>0.10 , quality drop >0.10 ) were set before the comparison and were not calibrated on development data: PSI 0.20 lies in the band that credit-risk practice reads as moderate shift (0.1 to 0.25)  [ 24 ] , and KL 0.10 and a ten-point quality drop are moderate values of the same order. Sustained degradation requires three consecutive windows, so that one noisy window cannot trigger CREATE. Quality changes are reported with 95% percentile bootstrap intervals (5,000 resamples, reference and comparison examples resampled independently). Each PSI and KL value is compared with a resampling null of 5,000 draws, giving p=(1+\#\text{null}\geq\text{observed})/(B+1) ; 5,000 draws resolve p down to 0.0002. With 35 distribution tests, a Bonferroni level of 0.05/35=0.0014 , simple and conservative, is reported alongside unadjusted values.
+ 5.6 Decision Policy and Operational Inputs
+ The decision policy uses illustrative quality floors (Math / Answer acc. 0.50, Paraphrase QA / Token F1 0.40, MuSiQue QA / Token F1 0.40, SQL / Execution acc. 0.50, Summarization / ROUGE-Lsum 0.25, SynQA / Token F1 0.40, Tool calling / AST acc. 0.70, Tool calling / Function-name F1 0.90) and an absolute regression tolerance of 0.02; these are declared assumptions, not calibrated service levels. Floors are higher for exact-match metrics, where an answer is either right or wrong (a wrong function name makes a tool call unusable, hence 0.90), and lower for lexical-overlap metrics, which stay well below 1 even for good answers. The 0.02 tolerance requires a replacement to essentially match the incumbent (about five items on 250 examples). A1 and A2 are assumed to serve the three QA capabilities, A3 math, and A4 tool calling. Because no routing logs exist, usage is simulated over 10,000 requests with u_{\min}=0.05 (under one request in twenty); the split is chosen so that exactly one adapter falls below u_{\min} and the retirement path is exercised. Adapter storage and counts are measured from the artifacts, whereas serving and transition times are simulated (0.12 s per request for both scenarios and 0.05 s to retire A1). The weights \lambda=0.001 and \mu=10^{-6} price one active adapter at under 1% of the per-request serving time and make the one-time transition cost negligible. Incumbent routes and a general-capability probe are not configured, so the gate records them as missing evidence.
+ 6 Results
+ The results follow the three steps of Section  5.1 ; each subsection first explains its table, then gives the findings.
+ 6.1 Cross-Adapter Capability Matrix (RQ1)
+ Table  6 is the cross-evaluation matrix Q(A_{i},E_{k}) on the reference workload (Fig.  0.A1 visualizes it): a column is an adapter’s profile, and a row shows which adapters could serve that capability.
+ A3 leads math (0.5160 versus at most 0.4200), A2 leads SynQA (0.6948), and A4 leads both tool metrics (AST 0.8040, function-name F1 0.9793). Training labels predict only some strengths: A4, the tool adapter, also has the highest MuSiQue F1, SQL execution accuracy, and ROUGE-Lsum, while A1 narrowly exceeds A2 on paraphrase QA (0.3695 versus 0.3640). SQL execution accuracy is low for every adapter (at most 0.0500, or 7 of 140 queries). Overlap must therefore be measured rather than inferred from labels.
+ Table 6: Reference cross-evaluation matrix Q(A_{i},E_{k}) ( n as in Table  5 ; higher is better).
+ Capability / metric 
+ A1 
+ A2 
+ A3 
+ A4 
+ Math / Answer acc. 
+ 0.3200 
+ 0.3360 
+ 0.5160* 
+ 0.4200 
+ Paraphrase QA / Token F1 
+ 0.3695* 
+ 0.3640 
+ 0.2704 
+ 0.2328 
+ MuSiQue QA / Token F1 
+ 0.1548 
+ 0.0734 
+ 0.0801 
+ 0.1621* 
+ SQL / Execution acc. 
+ 0.0429 
+ 0.0143 
+ 0.0143 
+ 0.0500* 
+ Summarization / ROUGE-Lsum 
+ 0.1966 
+ 0.2471 
+ 0.2643 
+ 0.2708* 
+ SynQA / Token F1 
+ 0.5334 
+ 0.6948* 
+ 0.3677 
+ 0.3745 
+ Tool calling / AST acc. 
+ 0.4640 
+ 0.2480 
+ 0.5680 
+ 0.8040* 
+ Tool calling / Function-name F1 
+ 0.7700 
+ 0.8088 
+ 0.8976 
+ 0.9793* 
+ * Highest score in the row; descriptive, not a significance claim. Metrics differ in scale and are not comparable across rows. Repeating the evaluation reproduced all 7,560 item scores exactly. 
+ 6.2 Coverage and Replacement (RQ1)
+ Table  7 applies the floors to each row of Table  6 and lists the adapters that meet them and the outcome.
+ Under the declared floors, an existing adapter covers math (A3), summarization (A3, A4), SynQA (A1, A2), and tool calling (A4). No adapter covers paraphrase QA, MuSiQue QA, or SQL, so the framework nominates CREATE investigations for these three capabilities (Table  7 ). The nominated A1 + A2 merge is blocked at nomination because neither source meets the paraphrase or MuSiQue floor, so a merge cannot be expected to close those gaps.
+ Table 7: Capability coverage under the declared quality floors (reference suite).
+ Capability 
+ Floor(s) 
+ Adapters meeting all floors 
+ Outcome 
+ Math 
+ 0.50 
+ A3 
+ Covered (KEEP) 
+ Paraphrase QA 
+ 0.40 
+ none 
+ CREATE investigation 
+ MuSiQue QA 
+ 0.40 
+ none 
+ CREATE investigation 
+ SQL 
+ 0.50 
+ none 
+ CREATE investigation 
+ Summarization 
+ 0.25 
+ A3, A4 
+ Covered (KEEP) 
+ SynQA 
+ 0.40 
+ A1, A2 
+ Covered (KEEP) 
+ Tool calling 
+ 0.70; 0.90 
+ A4 
+ Covered (KEEP) 
+ Table  8 tests the only usage nominee, A1 (2% of simulated requests; Section  6.6 ). Each row is a candidate replacement: its score change on A1’s capabilities, its worst regression, and the checks it fails.
+ A2 stays within tolerance on paraphrase QA (regression 0.0054) but remains below the floor, and it loses 0.0814 MuSiQue F1, more than half of A1’s score. A4 preserves MuSiQue but loses more than 0.13 on paraphrase QA and SynQA. Every replacement fails at least one check, so retiring A1 is not quality-feasible.
+ Table 8: Directed replacement tests for A1 (replacement minus A1 on the reference suite).
+ Replacement 
+ Paraphrase 
+ QA 
+ MuSiQue 
+ QA 
+ SynQA 
+ Worst 
+ regr. 
+ Failed checks 
+ A1 \to A2 
+ -0.0054 
+ -0.0814 
+ +0.1614 
+ 0.0814 
+ Paraphrase QA, MuSiQue QA 
+ A1 \to A3 
+ -0.0990 
+ -0.0747 
+ -0.1657 
+ 0.1657 
+ Paraphrase QA, MuSiQue QA, SynQA 
+ A1 \to A4 
+ -0.1366 
+ +0.0073 
+ -0.1589 
+ 0.1589 
+ Paraphrase QA, MuSiQue QA, SynQA 
+ A check passes only if the regression is at most 0.02 and the replacement meets the floor (0.40 F1 for all three QA checks). 
+ 6.3 Weight Similarity Versus Functional Replaceability (RQ1)
+ RQ1 also asks whether cheaper evidence could substitute for cross-evaluation, so we test whether weight-space similarity predicts functional overlap. Raw LoRA factors are not comparable, because B and A are identified only up to an invertible r\times r transform; we therefore compare the effective updates \Delta W=(\alpha/r)\cdot B\cdot A of all 96 adapted modules, computing their Frobenius inner products exactly from the factors, \langle B_{1}A_{1},B_{2}A_{2}\rangle=\sum(B_{1}^{\top}B_{2})\odot(A_{1}A_{2}^{\top}) , without materializing \Delta W . Two references calibrate the scale: the cosine between each adapter’s final update and its own earlier training checkpoints, and the |\cos| between updates of different layers with the same module type (10,656 module pairs), which act on different weights and are therefore unrelated.
+ Within a training run, updates align early: checkpoints at about one third of training already reach cosine 0.85–0.89 with the final update, and those at about two thirds exceed 0.99 (Fig.  2 a). Across adapters, five of six pairs have update cosines of 0.0003–0.0020, within the range observed for unrelated modules (maximum 0.0091). Only A1–A2 stands out (0.082); all 96 of its module cosines are positive and exceed that maximum (minimum 0.024), consistent with A2’s training data including the FAQ data used for A1. Raw lora_A cosines are near zero between adapters ( |\cos|\leq 0.0012 ) but at least 0.975 within each run, indicating that the adapters were initialized independently; the A1–A2 alignment is learned, not inherited.
+ Table  9 sets weight-space evidence (update, per-module, and raw lora_A cosines) beside behavioral evidence (score difference, item correlation, and replacement in both directions) for all six pairs; the last two rows give within-run and unrelated-module reference scales.
+ Weight similarity does not track behavior (Table  9 , Fig.  2 b). The weight-similar pair A1–A2 is not replaceable in either direction: A2 loses 0.081 MuSiQue F1 when replacing A1, and A1 loses 0.161 SynQA F1 when replacing A2. The pair with the closest score profile, A3–A4 (mean absolute difference 0.073 over the eight checks), has nearly orthogonal updates (0.0008), yet its score profile is as close as that of A1–A2 (0.075). Across the six pairs, the rank correlation between update cosine and score-profile closeness is \rho=-0.14 (exact p=0.80 ), and with item-level score correlation \rho=0.26 ( p=0.66 ); with six pairs this shows no detectable relation rather than proof of none. Item-level correlations are similar for all pairs (0.23–0.39), largely reflecting shared item difficulty. A rule that nominates consolidation by update cosine would select only A1–A2 for any threshold between 0.0091 and 0.082. That is the pair already declared for merging, but cosine cannot say whether consolidating it is safe: its replacement tests fail and the merge nomination is blocked by shared quality gaps. Update cosine is therefore useful lineage metadata, identifying adapters with shared training data, but it does not establish replaceability, which the framework measures directly.
+ Table 9: Weight-space similarity and functional replaceability for all adapter pairs.
+ Pair 
+ (L–R) 
+ Update 
+ cosine 
+ Module cosine 
+ median [min, max] 
+ lora_A 
+ cosine 
+ Mean 
+ |\Delta\text{score}| 
+ Item 
+ r 
+ R replaces L 
+ (worst regr.) 
+ L replaces R 
+ (worst regr.) 
+ A1–A2 
+ 0.0818 
+ 0.0420 [0.0244, 0.1822] 
+ +0.0003 
+ 0.075 
+ 0.387 
+ No (0.081) 
+ No (0.161) 
+ A1–A3 
+ 0.0010 
+ 0.0009 [ -0.0033 , 0.0064] 
+ +0.0000 
+ 0.108 
+ 0.368 
+ No (0.166) 
+ No (0.196) 
+ A1–A4 
+ 0.0020 
+ 0.0018 [ -0.0025 , 0.0103] 
+ -0.0012 
+ 0.129 
+ 0.329 
+ No (0.159) 
+ No (0.340) 
+ A2–A3 
+ 0.0003 
+ 0.0003 [ -0.0031 , 0.0031] 
+ -0.0001 
+ 0.129 
+ 0.354 
+ No (0.327) 
+ No (0.180) 
+ A2–A4 
+ 0.0011 
+ 0.0010 [ -0.0014 , 0.0057] 
+ -0.0009 
+ 0.176 
+ 0.230 
+ No (0.320) 
+ No (0.556) 
+ A3–A4 
+ 0.0008 
+ 0.0007 [ -0.0040 , 0.0059] 
+ -0.0003 
+ 0.073 
+ 0.318 
+ No (0.096) 
+ No (0.236) 
+ Within run ( \sim 1/3\to\text{final} ) 
+ 0.8458–0.8926 
+ – 
+ \geq 0.975 
+ – 
+ – 
+ – 
+ – 
+ Unrelated modules |\cos| 
+ median 0.0004; max 0.0091 
+ – 
+ – 
+ – 
+ – 
+ – 
+ Update cosine compares effective updates \Delta W=(\alpha/r)BA over 96 modules; lora_A cosine compares raw factors and indicates initialization lineage only. Mean |\Delta\text{score}| and item r (mean per-check Pearson correlation of item scores) use the reference suite. Replacement uses each source’s served capabilities, the declared floors, and tolerance 0.02; worst regression is in metric units. 
+ \Description 
+ Two-panel plot: panel (a) shows within-run checkpoint cosines reaching 0.85 to 0.99 versus low cross-adapter cosines; panel (b) plots cross-adapter update cosine on a log scale against mean absolute score difference over eight checks, with all six pairs failing replacement.
+ Figure 2: (a) Cosine between each adapter’s earlier checkpoints and its final update; dotted lines mark the six cross-adapter pairs and the dashed line the 95th percentile of unrelated-module |\text{cosine}| . (b) Cross-adapter update cosine (log scale) against mean absolute score difference over the eight checks; all pairs fail replacement in both directions (hollow markers); the shaded band spans unrelated-module |\text{cosine}| .
+ 6.4 Quality Change on the Comparison Workload (RQ2)
+ RQ2 starts with quality, the only drift signal that measures harm directly. Table  10 gives, per capability, the score change from reference to comparison over all adapters and metrics, its 95% interval envelope, and how many intervals exclude zero (per-adapter values in Fig.  3 and Table  0.A1 ).
+ Of 32 adapter-metric changes, 9 have 95% intervals that exclude zero, and all of them are increases: paraphrase QA for all four adapters ( +0.21 to +0.33 ), SynQA for A1, A3, and A4, MuSiQue for A3, and SQL for A4. No change shows a significant decrease, so the knowledge-drift proxy shows no degradation. The comparison cannot rule out moderate drops, however. With 76 examples per capability, the intervals for math and tool AST accuracy extend to -0.18 , beyond the 0.10 allowance. The descriptive leader changes only on paraphrase QA, where A2 (0.6936) overtakes A1 (0.6662). Because the workloads contain different examples, these gains characterize the comparison workload rather than improved adapters; for paraphrase QA it has markedly shorter inputs (Section  6.5 ).
+ Table 10: Reference-to-comparison quality change (comparison minus reference), summarized per capability.
+ Capability 
+ n ref. / comp. 
+ Change range 
+ 95% CI envelope 
+ CIs excl. 0 
+ Math 
+ 250 / 76 
+ -0.052 to +0.085 
+ -0.177 to +0.212 
+ 0 / 4 
+ Paraphrase QA 
+ 250 / 76 
+ +0.208 to +0.330 
+ +0.159 to +0.369 
+ 4 / 4 
+ MuSiQue QA 
+ 250 / 76 
+ -0.003 to +0.070 
+ -0.074 to +0.167 
+ 1 / 4 
+ SQL 
+ 140 / 44 
+ +0.003 to +0.132 
+ -0.057 to +0.258 
+ 1 / 4 
+ Summarization 
+ 250 / 76 
+ -0.007 to +0.008 
+ -0.030 to +0.034 
+ 0 / 4 
+ SynQA 
+ 250 / 76 
+ -0.011 to +0.134 
+ -0.054 to +0.178 
+ 3 / 4 
+ Tool calling 
+ 250 / 76 
+ -0.055 to +0.049 
+ -0.183 to +0.174 
+ 0 / 8 
+ Ranges span all adapters and metrics of the capability; per-adapter values with intervals are in Table  0.A1 . No change exceeds the 0.10 allowed drop. 
+ \Description 
+ Forest plot of reference-to-comparison quality changes with 95 percent bootstrap confidence intervals for adapters A1 through A4 across all eight capability checks, showing nine positive intervals excluding zero and no significant drops.
+ Figure 3: Quality change (comparison minus reference) with 95% bootstrap intervals. Filled markers: interval excludes zero. Dashed line: illustrative 0.10 allowed drop.
+ 6.5 Drift Signals and Their Calibration (RQ2)
+ Table  11 gives, per capability, the input PSI, the 95th percentile of its resampling null (what noise alone produces at this sample size), and p , followed by a summary of output KL over the four adapters. A shift is credible only if it exceeds its null, not merely the fixed threshold. Fig.  4 shows the prompt-length distributions behind the PSI values.
+ Paraphrase QA shows a genuine input shift (PSI 0.7946; null 95th percentile 0.1884; p=0.0002 ): 20 of 76 comparison prompts are shorter than 512 tokens, compared with 4 of 250 reference prompts. All four adapters also shift their outputs on paraphrase QA (KL 0.249 to 1.730) and on SynQA (0.250 to 0.542); every adapter produces shorter mean outputs on both tasks, and all eight values remain significant after Bonferroni correction. In the terms of Table  1 , paraphrase QA shows input-side and behavioral change accompanied by higher quality, and SynQA shows behavioral change without an input-length shift. Neither pattern is accompanied by a significant quality decline.
+ The fixed thresholds are unreliable at these sample sizes in both directions. The SQL input alert (PSI 0.8036) arises almost entirely from one bin: 10 of 140 reference prompts exceed 512 tokens, but none of the 44 comparison prompts do. With the 10^{-6} probability floor this empty bin contributes about 0.80 to PSI. A random 44-prompt sample from the reference yields a PSI at least this large with probability 0.035, which does not survive correction. Conversely, math and tool calling stay below the 0.20 threshold (PSI 0.0966 and 0.0816) but exceed their null 95th percentiles (0.0605 and 0.0534; unadjusted p=0.016 and 0.018 ; neither survives correction). The paraphrase null 95th percentile (0.1884) is itself close to the 0.20 threshold, so the threshold barely exceeds sampling noise for that task. Thresholds should therefore be derived from resampling at the operating sample size rather than adopted from convention.
+ Table 11: Input PSI with resampling null, and output KL across A1–A4.
+ Capability 
+ Input 
+ PSI 
+ Null 
+ q_{95} 
+ p 
+ Output KL 
+ range 
+ KL 
+ >0.10 
+ KL p 
+ Bonf. 
+ Math 
+ 0.0966 
+ 0.0605 
+ 0.0160 
+ 0.000–0.008 
+ 0 / 4 
+ 0 / 4 
+ Paraphrase QA 
+ 0.7946 
+ 0.1884 
+ 0.0002 
+ 0.249–1.730 
+ 4 / 4 
+ 4 / 4 
+ MuSiQue QA 
+ 0.0004 
+ 0.0487 
+ 1.0000 
+ 0.012–0.074 
+ 0 / 4 
+ 0 / 4 
+ SQL 
+ 0.8036 
+ 0.0789 
+ 0.0352 
+ 0.018–0.083 
+ 0 / 4 
+ 0 / 4 
+ Summarization 
+ 0.0442 
+ 0.0830 
+ 0.3047 
+ 0.003–0.063 
+ 0 / 4 
+ 0 / 4 
+ SynQA 
+ 0.0510 
+ 0.0524 
+ 0.0662 
+ 0.250–0.542 
+ 4 / 4 
+ 4 / 4 
+ Tool calling 
+ 0.0816 
+ 0.0534 
+ 0.0178 
+ 0.000–0.004 
+ 0 / 4 
+ 0 / 4 
+ Bonf. = Bonferroni level 0.05/35=0.0014 ; the smallest attainable p is 0.0002. Per-adapter KL values and nulls are in Table  0.A2 . Sustained degradation cannot be assessed: one comparison window is available and three are required. 
+ \Description 
+ Multi-panel bar charts comparing reference and comparison prompt-length distributions across all seven capabilities, annotated with each capability’s PSI value.
+ Figure 4: Reference and comparison prompt-length distributions per capability with PSI. Bars show empirical proportions.
+ 6.6 Integrated Lifecycle Decision (RQ3)
+ RQ3 combines Sections  6.1 – 6.5 with the operational inputs: simulated usage (Table  12 ), the KEEP and RETIRE A1 scenarios with their cost J (Table  13 ), and the final decision record, one row per action (Table  14 ).
+ Under simulated usage, A1 receives 2% of requests, below u_{\min}=0.05 , and is the only retirement nominee. Retiring A1 in favor of A2 removes one adapter and 48.8 MiB of active artifacts, and lowers the modeled objective from J=0.1240 to 0.1230 . A policy driven only by usage or cost would therefore retire A1. The gates reject this action because A2 fails A1’s MuSiQue and paraphrase checks (Table  8 ), so the retirement would lower MuSiQue F1 on A1’s traffic from 0.1548 to 0.0734. The framework returns KEEP with recorded blockers: missing incumbent routes and general probe, current-batch validation required for paraphrase QA, SQL, and SynQA, and insufficient windows to assess sustained drift for all seven capabilities. KEEP does not certify adequacy; the three CREATE investigations remain open.
+ Table 12: Simulated usage window (not traffic measurements).
+ Adapter 
+ Requests 
+ Usage share 
+ Below u_{\min} ? 
+ A1 
+ 200 
+ 2% 
+ Yes 
+ A2 
+ 3,800 
+ 38% 
+ No 
+ A3 
+ 3,000 
+ 30% 
+ No 
+ A4 
+ 3,000 
+ 30% 
+ No 
+ Total 10,000 hypothetical requests; u_{\min}=0.05 is illustrative. 
+ Table 13: Operational scenarios: measured artifacts, simulated timings.
+ Scenario 
+ Active 
+ adapters 
+ Active size 
+ (MiB) 
+ Serve 
+ (s/req.) 
+ Change 
+ (s) 
+ J 
+ KEEP 
+ 4 
+ 195.1 
+ 0.12 
+ 0.00 
+ 0.124000 
+ RETIRE A1 
+ 3 
+ 146.3 
+ 0.12 
+ 0.05 
+ 0.123000 
+ J=C_{\mathrm{serve}}+\lambda\cdot C_{\mathrm{maintain}}+\mu\cdot C_{\mathrm{change}} with \lambda=0.001 , \mu=10^{-6} . Timings and weights are hypothetical; no artifact was deleted. 
+ Table 14: Combined lifecycle decision with measured quality and drift and simulated usage and cost.
+ Assessment 
+ Evidence 
+ Outcome 
+ CREATE 
+ No adapter meets floors for paraphrase QA, MuSiQue QA, SQL 
+ Investigate; no candidate trained 
+ MERGE A1 + A2 
+ Both sources below floors on paraphrase QA and MuSiQue QA 
+ Blocked at nomination 
+ RETIRE A1 
+ Usage 2% (simulated); J lower by 0.001000; all replacements fail checks 
+ Blocked by quality gate 
+ Drift 
+ Significant input/output shift on paraphrase QA; output shift on SynQA; SQL alert not robust; no significant quality decline 
+ Validate current batch; no specialization 
+ SPLIT 
+ Not evaluated 
+ – 
+ Final 
+ Missing routes and probe; unvalidated alerts; one drift window 
+ KEEP (recommendation only) 
+ 7 Discussion
+ 7.1 Findings
+ RQ1: behavioral cross-evaluation reveals structure that training labels hide. The tool adapter is also the strongest MuSiQue, SQL, and summarization model, the FAQ adapter cannot be replaced by the FAQ-plus-policy adapter, and three capabilities lack adequate coverage. Weight-update cosine identifies the pair with shared training data but not which adapters behave alike or can replace each other. RQ2: independent drift signals separate input change, output-behavior change, and quality change, and they need not agree. Fixed PSI/KL thresholds raise one fragile alert and miss two shifts that exceed the unadjusted 95th percentile of sampling variability; resampling calibration exposes both cases. RQ3: when usage and cost both favor retiring A1, the gates block an action that would have lowered MuSiQue F1 on rerouted traffic from 0.155 to 0.073, and they do so with an auditable record of the reasons.
+ 7.2 Limitations and Threats to Validity
+ The ecosystem has four adapters rather than hundreds, one base model, and one checkpoint per training recipe; scaling behavior is untested. Usage, timing costs, and the weights \lambda and \mu are simulated, so no operational saving is claimed. Quality floors and the tolerance are illustrative rather than calibrated on development data, and different floors would change the CREATE nominations. The comparison workload is a single curated batch with 76 examples per capability (44 for SQL); it is not production traffic, it was audited only for exact prompt overlap, and intervals at this size remain wide. Drift features capture length and parse categories, not semantics, and the mapping to drift types is not validated. Lexical F1 on descriptive answers does not measure factual grounding. The weight-similarity comparison covers six pairs from four independently initialized adapters, so it illustrates rather than establishes the relation between weight and functional similarity. No CREATE, MERGE, or SPLIT candidate was constructed, no base-model or general-capability baseline was evaluated, and no gold lifecycle labels exist, so action accuracy is not reported.
+ 7.3 Future Work
+ This study evaluates lifecycle decisions offline on a single comparison batch. Four parts of the self-evolving ecosystem are specified but deliberately left for future work, because they require real usage logs, live traffic, or substantially more engineering.
+ SPLIT.
+ SPLIT is defined in Section  3.2 and Table  2 but was not evaluated. Testing it requires an adapter that serves several capabilities and underperforms on some of them, training separate specialists for the capability subsets, re-routing each subset, and gating the specialists so that together they retain every capability the original adapter served. Choosing the subsets and the routing also depends on real request logs, which this study does not have. The SPLIT branch of Algorithm  0.B2 (Appendix  0.B ) outlines this unimplemented extension; it is not evidence of an executed SPLIT experiment.
+ Automatic execution with rollback.
+ The framework currently only recommends; no adapter was trained, merged, re-routed, or deleted. An execution layer would apply authorized actions as versioned ecosystem changes: archive retired or replaced adapters with their hashes and decision records, introduce new configurations gradually (for example through shadow or canary routing), monitor post-change quality against the same gates, and roll back automatically when a check fails. This requires integration with a serving stack and operational monitoring.
+ Lifecycle over successive batches.
+ Sustained quality degradation could not be assessed: one comparison batch is available, while the framework requires three consecutive windows. Running the lifecycle over successive windows of real traffic, with each accepted action carried forward into the next window’s ecosystem state, would enable sustained-degradation tests and measure decision stability, action churn, and cumulative cost. This requires real routing and usage logs.
+ Validation on live production traffic.
+ Usage and timing signals are simulated in this offline study. Validating them on live traffic is a valuable next step: logging routing shares per window; measuring median and 95th-percentile latency, throughput, and adapter-swap cost under multi-adapter batching  [ 1 , 17 , 19 ] for the incumbent and each candidate through shadow or canary deployment; and setting \lambda and \mu from these measured costs. Re-running the gates on these measurements would show whether the latency-throughput trade-offs change any decision.
+ Other evidence gaps.
+ Beyond these four items, the remaining evidence gaps are intent-drift signals from real routing logs; embedding-based input features for semantic drift; refreshed labeled sets for knowledge drift; thresholds calibrated by resampling at the operating sample size; actual merged and newly created candidates evaluated through the gates; a general-capability probe; and controlled scenarios with known correct actions to measure decision accuracy and unsafe-action rates.
+ 8 Conclusion
+ We presented an Evidence-Gated Lifecycle Decision Framework for LoRA adapter ecosystems in which usage, capability overlap, and drift nominate CREATE, MERGE, RETIRE, or SPLIT candidates, while per-capability retention gates and evidence-completeness checks determine whether any change is authorized before cost is considered. In a measured four-adapter, seven-capability study, cross-evaluation identified complementary specialists and three uncovered capabilities, whereas weight-update cosine identified only training lineage; calibrated drift analysis separated genuine paraphrase-QA and SynQA shifts from a fragile SQL alert and found no significant quality decline; and the gates blocked a retirement that low usage and lower modeled cost both favored. The results support gating lifecycle actions on behavioral evidence rather than proxy signals. Establishing an autonomous, self-evolving ecosystem still requires real operational data, constructed candidates, and evaluation at scale.
+ Disclosure of Interests.
+ The authors have no competing interests to declare that are relevant to the content of this article.
+ References
+ [1] 
+Chen, L., Ye, Z., Wu, Y., Zhuo, D., Ceze, L., Krishnamurthy, A.: Punica: Multi-Tenant LoRA Serving. Proceedings of Machine Learning and Systems 6 (2024)
+ [2] 
+Chen, L., Zaharia, M., Zou, J.: How Is ChatGPT’s Behavior Changing over Time? Harvard Data Science Review 6 (2) (2024). \doi 10.1162/99608f92.5317da47
+ [3] 
+Cobbe, K., Kosaraju, V., Bavarian, M., Chen, M., Jun, H., Kaiser, L., et al.: Training Verifiers to Solve Math Word Problems. arXiv:2110.14168 (2021)
+ [4] 
+Dettmers, T., Pagnoni, A., Holtzman, A., Zettlemoyer, L.: QLoRA: Efficient Finetuning of Quantized LLMs. Advances in Neural Information Processing Systems 36 , 10088–10115 (2023)
+ [5] 
+Gama, J., Žliobaitė, I., Bifet, A., Pechenizkiy, M., Bouchachia, A.: A Survey on Concept Drift Adaptation. ACM Computing Surveys 46 (4), 44:1–44:37 (2014)
+ [6] 
+Hu, E.J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., Chen, W.: LoRA: Low-Rank Adaptation of Large Language Models. In: International Conference on Learning Representations (ICLR) (2022)
+ [7] 
+Huang, C., Liu, Q., Lin, B.Y., Pang, T., Du, C., Lin, M.: LoraHub: Efficient Cross-Task Generalization via Dynamic LoRA Composition. In: Conference on Language Modeling (COLM) (2024)
+ [8] 
+Kreuzberger, D., Kühl, N., Hirschl, S.: Machine Learning Operations (MLOps): Overview, Definition, and Architecture. IEEE Access 11 , 31866–31879 (2023)
+ [9] 
+Kullback, S., Leibler, R.A.: On Information and Sufficiency. Annals of Mathematical Statistics 22 (1), 79–86 (1951)
+ [10] 
+Li, J., Hui, B., Qu, G., Yang, J., Li, B., Li, B., et al.: Can LLM Already Serve as a Database Interface? A BIg Bench for Large-Scale Database Grounded Text-to-SQLs. Advances in Neural Information Processing Systems 36 , 42330–42357 (2023)
+ [11] 
+Lin, C.-Y.: ROUGE: A Package for Automatic Evaluation of Summaries. In: Text Summarization Branches Out, pp. 74–81 (2004)
+ [12] 
+Liu, S.-Y., Wang, C.-Y., Yin, H., Molchanov, P., Wang, Y.-C.F., Cheng, K.-T., Chen, M.-H.: DoRA: Weight-Decomposed Low-Rank Adaptation. In: Proceedings of the 41st International Conference on Machine Learning, PMLR 235 , pp. 32100–32121 (2024)
+ [13] 
+Liu, Z., Hoang, T., Zhang, J., Zhu, M., Lan, T., Kokane, S., et al.: APIGen: Automated Pipeline for Generating Verifiable and Diverse Function-Calling Datasets. Advances in Neural Information Processing Systems 37 , 54463–54482 (2024)
+ [14] 
+Ostapenko, O., Su, Z., Ponti, E.M., Charlin, L., Le Roux, N., Caccia, L., Sordoni, A.: Towards Modular LLMs by Building and Reusing a Library of LoRAs. In: Proceedings of the 41st International Conference on Machine Learning, PMLR 235 , pp. 38885–38904 (2024)
+ [15] 
+Rabanser, S., Günnemann, S., Lipton, Z.C.: Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift. Advances in Neural Information Processing Systems 32 , 1396–1408 (2019)
+ [16] 
+See, A., Liu, P.J., Manning, C.D.: Get To The Point: Summarization with Pointer-Generator Networks. In: Proceedings of the 55th Annual Meeting of the Association for Computational Linguistics, pp. 1073–1083 (2017)
+ [17] 
+Sheng, Y., Cao, S., Li, D., Hooper, C., Lee, N., Yang, S., et al.: SLoRA: Scalable Serving of Thousands of LoRA Adapters. Proceedings of Machine Learning and Systems 6 (2024)
+ [18] 
+Trivedi, H., Balasubramanian, N., Khot, T., Sabharwal, A.: MuSiQue: Multihop Questions via Single-hop Question Composition. Transactions of the Association for Computational Linguistics 10 , 539–554 (2022)
+ [19] 
+Wu, B., Zhu, R., Zhang, Z., Sun, P., Liu, X., Jin, X.: dLoRA: Dynamically Orchestrating Requests and Adapters for LoRA LLM Serving. In: Proceedings of the 18th USENIX Symposium on Operating Systems Design and Implementation, pp. 911–927 (2024)
+ [20] 
+Wu, X., Huang, S., Wei, F.: Mixture of LoRA Experts. In: International Conference on Learning Representations (ICLR) (2024)
+ [21] 
+Yadav, P., Tam, D., Choshen, L., Raffel, C., Bansal, M.: TIES-Merging: Resolving Interference When Merging Models. Advances in Neural Information Processing Systems 36 , 7093–7115 (2023)
+ [22] 
+Yang, E., Shen, L., Guo, G., Wang, X., Cao, X., Zhang, J., Tao, D.: Model Merging in LLMs, MLLMs, and Beyond: Methods, Theories, Applications, and Opportunities. ACM Computing Surveys 58 (8), 1–41 (2026)
+ [23] 
+Yu, L., Yu, B., Yu, H., Huang, F., Li, Y.: Language Models are Super Mario: Absorbing Abilities from Homologous Models as a Free Lunch. In: Proceedings of the 41st International Conference on Machine Learning, PMLR 235 , pp. 57755–57775 (2024)
+ [24] 
+Yurdakul, B.: Statistical Properties of Population Stability Index. Ph.D. dissertation, Western Michigan University (2018). https://scholarworks.wmich.edu/dissertations/3208/ 
+ [25] 
+Zhao, Z., Gan, L., Wang, G., Zhou, W., Yang, H., Kuang, K., Wu, F.: LoraRetriever: Input-Aware LoRA Retrieval and Composition for Mixed Tasks in the Wild. In: Findings of the Association for Computational Linguistics: ACL 2024, pp. 4447–4462 (2024)
+ Appendix 0.A Supplementary Results
+ 0.A.1 Cross-Evaluation and Per-Adapter Quality Change
+ \Description 
+ Heatmap of the cross-adapter evaluation matrix for A1 through A4 across all eight capability checks on the 1,640-example reference suite.
+ Figure 0.A1: Cross-adapter quality on the 1,640-example reference suite.
+ Table 0.A1: Per-adapter quality change (comparison minus reference) with 95% bootstrap intervals.
+ Capability / metric 
+ A1 
+ A2 
+ A3 
+ A4 
+ Math / Answer acc. 
+ +0.035 
+ [-0.087,+0.157] 
+ +0.085 
+ [-0.039,+0.212] 
+ -0.016 
+ [-0.142,+0.108] 
+ -0.052 
+ [-0.177,+0.075] 
+ Paraphrase QA / Token F1 
+ +0.297 
+ [+0.258,+0.335] * 
+ +0.330 
+ [+0.291,+0.369] * 
+ +0.208 
+ [+0.161,+0.256] * 
+ +0.210 
+ [+0.159,+0.260] * 
+ MuSiQue QA / Token F1 
+ -0.003 
+ [-0.074,+0.077] 
+ +0.008 
+ [-0.033,+0.058] 
+ +0.045 
+ [+0.004,+0.088] * 
+ +0.070 
+ [-0.024,+0.167] 
+ SQL / Execution acc. 
+ +0.003 
+ [-0.057,+0.078] 
+ +0.008 
+ [-0.029,+0.068] 
+ +0.031 
+ [-0.021,+0.106] 
+ +0.132 
+ [+0.018,+0.258] * 
+ Summarization / ROUGE-Lsum 
+ -0.001 
+ [-0.017,+0.015] 
+ -0.007 
+ [-0.030,+0.016] 
+ +0.008 
+ [-0.019,+0.034] 
+ +0.006 
+ [-0.018,+0.031] 
+ SynQA / Token F1 
+ +0.134 
+ [+0.087,+0.178] * 
+ -0.011 
+ [-0.054,+0.028] 
+ +0.127 
+ [+0.080,+0.171] * 
+ +0.059 
+ [+0.007,+0.111] * 
+ Tool calling / AST acc. 
+ +0.049 
+ [-0.080,+0.174] 
+ -0.024 
+ [-0.128,+0.091] 
+ -0.055 
+ [-0.183,+0.074] 
+ -0.001 
+ [-0.107,+0.098] 
+ Tool calling / Function-name F1 
+ +0.012 
+ [-0.089,+0.111] 
+ +0.006 
+ [-0.067,+0.074] 
+ -0.020 
+ [-0.098,+0.055] 
+ -0.003 
+ [-0.041,+0.025] 
+ * Interval excludes zero. Intervals are not adjusted for multiple comparisons. 
+ 0.A.2 Per-Adapter Output Drift
+ Table 0.A2: Output \mathrm{KL}(\text{current}\parallel\text{reference}) per adapter with resampling null.
+ Capability 
+ Representation 
+ Adapter 
+ KL 
+ Null q_{95} 
+ p 
+ Math 
+ numeric parse status 
+ A1 
+ 0.0015 
+ 0.0260 
+ 0.6899 
+ Math 
+ numeric parse status 
+ A2 
+ 0.0080 
+ 0.0132 
+ 0.6683 
+ Math 
+ numeric parse status 
+ A3 
+ 0.0000 
+ 0.0000 
+ 1.0000 
+ Math 
+ numeric parse status 
+ A4 
+ 0.0066 
+ 0.0066 
+ 0.2571 
+ Paraphrase QA 
+ output token length 
+ A1 
+ 0.2493 
+ 0.0593 
+ 0.0002 
+ Paraphrase QA 
+ output token length 
+ A2 
+ 0.4396 
+ 0.0528 
+ 0.0002 
+ Paraphrase QA 
+ output token length 
+ A3 
+ 0.8284 
+ 0.0553 
+ 0.0002 
+ Paraphrase QA 
+ output token length 
+ A4 
+ 1.7297 
+ 0.0584 
+ 0.0002 
+ MuSiQue QA 
+ output token length 
+ A1 
+ 0.0252 
+ 0.0635 
+ 0.5223 
+ MuSiQue QA 
+ output token length 
+ A2 
+ 0.0737 
+ 0.0627 
+ 0.0232 
+ MuSiQue QA 
+ output token length 
+ A3 
+ 0.0379 
+ 0.0636 
+ 0.2486 
+ MuSiQue QA 
+ output token length 
+ A4 
+ 0.0121 
+ 0.0407 
+ 0.7664 
+ SQL 
+ output token length 
+ A1 
+ 0.0211 
+ 0.1046 
+ 0.8446 
+ SQL 
+ output token length 
+ A2 
+ 0.0602 
+ 0.1065 
+ 0.2625 
+ SQL 
+ output token length 
+ A3 
+ 0.0184 
+ 0.1142 
+ 0.8128 
+ SQL 
+ output token length 
+ A4 
+ 0.0832 
+ 0.0988 
+ 0.0870 
+ Summarization 
+ output token length 
+ A1 
+ 0.0395 
+ 0.0567 
+ 0.1790 
+ Summarization 
+ output token length 
+ A2 
+ 0.0619 
+ 0.0634 
+ 0.0558 
+ Summarization 
+ output token length 
+ A3 
+ 0.0034 
+ 0.0534 
+ 0.9104 
+ Summarization 
+ output token length 
+ A4 
+ 0.0626 
+ 0.0613 
+ 0.0456 
+ SynQA 
+ output token length 
+ A1 
+ 0.2983 
+ 0.0618 
+ 0.0002 
+ SynQA 
+ output token length 
+ A2 
+ 0.3296 
+ 0.0626 
+ 0.0002 
+ SynQA 
+ output token length 
+ A3 
+ 0.5422 
+ 0.0630 
+ 0.0002 
+ SynQA 
+ output token length 
+ A4 
+ 0.2502 
+ 0.0639 
+ 0.0002 
+ Tool calling 
+ tool call parse status 
+ A1 
+ 0.0003 
+ 0.0258 
+ 0.8834 
+ Tool calling 
+ tool call parse status 
+ A2 
+ 0.0042 
+ 0.0280 
+ 0.4941 
+ Tool calling 
+ tool call parse status 
+ A3 
+ 0.0010 
+ 0.0470 
+ 0.9510 
+ Tool calling 
+ tool call parse status 
+ A4 
+ 0.0040 
+ 0.0066 
+ 1.0000 
+ Representations describe output form or length, not correctness. 
+ \Description 
+ Four-panel bar chart of reference versus comparison numeric parse status distributions on Math for adapters A1 through A4 with KL divergences.
+ Figure 0.A2: Math: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ \Description 
+ Four-panel bar chart of reference versus comparison output token length distributions on Paraphrase QA for adapters A1 through A4 with KL divergences.
+ Figure 0.A3: Paraphrase QA: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ \Description 
+ Four-panel bar chart of reference versus comparison output token length distributions on MuSiQue QA for adapters A1 through A4 with KL divergences.
+ Figure 0.A4: MuSiQue QA: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ \Description 
+ Four-panel bar chart of reference versus comparison output token length distributions on SQL for adapters A1 through A4 with KL divergences.
+ Figure 0.A5: SQL: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ \Description 
+ Four-panel bar chart of reference versus comparison output token length distributions on Summarization for adapters A1 through A4 with KL divergences.
+ Figure 0.A6: Summarization: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ \Description 
+ Four-panel bar chart of reference versus comparison output token length distributions on SynQA for adapters A1 through A4 with KL divergences.
+ Figure 0.A7: SynQA: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ \Description 
+ Four-panel bar chart of reference versus comparison tool call parse status distributions on Tool calling for adapters A1 through A4 with KL divergences.
+ Figure 0.A8: Tool calling: reference and comparison output distributions for A1–A4 with \mathrm{KL}(\text{current}\parallel\text{reference}) .
+ 0.A.3 Operational Simulation
+ \Description 
+ Bar chart of simulated request shares across adapters A1 through A4 relative to the illustrative 5 percent nomination threshold.
+ Figure 0.A9: Simulated usage with the illustrative 5% nomination threshold.
+ \Description 
+ Multi-panel bar chart comparing KEEP and RETIRE A1 across measured active artifact footprint and adapter count, simulated serving and transition times, and resulting objective J.
+ Figure 0.A10: Operational scenarios: measured active artifact size and adapter count; simulated serving and transition times and the resulting objective J .
+ Appendix 0.B Lifecycle Decision Pseudocode
+ Algorithms  0.B1 – 0.B4 restate Section  4 in the notation of Sections  3 and  4 . Algorithm  0.B1 is the top-level procedure; Algorithms  0.B2 , 0.B3 , and 0.B4 implement its nomination, gate, and selection stages. The procedure only recommends: candidates are built (trained, merged, or rerouted) outside it, and it never changes the deployed ecosystem. The released code ( src/joyita_local/recommendation ) implements CREATE, MERGE, RETIRE, and KEEP; SPLIT is specified but not implemented.
+ Algorithm 0.B1 Evidence-gated lifecycle decision (Section  4.1 , Fig.  1 )
+ 1: 
+ state S , protected suite \{E_{k}\} , request logs, reference and current workloads, policy (q_{\min,k},\varepsilon_{k},u_{\min},\lambda,\mu) 
+ 2: 
+ recommended action a^{*} and decision record R 
+ 3: 
+ U_{i},Q(A_{i},E_{k}),\text{drift signals}\leftarrow\text{collect evidence} \triangleright Stage 1; Eqs. ( 2 )–( 4 ) 
+ 4: 
+ \Omega\leftarrow\mathrm{NOMINATE}(S) \triangleright Stage 2; Algorithm  0.B2 
+ 5: 
+ F\leftarrow\emptyset 
+ 6: 
+ for each candidate a\in\Omega do 
+ 7: 
+    build S\oplus a and score it on the incumbent’s protected rows \triangleright Stage 3 
+ 8: 
+     if \mathrm{GATE}(S,a) then F\leftarrow F\cup\{a\} \triangleright Stage 4; Algorithm  0.B3 
+ 9: 
+ a^{*}\leftarrow\mathrm{SELECT}(F) \triangleright Stage 5; Algorithm  0.B4 
+ 10: 
+ return a^{*} and R (evidence, gate results, blockers)
+ Algorithm 0.B2 NOMINATE: candidate actions (Section  4.3 , Table  2 )
+ 1: 
+ candidate set \Omega ; KEEP is always the fallback and needs no evidence
+ 2: 
+ \Omega\leftarrow\emptyset 
+ 3: 
+ for each capability k do \triangleright CREATE 
+ 4: 
+     if no adapter meets q_{\min,k} or quality dropped for m consecutive windows then 
+ 5: 
+     add \mathrm{CREATE}(k) to \Omega 
+ 6: 
+ for each declared pair (A_{i},A_{j}) do \triangleright MERGE 
+ 7: 
+     if every check in D_{i}\cup D_{j} is met by A_{i} or A_{j} then add \mathrm{MERGE}(A_{i},A_{j}) to \Omega 
+ 8: 
+ for each adapter A_{i} with U_{i} do \triangleright RETIRE 
+ 9: 
+     for each A_{j} with \mathrm{Replace}(i\to j) do add \mathrm{RETIRE}(A_{i}\to A_{j}) to \Omega \triangleright Eq. ( 3 ) 
+ 10: 
+ for each adapter A_{i} with |D_{i}|>1 do \triangleright SPLIT (specified, not implemented) 
+ 11: 
+     if A_{i} misses q_{\min,k} or trails the best adapter by more than \varepsilon_{k} on some k\in D_{i} then 
+ 12: 
+     add \mathrm{SPLIT}(A_{i}) to \Omega 
+ 13: 
+ for each drift alert do record “validate current batch” \triangleright never a change by itself 
+ 14: 
+ return \Omega 
+ Algorithm 0.B3 GATE: evidence gate for candidate a (Section  4.4 )
+ 1: 
+ true if a is feasible; failed checks are recorded as blockers in R 
+ 2: 
+ for each protected capability k do \triangleright missing scores count as failures 
+ 3: 
+     if \Delta_{k}(a)>\varepsilon_{k} or Q_{k}(S\oplus a) then \mathrm{block}(\text{retention or floor},k) 
+ 4: 
+ if a is MERGE or RETIRE then 
+ 5: 
+    repeat line 2 against each source adapter on its served capabilities D_{i} 
+ 6: 
+ if a is CREATE, MERGE, or SPLIT and no built artifact exists then \mathrm{block}(\text{artifact}) 
+ 7: 
+ if the general-capability probe is missing or fails then \mathrm{block}(\text{probe}) 
+ 8: 
+ if the routes of S\oplus a are undefined or unvalidated then \mathrm{block}(\text{routing}) 
+ 9: 
+ if drift was flagged and a is not validated on the current batch then \mathrm{block}(\text{current batch}) 
+ 10: 
+ return no check was blocked
+ Algorithm 0.B4 SELECT: cost-aware selection with KEEP fallback (Section  4.5 )
+ 1: 
+ feasible set F , cost weights \lambda,\mu 
+ 2: 
+ compute J(a) by Eq. ( 5 ) for KEEP and each a\in F ; drop a with missing costs
+ 3: 
+ F^{\prime}\leftarrow\{a\in F:J(a) \triangleright strict improvement only 
+ 4: 
+ if F^{\prime}=\emptyset then return KEEP \triangleright no safe, cheaper change 
+ 5: 
+ if \operatorname*{arg\,min}_{a\in F^{\prime}}J(a) is not unique then return KEEP \triangleright ties yield KEEP 
+ 6: 
+ return \operatorname*{arg\,min}_{a\in F^{\prime}}J(a) 
+ Implementation notes. In the code, CREATE is nominated for a declared, coherent request scenario and must also improve strictly on the best existing option; MERGE is nominated only for pairs with a declared merge method; and, when no cost weights are supplied, SELECT prefers the largest reduction in active adapters instead of minimizing J .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

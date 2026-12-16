@@ -1,0 +1,1119 @@
+ 
+ One Model, Two Query Worlds: Unifying Keyword and Natural-Language Query Understanding at NetEase Cloud Music 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract. 
+ 1 Introduction 
+ 2 Unified Query Understanding and Curriculum Training 
+ 2.1 Unified Schema and Gated Feature Alignment 
+ Output Schema Unification. 
+ Gated Input Feature Alignment. 
+ 2.2 Domain CPT and Probe-Guided Dynamic Curriculum 
+ Music-Domain Continual Pretraining. 
+ Probe-Guided Dynamic Curriculum. 
+ 3 Field-Isolated Retrieval-Aligned GRPO 
+ 3.1 Consumption-Aligned Reference Construction 
+ 3.2 Retrieval-Aligned Composite Reward 
+ Retrieval and Efficiency Terms. 
+ Copy-Constraint Penalty. 
+ 3.3 Field-Isolated Policy Optimization 
+ Valid-Only Group Normalization. 
+ Expansion-Only Masking. 
+ Anti-Hacking Core-QP Guardrail. 
+ 4 Experiments 
+ 4.1 Experimental Setup 
+ Datasets. 
+ Baselines and QP Metrics. 
+ Expansion, End-to-End, and Online Metrics. 
+ Implementation Details. 
+ 4.2 Core Query Processing Performance 
+ Main Search. 
+ MusicMind. 
+ 4.3 Training and Input Ablations 
+ Schema and Gated Input Alignment. 
+ CPT and Probe-Guided Curriculum. 
+ 4.4 Field-Isolated GRPO Evaluation 
+ Retrieval-Aligned Expansion. 
+ Core-QP Stability. 
+ MusicMind End-to-End Quality. 
+ Optimization Dynamics. 
+ 4.5 Online Production A/B Tests and Latency 
+ 5 Related Work 
+ Unified and Music-Domain Query Understanding. 
+ Domain Adaptation, Behavioral Priors, and Curriculum Learning. 
+ Retrieval-Aligned RL for Query Expansion. 
+ 6 Conclusion 
+ References 
+ License: CC BY 4.0
+arXiv:2612.16518v2 [cs.IR] 14 Dec 2026
+ \correspondingauthor 
+ One Model, Two Query Worlds: Unifying Keyword and Natural-Language Query Understanding at NetEase Cloud Music
+ DOI:  XXXXXXX.XXXXXXX Conference:  Proceedings of the 50th International ACM SIGIR
+Conference on Research and Development in Information Retrieval; July 19–24,
+2027; San Jose, CA, USA ISBN:  978-1-4503-XXXX-X/2027/07 CCS:  Information systems Information retrieval query processing 
+ Huiyun Liu
+ email: hzliuhuiyun@corp.netease.com 
+ Affiliation:  NetEase Cloud Music , Hangzhou , China 
+ , 
+ Zhongtian Hua
+ Note:  Both authors contributed equally to this research.
+ email: hzt1113@gs.zzu.edu.cn 
+ Affiliation:  Zhengzhou University , Zhengzhou , China 
+ Affiliation:  NetEase Cloud Music , Hangzhou , China 
+ , 
+ Cuirong Sun
+ Note:  Both authors contributed equally to this research.
+ email: suncuirong@corp.netease.com 
+ Affiliation:  NetEase Cloud Music , Hangzhou , China 
+ , 
+ Hanrui Wang
+ email: wanghanrui@corp.netease.com 
+ Affiliation:  NetEase Cloud Music , Hangzhou , China 
+ and 
+ Zhongqian Xie
+ email: hzxiezhongqian@corp.netease.com 
+ Affiliation:  NetEase Cloud Music , Hangzhou , China 
+ 2027
+ Abstract.
+ NetEase Cloud Music serves short keyword queries via a BERT-based Main Search pipeline with limited rewriting, and natural-language requests via MusicMind using high-latency external LLMs weak on long-tail music entities. Unifying both faces three challenges: (1) asymmetric signals, as Main Search lacks expansion labels while MusicMind has sparse query-level consumption logs; (2) cross-source disparities in volume, difficulty, and annotation noise; and (3) misalignment between semantic plausibility and retrieval utility, where end-to-end RL risks degrading core parsing. We introduce OneModel , a self-hosted 4B generative model unifying core query parsing (intent, structured constraints, core keywords) and multi-path semantic expansion in one schema. It bridges both interfaces via verified broad-query expansion synthesis and gated consumption-prior retrieval, and injects catalog knowledge through music-domain continual pretraining (CPT) with a probe-guided curriculum that prioritizes hard examples while downweighting suspected noise. Finally, field-isolated Group Relative Policy Optimization (GRPO) restricts policy updates to expansion tokens while penalizing core-parsing drift, optimizing expansions with live retrieval and post-search consumption feedback. Offline, CPT and curriculum fine-tuning lift Main Search intent accuracy from 87.63% to 93.20% and MusicMind entity F1 by 2.30% relative; field-isolated GRPO raises expansion consumption coverage from 13.68% to 19.65% while keeping Main Search core parsing stable. Online, OneModel boosts Main Search CTR by 0.32% overall (+3.30% on broad queries) within a \sim 200  ms latency budget, and raises MusicMind Effective Consumption Rate by 19.18% relative (28.37% to 33.81%) while cutting latency from 1–2 s to \sim 500  ms.
+ Keywords: 
+query understanding, unified generative model, curriculum learning,
+reinforcement learning, music search
+ 1. Introduction
+ At NetEase Cloud Music, Main Search serves hundreds of millions of
+short keyword queries daily, spanning exact track or artist lookups and broad,
+exploratory queries such as “jazz” or “Cantonese.” Its deployed BERT-based
+pipeline  ( 1 ) handles intent classification and entity recognition
+well, but relies on limited synonym rewriting that is brittle under
+surface-form noise and incomplete prefixes  ( 2 , 3 ) .
+In contrast, MusicMind , our natural-language search interface,
+leverages external large language models (LLMs) to parse complex user
+preferences and generate multi-path semantic expansions—for example, adding a
+white-noise retrieval path for “something to help me fall asleep”  ( 4 ) .
+However, MusicMind struggles with long-tail music entities  ( 26 , 27 ) 
+and incurs high serving latency from external APIs. Although fewer than 1% of
+queries overlap verbatim between the two interfaces, their capabilities are
+strongly complementary: Main Search needs semantic expansion for broad queries,
+while MusicMind needs high-precision entity recognition and behavioral priors.
+Moreover, maintaining two separate stacks doubles engineering overhead and
+blocks latency reduction. Unifying both interfaces into a single self-hosted
+generative model  ( 7 , 8 ) is therefore
+compelling from both effectiveness and efficiency perspectives.
+ Unifying keyword and natural-language query understanding poses three core
+challenges.
+ First, supervision and behavioral signals are asymmetric. Main Search
+accumulates rich post-search consumption logs, yet its native annotations cover
+only core parsing (intent, entities, and keywords) without expansion paths.
+Conversely, MusicMind provides structured expansion targets, but lower traffic
+and diverse phrasing leave sparse consumption observations per exact
+query.
+ Second, joint training must reconcile cross-source disparities. The
+two sources differ sharply in data volume, parsing difficulty, and label noise;
+naive data pooling induces negative transfer and task
+interference  ( 28 , 29 ) , and fails to separate hard examples
+worth emphasizing from noisy annotations  ( 30 , 31 ) .
+ Third, semantic plausibility does not guarantee retrieval utility, and
+naive end-to-end alignment risks core-parsing drift. Plausible expansions
+can retrieve vastly different catalog tracks that miss actual post-search consumption  ( 32 , 33 ) . Yet directly optimizing a unified model
+with reinforcement learning (RL) for expansion quality risks degrading its
+precision on core intent and entity parsing.
+ We introduce OneModel , a self-hosted 4B unified query understanding
+model for both Main Search and MusicMind. Within a single structured schema,
+OneModel jointly performs core query processing (intent, structured constraints,
+and core keywords) and multi-path semantic
+expansion. Our training framework directly
+addresses the three challenges above:
+(1) Bidirectional alignment unifies both interfaces by synthesizing
+verified expansion supervision for broad Main Search queries while injecting
+Main Search consumption priors into MusicMind via gated
+retrieval.
+(2) Domain adaptation and dynamic curriculum combine music-domain
+continual pretraining (CPT) for long-tail catalog knowledge with a
+probe-guided curriculum that upsamples hard examples per source while
+downweighting suspected annotation noise.
+(3) Field-isolated, retrieval-aligned Group Relative Policy Optimization
+(GRPO) executes generated
+expansion paths against the production search index and rewards alignment with
+post-search consumption while penalizing unexpanded
+overlap. Crucially, it masks policy and KL updates
+exclusively to expansion tokens and applies a guardrail penalty to prevent
+core-parsing drift.
+ Our main contributions are as follows:
+ • 
+ Unified query understanding across heterogeneous search
+interfaces. We train a single generative model for both keyword and
+natural-language music search, resolving cross-source disparities through
+bidirectional schema/feature alignment, music-domain CPT, and a probe-guided
+dynamic curriculum.
+ • 
+ Field-isolated, retrieval-aligned query expansion. We propose
+a field-isolated GRPO framework that optimizes expansion paths directly
+against catalog retrieval and real post-search consumption, isolating
+gradient updates to the expansion field while safeguarding core query
+parsing.
+ • 
+ Industrial deployment and comprehensive evaluation. We
+continually pretrain and post-train Qwen3.5-4B-Base and deploy OneModel
+in-house across both interfaces. Offline, CPT and curriculum fine-tuning
+improve Main Search intent accuracy from 87.63% (deployed BERT) to 93.20%
+and lift MusicMind entity F1 by 2.30% relative ( 0.7521\rightarrow 0.7694 );
+field-isolated GRPO further boosts expansion consumption coverage from
+13.68% to 19.65% while keeping Main Search core parsing stable. In
+production A/B tests, OneModel increases Main Search CTR by 0.32% overall
+(+3.30% on broad queries) within a \sim 200  ms latency budget, and raises
+MusicMind Effective Consumption Rate by 19.18% relative
+( 28.37\%\rightarrow 33.81\% ) while cutting latency from 1–2 s to
+ \sim 500  ms.
+ Figure 1. Overview of OneModel. Top: three-stage training via (a) bidirectional schema and gated feature alignment, (b) music-domain CPT and probe-guided curriculum SFT, and (c) field-isolated GRPO with retrieval and consumption feedback. Bottom: single-pass unified inference across Main Search and MusicMind.
+ 2. Unified Query Understanding and Curriculum Training
+ Table 1. Schema unification example for “emotional instrumental” 
+(translated), comparing native annotation, constructed SFT training target
+(not a checkpoint prediction), and post-GRPO output. Fields are aligned for
+comparison rather than shown in raw JSON; instrumental belongs to
+ language in our taxonomy.
+ Field 
+ Native Annotation 
+ Constructed SFT Target 
+ Final Prediction (Post-GRPO) 
+ Intent ( i ) 
+ tag 
+ tag 
+ tag 
+ Constraints ( c ) 
+ No entity labels 
+ language : { AND : [instrumental]};
+ mood : { AND : [emotional|touching|tear-jerking]} 
+ language : { AND : [instrumental]};
+ mood : { AND : [emotional|touching|tear-jerking]} 
+ Core ( core ) 
+ [emotional, instrumental] 
+ [emotional, instrumental] 
+ [emotional, instrumental] 
+ Expansions ( pred ) 
+ No expansion field 
+ p_{1} : { instrument : [piano], mood : [emotional]} 
+ p_{2} : { instrument : [violin], mood : [lyrical]} 
+ p_{3} : { style : [soundtrack], mood : [touching]} 
+ p_{4} : { language : [instrumental], mood : [healing]} 
+ p_{1} : { language : [instrumental], mood : [tear-jerking], instrument : [piano]} 
+ p_{2} : { language : [instrumental], mood : [touching], style : [soundtrack]} 
+ p_{3} : { language : [instrumental], mood : [lyrical]} 
+ p_{4} : { language : [instrumental], theme : [BGM]} 
+ p_{5} : { language : [instrumental], mood : [healing]} 
+ Given a query q from either Main Search or MusicMind, OneModel 
+outputs a structured JSON response with four task fields:
+ (1) 
+ y=(i,\;\mathcal{C},\;\mathcal{K},\;\mathcal{P}), 
+ where i is search intent, \mathcal{C} ( c ) holds structured entity
+and attribute constraints, \mathcal{K} ( core ) holds core keywords,
+and \mathcal{P} ( pred ) is a list of expansion paths
+ [p_{1},\ldots,p_{k}] mapping attribute names to value lists. We call
+ (i,\mathcal{C},\mathcal{K}) the core query processing (core-QP) 
+fields and \mathcal{P} the expansion field.
+Figure  1 illustrates the three-stage pipeline detailed in
+Sections  2.1 – 3 .
+ 2.1. Unified Schema and Gated Feature Alignment
+ Output Schema Unification.
+ We adopt MusicMind’s structured schema as the shared output contract. For Main
+Search queries with explicit entity slots (primarily exact lookups), we map
+native intent to the shared taxonomy, convert entity type–value pairs into
+ \mathcal{C} , copy core keywords to \mathcal{K} , and set
+ \mathcal{P}=\emptyset . For broad Main Search queries lacking entity slots or
+expansions, we apply MusicMind’s LLM-based annotation pipeline to generate
+candidate constraints and paths, retaining only candidates verified for
+consistency and coverage against native core keywords and discarding
+inconsistent ones. This supplies direct SFT supervision for \mathcal{C} and
+ \mathcal{P} on broad queries. For offline comparison against Main Search
+baselines, a deterministic projection \Pi_{\text{kw}} maps unified outputs
+back to the native flat schema.
+ Table  1 exemplifies this on “emotional
+instrumental” : paths p_{1} – p_{3} in the constructed SFT target omit
+ instrumental (risking vocal-track retrieval), whereas post-GRPO
+preserves instrumental across all five paths and adds a
+consumption-aligned BGM path while matching core-QP fields exactly.
+ Gated Input Feature Alignment.
+ OneModel consumes the raw query with upstream entity-recall cues and historical
+Main Search consumption (resource-type shares and top-consumed tracks, artists,
+and playlists). Because exact-query logs are sparse in MusicMind, we inject
+matched Main Search consumption features as behavioral priors (these summarize
+the matched query, not observations of the current request). Specifically, we
+use exact query matches when available; otherwise, we retrieve Main Search
+candidates via TF-IDF and dense search fused with Reciprocal Rank Fusion
+(RRF)  ( 20 ) . A semantic match passes only if it satisfies two
+gates: (1) a quality gate , requiring the same top-1 candidate under RRF
+and after reranking by feature completeness; and (2) an
+ intent-alignment gate , requiring broad intent on the matched Main
+Search query whenever the MusicMind query is broad (identified via a
+lightweight binary classifier at serving time). Priors are omitted if either
+gate fails. For instance, a query for childhood TV theme songs might lexically
+match the track Childhood , whereas gated retrieval surfaces a
+playlist-dominated prior guiding OneModel toward broad playlist intent. When
+on-platform logs are sparse (e.g., long-tail or new releases), external data
+serves as lower-priority supplementary evidence.
+ 2.2. Domain CPT and Probe-Guided Dynamic Curriculum
+ Music-Domain Continual Pretraining.
+ To strengthen long-tail catalog knowledge before SFT, we stratify the catalog
+by popularity and continually pretrain Qwen3.5-4B-Base on 2.73\,\text{B} 
+tokens using causal language modeling  ( 21 ) . From cleaned track
+metadata (title, artist, album, genre, language, year, lyricist, composer), we
+synthesize: (1) single-track multi-template prose , varying grammatical
+subjects across documents to avoid template overfitting and support
+bidirectional recall; and (2) entity-aggregation lists , grouping
+representative tracks by artist, album, and era to capture cross-track links.
+We mix these with catalog descriptions, music reviews, encyclopedia text, and
+general-domain data to mitigate catastrophic forgetting.
+ Probe-Guided Dynamic Curriculum.
+ To handle cross-source disparities in volume, difficulty, and noise, we train
+for one epoch on the native mixture, probe core-QP fields, and adapt Epoch 2
+sampling. We probe only core-QP tokens because expansion generation is
+one-to-many, making low gold-token probability unreliable for difficulty or
+noise estimation.
+ (1) Native-Distribution Training (Epoch 1). We train one
+pass over the mixed dataset without resampling. Core-QP decision tokens
+receive higher loss weights than JSON delimiters, while expansion tokens keep
+standard weights.
+ (2) Single-Pass Forward Probe. Immediately after Epoch 1
+(before multi-epoch memorization of noisy labels sets in), we run a
+gradient-free pass over the training set. For example x_{i} , let
+ \mathcal{H}_{i} be the probed core-QP token positions. At each
+ t\in\mathcal{H}_{i} , we compute cross-entropy
+ \ell_{t}=-\log p_{t,\text{gold}} and normalized top- K entropy:
+ (2) 
+ H_{t}=-\frac{1}{\log K}\sum_{v\in\mathcal{V}_{K}(t)}\tilde{p}_{t,v}\log\tilde{p}_{t,v}, 
+ where \tilde{p}_{t,v} is the renormalized probability over the top- K token
+set \mathcal{V}_{K}(t) . Averaging p_{t,\text{gold}} and H_{t} across
+ \mathcal{H}_{i} yields example-level gold probability \bar{p}_{i} and
+uncertainty \bar{H}_{i} . Intuitively, low p_{t,\text{gold}} with high
+entropy indicates a hard example, whereas low p_{t,\text{gold}} with low
+entropy indicates high confidence in an alternative token—a heuristic for
+suspected label noise, not proof of an annotation error. Given thresholds
+ (\tau_{p},\tau_{H}) and looser (\tau^{\prime}_{p},\tau^{\prime}_{H}) , we flag x_{i} as
+ suspected noisy when:
+ (3) 
+ (\bar{p}_{i} 
+ where r_{i} is the fraction of probed tokens with p_{t,\text{gold}} 
+ (4) 
+ d_{i}=\frac{1}{|\mathcal{H}_{i}|}\sum_{t\in\mathcal{H}_{i}}\ell_{t}(1-p_{t,\text{gold}}). 
+ (3) Curriculum Reinforcement and Annealing (Epoch 2). We set
+separate hard-example quotas per source so high-volume Main Search does not
+crowd out MusicMind, rank eligible examples by d_{i} , and upsample hard cases
+via intent-stratified sampling. Resampling ratios and token loss weights are
+gradually annealed back to the native distribution and uniform weighting by
+the end of training to preserve calibration.
+ 3. Field-Isolated Retrieval-Aligned GRPO
+ While SFT supervises expansion format and semantics, annotated paths do not
+reveal which catalog tracks they actually retrieve or whether those tracks
+match post-search consumption. We therefore apply field-isolated,
+retrieval-aligned Group Relative Policy Optimization (GRPO) to
+optimize expansion paths against live index retrieval and real consumption,
+while isolating gradient updates from core-QP fields.
+ 3.1. Consumption-Aligned Reference Construction
+ We sample broad-intent queries suited for multi-path expansion from historical
+ Main Search logs, where post-search consumption is dense; under the
+unified schema, the learned expansion policy transfers directly to broad
+MusicMind requests. For each query q , we build two track reference sets:
+ • 
+ Observed Consumption Set ( C_{q} ). Tracks with valid
+post-search consumption (clicks followed by meaningful playback) after q .
+Given each track’s effective-click count c_{\mathrm{eff}}(q,s) , we assign
+normalized weights:
+ (5) 
+ w_{s}=\frac{c_{\mathrm{eff}}(q,s)}{\max_{s^{\prime}\in C_{q}}c_{\mathrm{eff}}(q,s^{\prime})}\in(0,1]. 
+ • 
+ Unexpanded Baseline Set ( B_{q} ). Top catalog tracks
+retrieved using only the primary constraints \mathcal{C}_{\text{SFT}} from
+the frozen SFT checkpoint \pi_{\text{SFT}} ’s deterministic prediction y_{\text{SFT}} 
+(without expansions), serving as the overlap reference.
+ 3.2. Retrieval-Aligned Composite Reward
+ For each query q , the behavior policy \pi_{\text{old}} samples G=8 rollouts
+ \{y_{1},\ldots,y_{G}\} . Given a rollout y with k expansion paths, we
+canonicalize and execute the first \min(k,L) paths (with retrieval budget
+ L=5 ) against the search index \mathcal{R} , obtaining candidate sets
+ D_{j}=\mathcal{R}(p_{j}) . We merge them into a deduplicated union U(y) , so a
+track retrieved by multiple paths earns consumption credit only once, and
+record the number of effective paths returning non-empty results
+( D_{j}\neq\emptyset ) as n_{\text{eff}}(y) . Let h(q,y) denote the weighted
+consumption match between U(y) and C_{q} . The composite reward for a
+schema-valid rollout with U(y)\neq\emptyset is:
+ (6) 
+ \displaystyle R(q,y)={} 
+ \displaystyle h(q,y)-\beta\frac{|U(y)\cap B_{q}|}{|U(y)|} 
+ \displaystyle-\gamma\!\left(1-\frac{|U(y)\cap C_{q}|}{|U(y)|}\right) 
+ \displaystyle-\lambda n_{\text{eff}}(y)-\eta\max(0,k-L) 
+ \displaystyle-P_{\text{sim}}(y)-C_{\text{guard}}(y), 
+ where h(q,y)=\sum_{s\in U(y)\cap C_{q}}w_{s} ,
+ \beta,\gamma,\lambda,\eta>0 balance the terms, and C_{\text{guard}}(y) is
+the core-QP guardrail penalty (defined in Section  3.3 ); rollouts that are schema-invalid or retrieve an empty union ( U(y)=\emptyset ) are excluded from advantage normalization.
+ Retrieval and Efficiency Terms.
+ The first term rewards weighted matches to observed consumption. The \beta 
+term penalizes overlap with B_{q} (tracks in C_{q}\cap B_{q} still earn
+consumption credit, balancing relevance with novelty). The \gamma term
+penalizes tracks absent from C_{q} ; because logs are sparse, absence from
+ C_{q} is an imperfect proxy rather than verified irrelevance. The \lambda and
+ \eta terms discourage unproductive active paths and penalize paths beyond
+the retrieval budget L .
+ Copy-Constraint Penalty.
+ An expansion path that merely restates the primary constraints retrieves
+tracks already covered by the unexpanded query and adds no value. We penalize
+such copying via Jaccard similarity between the flattened attribute–value pair
+sets of each generated path p_{j} and the rollout’s primary constraints
+ \mathcal{C}(y) :
+ (7) 
+ P_{\text{sim}}(y)=\sum_{j=1}^{k}\max\!\left(0,\;\frac{J_{j}-\tau}{1-\tau}\right), 
+ where J_{j}\in[0,1] is the Jaccard similarity, set to 0 when either set is
+empty. The threshold \tau\in(0,1) controls tolerated overlap: paths with
+ J_{j}\leq\tau incur no penalty, while those above \tau are penalized
+proportionally and reach 1 at exact duplication. This penalty covers all k 
+generated paths, including those beyond the retrieval budget.
+ 3.3. Field-Isolated Policy Optimization
+ Valid-Only Group Normalization.
+ Let V_{q}\subseteq\{1,\ldots,G\} be the subset of schema-valid rollouts y_{i} with a non-empty retrieval union ( U(y_{i})\neq\emptyset ).
+Because SFT already yields high schema
+validity, excluding malformed or empty-retrieval rollouts prevents extreme
+outliers from distorting the group mean \mu_{V_{q}} and sample standard
+deviation \sigma_{V_{q}} over V_{q} :
+ (8) 
+ A_{i}=\begin{cases}\dfrac{R(q,y_{i})-\mu_{V_{q}}}{\sigma_{V_{q}}+\epsilon},&i\in V_{q},\;|V_{q}|\geq 2,\\[6.0pt]
+\dfrac{R(q,y_{i})}{1+\epsilon},&i\in V_{q},\;|V_{q}|=1,\\[4.0pt]
+0,&\text{otherwise},\end{cases} 
+ where \epsilon>0 ensures numerical stability.
+ Expansion-Only Masking.
+ Following token-level loss masking in search RL  ( 23 ) , we apply a
+binary mask m_{i,t}\in\{0,1\} that equals 1 only on expansion tokens
+( \mathcal{P} ) and 0 on all core-QP tokens. Both the clipped GRPO surrogate
+and KL regularization toward \pi_{\text{SFT}} are masked to expansion tokens:
+ (9) 
+ \displaystyle\mathcal{J}_{\text{FI-GRPO}}(\theta)={} 
+ \displaystyle\mathbb{E}\!\left[\frac{1}{Z}\sum_{i=1}^{G}\sum_{t=1}^{|y_{i}|}m_{i,t}\,\mathcal{L}_{i,t}(\theta)\right], 
+ \displaystyle\mathcal{L}_{i,t}(\theta)={} 
+ \displaystyle\min\!\big(\rho_{i,t}A_{i},\,\bar{\rho}_{i,t}A_{i}\big)-\beta_{\text{KL}}\,\mathbb{D}_{\text{KL}}(\pi_{\theta}\|\pi_{\text{SFT}})_{i,t}, 
+ where \rho_{i,t} is the token importance ratio between \pi_{\theta} and
+ \pi_{\text{old}} , \bar{\rho}_{i,t} is its version clipped to
+ [1-\varepsilon,1+\varepsilon] , Z is the total number of active expansion
+tokens, and \mathbb{D}_{\text{KL}}(\pi_{\theta}\|\pi_{\text{SFT}})_{i,t} is the
+token-level KL divergence at step t . Core-QP tokens thus receive neither a
+policy-loss nor a KL term.
+ Anti-Hacking Core-QP Guardrail.
+ Masking alone does not fully protect core-QP parsing, because parameters are
+shared and expansion tokens are conditioned on the sampled prefix (as rollouts
+are decoded end-to-end as at serving time). If a rollout drifts on core-QP by rewriting \mathcal{C}(y) to evade
+ P_{\text{sim}} or altering the intent to shift conditioning, it could still
+accumulate a high reward, and its positive advantage would then reinforce
+off-distribution expansion behavior under a corrupted prefix. We therefore
+penalize any rollout whose canonicalized core-QP fields \Phi(y) differ from
+those of the frozen SFT prediction:
+ (10) 
+ C_{\text{guard}}(y)=c_{\text{guard}}\,\mathbb{I}\big[\Phi(y)\neq\Phi(y_{\text{SFT}})\big], 
+ where c_{\text{guard}}>0 is a fixed penalty and \mathbb{I}[\cdot] is the
+indicator function. Together with m_{i,t}=0 , the guardrail suppresses the advantage of drifted rollouts without granting core-QP tokens any direct
+gradient. Since shared weights may still induce indirect drift, we verify
+pre- vs. post-GRPO core-QP stability on both Main Search and MusicMind
+benchmarks in Section  4 .
+ 4. Experiments
+ We evaluate OneModel offline and online across both search interfaces, testing
+core parsing accuracy (Section  4.2 ), component ablations
+(Section  4.3 ), retrieval-aligned expansion quality and
+core-QP stability under GRPO (Section  4.4 ), and production A/B engagement and latency (Section  4.5 ).
+ 4.1. Experimental Setup
+ Datasets.
+ The Main Search benchmark comprises 164{,}075 training queries with
+native annotations spanning eight intents, six entity types, and keywords.
+Its human-annotated test set totals 15{,}629 queries across Test1 ( 3{,}682 
+uniformly sampled queries) and Test2 ( 11{,}947 low-efficiency queries spanning
+head, mid-frequency, and long-tail traffic).
+The MusicMind benchmark contains 120{,}863 training queries and
+ 5{,}000 held-out test queries, annotated by an external teacher LLM across
+ 12 conversational intents, entity spans, structured attribute–value
+constraints, keywords, and expansion paths.
+ Table 2. Overall core-QP comparison and ablation study aligned with Sections  2.1 and  2.2 , evaluated on Main Search ( n=15{,}629 ) and MusicMind ( n=5{,}000 ). Best results within each ablation block are in bold.
+ Main Search 
+ MusicMind 
+ Variant 
+ Intent 
+ (%) 
+ Ent.-type 
+ F1 
+ Ent.-name 
+ F1 
+ Keyword 
+ F1 
+ Intent 
+ (%) 
+ Entity 
+ F1 
+ Constr. 
+ F1 
+ Usability 
+ (100) 
+ Baselines (Native Schemas) 
+ Deployed BERT 
+ 87.63 
+ 0.8578 
+ 0.8868 
+ 0.8459 
+ – 
+ – 
+ – 
+ – 
+ Naive multitask (native inputs & schemas) 
+ 91.68 
+ 0.9136 
+ 0.9329 
+ 0.9207 
+ 90.20 
+ 0.7521 
+ 0.5903 
+ 83.06 
+ Unified Schema and Gated Feature Alignment 
+ Main Search-only SFT 
+ 91.72 
+ 0.9050 
+ 0.9270 
+ 0.9122 
+ 62.80 
+ 0.3188 
+ 0.2853 
+ – 
+ Unified schema, unaligned inputs 
+ 88.80 
+ 0.8668 
+ 0.9006 
+ 0.8907 
+ 90.40 
+ 0.7086 
+ 0.5919 
+ 81.26 
+ w/o entity recall, consumption & external data 
+ 86.99 
+ 0.8580 
+ 0.8958 
+ 0.8850 
+ 89.20 
+ 0.7348 
+ 0.5852 
+ – 
+ Direct SFT (aligned inputs, base backbone) 
+ 92.17 
+ 0.9066 
+ 0.9265 
+ 0.9133 
+ 87.60 
+ 0.7617 
+ 0.5866 
+ 83.09 
+ Music-Domain CPT and Probe-Guided Curriculum (over Direct SFT) 
+ + Dynamic curriculum (base backbone) 
+ 92.85 
+ 0.9118 
+ 0.9281 
+ 0.9137 
+ 89.40 
+ 0.7730 
+ 0.6014 
+ 83.07 
+ + Music-domain CPT (direct SFT) 
+ 93.02 
+ 0.9122 
+ 0.9311 
+ 0.9187 
+ 88.80 
+ 0.7304 
+ 0.5953 
+ 83.56 
+ + Music-domain CPT + curriculum ( OneModel ) 
+ 93.20 
+ 0.9164 
+ 0.9331 
+ 0.9204 
+ 90.60 
+ 0.7694 
+ 0.6033 
+ 83.23 
+ Table 3. Main Search core-QP results on Test1 (uniform) and Test2 (mid/long-tail).
+ Test1 : Uniform sampling 
+ Test2 : Mid/long-tail 
+ Model 
+ Intent 
+ (%) 
+ Entity 
+ type F1 
+ Entity 
+ name F1 
+ Keyword 
+ F1 
+ Intent 
+ (%) 
+ Entity 
+ type F1 
+ Entity 
+ name F1 
+ Keyword 
+ F1 
+ Deployed BERT 
+ 88.00 
+ 0.9105 
+ 0.9113 
+ 0.9025 
+ 87.52 
+ 0.8415 
+ 0.8792 
+ 0.8284 
+ Naive multitask 
+ 90.63 
+ 0.9262 
+ 0.9245 
+ 0.9389 
+ 92.01 
+ 0.9100 
+ 0.9354 
+ 0.9111 
+ OneModel 
+ 90.85 
+ 0.9359 
+ 0.9344 
+ 0.9437 
+ 93.93 
+ 0.9107 
+ 0.9327 
+ 0.9080 
+ Baselines and QP Metrics.
+ We compare OneModel against a Naive multitask baseline that
+fine-tunes Qwen3.5-4B-Base on a simple mixture of both datasets while retaining
+each interface’s native input prompt and output schema (without schema
+unification, gated input alignment, music-domain CPT, or curriculum
+resampling).
+On Main Search, unified outputs are projected onto the native schema via
+ \Pi_{\text{kw}} (Section  2.1 ) and evaluated against the
+deployed multitask BERT  ( 1 ) parser using exact-match intent accuracy
+and micro-F1 on entity types, deduplicated entity spans, and keywords.
+ On MusicMind, we evaluate predictions against teacher references across
+ i , c , core , and pred , reporting exact-match
+intent accuracy ( i ), JSON legality, and corpus-level micro-F1 over
+recursively flattened, deduplicated (path, value) atoms:
+ Entity F1 covers the six entity dimensions in c ,
+ Constraint F1 covers the full constraint tree c ,
+ Keyword F1 covers core , and Expansion Fidelity 
+covers pred (tracked under RL). We also report a reference-free
+ 100 -point usability scorecard combining Compliance ( 45 points for
+valid JSON, valid intent, and required core fields), Query Coverage ( 30 
+points, input character-bigram coverage by keywords and constraint values), and
+Input Grounding ( 25 points, fraction of keywords and constraint values
+matching an input substring or \geq 0.6 character-bigram overlap).
+ Expansion, End-to-End, and Online Metrics.
+ We evaluate broad-query expansion on 1{,}000 held-out queries given the
+observed consumption set C_{q} , unexpanded baseline set B_{q} , and retrieval
+union U (short for U(y) ). Expansion consumption coverage averages
+ \sum_{s\in U\cap C_{q}}w_{s}/\sum_{s\in C_{q}}w_{s} across all queries ( 0 if
+ U=\emptyset ). Complementary metrics include overlap rate with
+ B_{q} ( |U\cap B_{q}|/|U| ), noise rate ( 1-|U\cap C_{q}|/|U| ),
+ path diversity (one minus mean pairwise Jaccard similarity over
+flattened path attribute–value sets), distinct attribute dimensions, and
+effective paths returning non-empty results (up to L=5 ).
+For end-to-end MusicMind quality, an LLM judge  ( 24 , 25 ) rates
+ 600 production-sampled queries on a 5 -point scale against the deployed
+prompt chain (a Main Search check followed by an external LLM).
+Online A/B tests measure relative CTR and CVR lifts on Main Search, and
+Effective Consumption Rate (valid consumptions divided by recommended song-card
+impressions) on MusicMind.
+ Implementation Details.
+ We initialize OneModel from Qwen3.5-4B-Base. Music-domain CPT runs on
+ 2.73\,\text{B} tokens ( \text{lr}=1\times 10^{-5} , \text{batch}=256 
+sequences of length 4{,}096 ).
+Curriculum SFT trains for two epochs ( \text{lr}=2\times 10^{-4} ,
+token-budget micro-batch of 2{,}048 tokens, max 16 examples, with 8 
+gradient accumulation steps);
+the Epoch 1 probe uses top- K=8 with thresholds
+ (\tau_{p},\tau_{H})=(0.03,0.22) ,
+ (\tau^{\prime}_{p},\tau^{\prime}_{H})=(0.45,0.35) , and \rho=0.5 ,
+flagging 0.06\% of Main Search and 0.03\% of MusicMind
+examples as suspected noisy (loss weight 0.5 ).
+For GRPO training, we sample 9{,}768 broad-intent Main Search queries
+( 1{,}000 held out for validation), retrieve up to 50 tracks per path D_{j} 
+(up to L=5 paths) and 200 tracks for B_{q} , and set \beta=0.1 ,
+ \gamma=1.0 , \lambda=0.03 , \eta=0.2 , \tau=0.8 , c_{\text{guard}}=0.5 ,
+ \beta_{\text{KL}}=0.015 , and \varepsilon=0.2 .
+For production serving, OneModel is quantized to INT4 ( vLLM ).
+ 4.2. Core Query Processing Performance
+ Main Search.
+ Table  3 shows that OneModel substantially outperforms the
+deployed BERT parser across all four core-QP metrics, lifting overall intent
+accuracy by +5.57  pp ( 87.63\%\rightarrow 93.20\% ) and boosting
+entity-type, entity-name, and keyword F1 by 4.6 – 7.5  pp. Compared with
+Naive multitask training, OneModel matches its strong span-extraction F1 while
+adding +1.52  pp in intent accuracy ( 91.68\%\rightarrow 93.20\% ),
+indicating that music-domain CPT and curriculum sampling primarily sharpen
+intent disambiguation rather than surface span boundary matching.
+ The stratified breakdown (Table  3 ) reveals that these
+gains are driven by long-tail robustness. Moving from uniform traffic (Test1)
+to mid/long-tail queries (Test2), deployed BERT degrades sharply—losing
+ 6.90  pp in entity-type F1 and 7.41  pp in keyword F1—whereas OneModel
+holds entity-name F1 virtually flat ( 0.9344\rightarrow 0.9327 ) and reaches
+ 93.93\% intent accuracy ( +1.92  pp over Naive multitask on Test2). In a
+stratified ablation (omitted from Table  3 for
+brevity), removing input alignment drops Test2 intent accuracy from 92.77\% 
+(Direct SFT) to 88.52\% , confirming that behavioral priors are critical for
+disambiguating tail queries.
+ MusicMind.
+ On natural-language requests (Table  3 ), OneModel
+consistently beats Naive multitask across every core-QP metric without
+sacrificing unified modeling. The largest gains appear on entity F1
+( +2.30\% relative, 0.7521\rightarrow 0.7694 ) and constraint F1
+( +1.30  pp), where catalog knowledge from CPT and matched Main Search priors
+resolve long-tail mentions and implicit preferences; intent accuracy
+( 90.60\% ), keyword F1 ( 0.8288\rightarrow 0.8317 ), and usability
+( 83.23/100 ) also edge higher.
+ 4.3. Training and Input Ablations
+ Table  3 establishes two findings: gated input alignment
+prevents cross-interface negative transfer, and the probe-guided curriculum
+unlocks the gains of music-domain CPT.
+ Schema and Gated Input Alignment.
+ A Main Search-only model fails to generalize to MusicMind ( 62.80\% intent,
+ 0.3188 entity F1), yet unifying the output schema without aligning inputs
+induces negative transfer on Main Search ( 88.80\% vs. 91.72\% intent
+accuracy) and lowers MusicMind usability ( 81.26 ). Adding gated input
+alignment (Direct SFT) eliminates this regression, lifting Main Search intent
+to 92.17\% , MusicMind entity F1 to 0.7617 , and usability to 83.09 .
+Ablating entity recall, consumption, and external data cues drops Main Search
+intent by 5.18  pp (to 86.99\% ), confirming their necessity. In a separate
+audit of 100{,}404 semantically matched queries, the intent-alignment gate
+cuts the feature mismatch rate by 26.75\% relative ( 4.56\%\rightarrow 3.34\% ). Although newly injected Main Search priors slightly perturb
+MusicMind intent boundaries under uniform Direct SFT ( 87.60\% ), CPT and
+curriculum training fully recalibrate and surpass all baselines ( 90.60\% ).
+ Figure 2. Main Search core-QP stability after field-isolated GRPO ( \Delta in pp relative to the CPT+curriculum SFT checkpoint) across aggregate metrics, all eight intent classes, and all six entity types on All, Test1, and Test2.
+ Figure 3. MusicMind field-level shifts after GRPO: guarded core-QP and grounding ( 23.68\!\rightarrow\!23.49/25 ; total 82.86 ) in blue, RL-optimized pred in orange.
+ Figure 4. GRPO training trajectories across RL steps: validation composite reward and weighted consumption hits (left), rollout KL divergence and token entropy (middle), and response length with valid rollout ratio (right).
+ CPT and Probe-Guided Curriculum.
+ CPT and the dynamic curriculum are strongly complementary. CPT alone lifts
+Main Search intent ( 93.02\% ) and achieves the highest MusicMind usability
+( 83.56 ), but stronger catalog priors shift entity-boundary calibration on
+conversational phrasing, lowering MusicMind entity F1
+( 0.7617\rightarrow 0.7304 ). Conversely, the dynamic curriculum alone
+sharpens entity ( 0.7730 ) and constraint ( 0.6014 ) F1 by prioritizing hard
+parsing cases and downweighting suspected noise. Combining both in OneModel
+recovers the CPT entity-F1 drop ( 0.7694 ) and delivers the best overall
+balance across both interfaces.
+ 4.4. Field-Isolated GRPO Evaluation
+ Retrieval-Aligned Expansion.
+ Field-isolated GRPO shifts query expansion from redundant constraint copying
+to complementary catalog exploration (Table  4 ). It cuts
+mean copy penalty P_{\text{sim}} by 91.29\% and reduces baseline overlap
+with B_{q} while activating more effective paths across broader attribute
+dimensions. Consequently, the composite reward rises by +0.4355 (remaining
+slightly negative due to the fixed sparsity-induced noise penalty), lifting
+expansion consumption coverage from 13.68\% to 19.65\% and weighted
+consumption hits by +41.54\% without inflating noise rate. Note that the
+ \sim 74\text{--}75\% valid expanded rollout rate reflects the fraction of
+queries triggering non-empty expansions rather than syntax errors, as overall
+JSON legality remains 99.8\% .
+ Table 4. Offline retrieval-aligned expansion outcomes and popularity-tier breakdown ( n=1{,}000 ).
+ Retrieval-aligned expansion 
+ Metric 
+ SFT 
+ + GRPO 
+ Change 
+ Valid expanded rollouts (%) 
+ 74.00 
+ 74.70 
+ +0.70  pp 
+ Has expansion (%) 
+ 74.80 
+ 75.00 
+ +0.20  pp 
+ Composite reward 
+ -0.4609 
+ - 0.0254 
+ +0.4355 
+ Expansion consumption coverage 
+ 0.1368 
+ 0.1965 
+ +5.97  pp 
+ Weighted hit sum \sum w_{s} 
+ 0.8262 
+ 1.1694 
+ +41.54% rel. 
+ Overlap rate with B_{q} 
+ 0.1909 
+ 0.1645 
+ - 13.83% rel. 
+ Noise rate 
+ 0.9747 
+ 0.9730 
+ -0.17  pp 
+ Path diversity 
+ 0.7863 
+ 0.8220 
+ +0.0357 
+ Distinct dimensions 
+ 2.69 
+ 3.34 
+ +0.65 
+ Effective paths 
+ 4.05 
+ 4.75 
+ +0.70 
+ Copy penalty P_{\text{sim}} (non-zero queries) 
+ 0.1378 (102) 
+ 0.0120 (9) 
+ - 91.29% 
+ Expansion coverage by popularity tier 
+ Head 
+ 0.1287 
+ 0.2181 
+ +8.94  pp 
+ Mid 
+ 0.1359 
+ 0.1973 
+ +6.14  pp 
+ Tail 
+ 0.1400 
+ 0.1900 
+ +5.00  pp 
+ Table 5. Qualitative multi-path expansion cases comparing SFT and field-isolated GRPO.
+ Model 
+ Expansion output 
+ Reward 
+ “Chinese classic oldies” 
+ SFT 
+ 1 path copying primary constraints ( classic , oldies ) 
+ - 2.13 
+ GRPO 
+ 5 complementary paths: nostalgic+pop / classic+pop / golden hits / 1980--1999 / 1990--1999 
+ + 2.58 
+ “youth songs” 
+ SFT 
+ 3 duplicate paths with “youth songs” as the theme 
+ - 1.09 
+ GRPO 
+ 5 distinct paths: campus / nostalgia / Mandarin+youth / graduation / inspirational 
+ + 3.39 
+ Coverage improves across all popularity tiers with a clear head-to-tail
+gradient ( +8.94  pp head vs. +5.00  pp tail), as denser logs on head
+queries provide lower-variance rewards while tail queries still benefit.
+Qualitative examples in Table  5 confirm this shift: for
+ “Chinese classic oldies” and “youth songs” , SFT collapses to
+copied or duplicated constraints, whereas GRPO constructs five complementary
+paths spanning mood, genre, theme, and era.
+ Core-QP Stability.
+ Figure  2 shows that field-isolated GRPO preserves Main
+Search core-QP performance: all four aggregate metrics shift by at most
+ 0.23  pp overall. High-volume intents and entity types (e.g., Song ,
+ Other , and Lyric ) remain virtually unchanged, while
+ Broad intent accuracy rises by +0.72  pp ( +1.17  pp on Test2),
+indicating beneficial spillover from broad-query RL; larger swings appear only
+in low-support buckets such as Album ( n=52 / 63 ) and Test1
+ Other ( n=60 ).
+ On MusicMind (Figure  3 ), guarded core-QP metrics
+remain largely stable or improve: JSON legality stays at 99.8\% ,
+reference-free grounding holds virtually unchanged, and both intent
+( +0.20  pp) and keyword F1 ( +1.67  pp) rise. Although shared weights under
+Main Search broad-query RL induce modest shifts against static teacher labels
+on entity ( -1.87  pp) and constraint ( -1.59  pp) F1, stable grounding and
+the end-to-end gains below point to stylistic divergence from teacher phrasing
+rather than semantic degradation. As expected, only the unguarded expansion
+field ( pred ) shifts substantially ( -5.30  pp in teacher fidelity).
+ MusicMind End-to-End Quality.
+ On 600 production-sampled MusicMind queries, end-to-end LLM-judge ratings
+( 5 -point scale, using an independent judge prompt distinct from annotation)
+rise from 4.15 (deployed prompt chain) to 4.41 (SFT) and 4.51 (GRPO).
+Together with offline retrieval gains and the unbiased online consumption lift
+(Section  4.5 ), this confirms that the drop in teacher
+expansion fidelity reflects a beneficial shift: optimizing against live
+catalog retrieval and post-search consumption yields higher user satisfaction
+than imitating static teacher annotations.
+ Optimization Dynamics.
+ Figure  4 rules out common RL failure modes: steady
+validation reward and hit gains confirm genuine retrieval alignment rather
+than reward hacking (left), bounded KL and stable token entropy indicate
+absence of policy collapse (middle), and slightly shorter responses show that GRPO prunes redundant paths instead of inflating output length while
+preserving rollout validity (right).
+ 4.5. Online Production A/B Tests and Latency
+ Table 6. 14-day online A/B results. All lifts vs. production baselines are significant ( p 
+ Treatment / Scope 
+ Metric 
+ Outcome 
+ Latency 
+ Main Search (vs. Deployed BERT, 3.63  ms avg.) 
+ All intents (T+1 + cache) 
+ CTR 
+ +0.32\% 
+ 196.52  ms 
+ CVR 
+ +0.35\% 
+ (live INT4) 
+ Broad (expansion) 
+ CTR 
+ +3.30% 
+ 196.52  ms 
+ CVR 
+ +1.92\% 
+ (live INT4) 
+ MusicMind (vs. Prompt chain: 28.37\% , 1 – 2  s  +   50  ms) 
+ OneModel (SFT) 
+ Eff. cons. 
+ 32.60\% ( +14.91\% ) 
+ \sim 500  ms 
+ OneModel-GRPO 
+ Eff. cons. 
+ 33.81% (+19.18%) 
+ \sim 500  ms 
+ Over a 14-day online A/B test covering 10\% of Main Search traffic and
+ 50\% of MusicMind traffic, OneModel delivers statistically significant
+( p 6 ). On Main Search,
+the self-hosted INT4-quantized 4B model averages 196.52  ms per live
+inference versus 3.63  ms for the legacy BERT parser; combining INT4
+quantization with T+1 offline precomputation and online caching absorbs this
+overhead on head and repeat traffic while keeping live inference within our
+ \sim 200  ms budget. Across all intents, OneModel yields +0.32\% CTR and
+ +0.35\% CVR overall. On broad queries, where legacy synonym rewriting
+struggles, multi-path semantic expansion drives +3.30\% CTR and +1.92\% 
+CVR lifts (over 10\times the all-intent CTR gain).
+ On MusicMind, replacing the multi-stage prompt chain ( 28.37\% Effective
+Consumption Rate; 1 – 2  s external LLM plus 50  ms Main Search check)
+with self-hosted OneModel (SFT) raises Effective Consumption Rate to 32.60\% 
+( +14.91\% relative) and cuts serving latency 2 – 4\times to \sim 500  ms.
+Deploying OneModel-GRPO further lifts Effective Consumption Rate to 33.81\% 
+( +19.18\% relative) at the same \sim 500  ms budget, delivering pure
+quality gains with zero added serving latency.
+ 5. Related Work
+ Unified and Music-Domain Query Understanding.
+ Industrial query understanding (QU) has long relied on multi-stage encoder
+pipelines such as BERT  ( 1 ) for intent classification, entity
+recognition, and query suggestion  ( 3 ) , which struggle with
+surface-form noise, incomplete prefixes, and exploratory
+requests  ( 2 , 5 ) . Recent work consolidates multiple QU
+tasks into unified generative LLMs, including QP-OneModel for Xiaohongshu
+search  ( 7 ) , LinkedIn’s structured QU and job understanding
+frameworks  ( 8 , 10 ) , and explicit intent modeling in
+e-commerce and flight search  ( 9 , 6 ) . In music search,
+Zvuk  ( 4 ) applies LLMs to translate natural-language queries into
+playlists at scale. Unlike these systems—which target a single query modality
+or interface—OneModel unifies two heterogeneous production interfaces (short
+keyword Main Search and conversational MusicMind) with under 1\% verbatim
+query overlap, addressing asymmetric supervision and sparse behavioral logs
+through bidirectional schema unification and gated prior
+retrieval  ( 20 , 13 ) .
+ Domain Adaptation, Behavioral Priors, and Curriculum Learning.
+ Continual pretraining on domain text improves specialized entity
+coverage  ( 21 ) , while retrieval-augmented behavioral cues help
+disambiguate ambiguous search intents  ( 13 , 11 ) . However,
+combining heterogeneous data sources and noisy implicit or LLM-generated labels
+frequently causes negative transfer  ( 10 , 12 ) . Prior work
+harmonizes LLM judgments with click logs  ( 12 ) or dynamically gates
+retrieved knowledge  ( 13 ) . We show empirically that schema
+unification without input alignment induces severe regression, and that
+music-domain CPT alone perturbs entity-boundary calibration on natural-language
+queries. OneModel resolves both via a two-gate retrieval prior and a
+single-pass forward probe that distinguishes high-uncertainty hard cases
+(weighted via a focal-style score  ( 22 ) ) from low-entropy
+suspected noise without discarding genuine long-tail examples.
+ Retrieval-Aligned RL for Query Expansion.
+ Because semantic plausibility does not guarantee catalog retrieval utility,
+recent search systems optimize query rewriting and planning with reinforcement
+learning grounded in search feedback  ( 16 , 14 , 15 ) .
+Examples include demand-aware video query rewriting  ( 19 ) ,
+multi-task faceted preference alignment  ( 18 ) , and search-aware RL
+for multi-component game QU  ( 17 ) . Token-level loss masking has also
+been used to isolate reasoning from retrieved tokens in search
+RL  ( 23 ) . OneModel extends this paradigm to a unified multi-field QU
+schema: rather than applying unconstrained RL across all outputs, our
+field-isolated GRPO masks policy and KL updates exclusively to expansion tokens
+while adding a core-QP anti-hacking guardrail, allowing live retrieval and
+post-search consumption optimization to transfer across interfaces without
+destabilizing core parsing.
+ 6. Conclusion
+ We presented OneModel , a unified 4B generative query understanding
+model deployed in production across NetEase Cloud Music’s Main Search and
+MusicMind interfaces. By combining bidirectional schema and gated feature
+alignment, music-domain CPT with a probe-guided curriculum, and field-isolated
+GRPO against live catalog retrieval and post-search consumption, OneModel
+bridges short keyword parsing and natural-language semantic expansion within
+a single serving stack.
+ Across offline benchmarks and production A/B tests, two takeaways stand out.
+First, schema unification alone induces negative transfer; gated behavioral
+priors and curriculum re-weighting are required to unlock domain CPT gains,
+lifting Main Search intent accuracy to 93.20\% (vs. 87.63\% for deployed
+BERT) and MusicMind entity F1 by 2.30\% relative. Second, isolating GRPO
+updates to expansion tokens with a core-QP guardrail raises broad-query
+expansion coverage from 13.68\% to 19.65\% while keeping Main Search
+core-QP metrics within 0.23  pp. Online, OneModel lifts Main Search CTR by +0.32\% overall ( +3.30\% on broad queries) within a \sim 200  ms latency budget (INT4 with caching), and raises MusicMind Effective Consumption Rate by +19.18\% relative ( 28.37\%\rightarrow 33.81\% ) while
+cutting latency to \sim 500  ms.
+ References
+ (1) 
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. 2019.
+BERT: Pre-training of Deep Bidirectional Transformers for Language
+Understanding. In Proc. NAACL-HLT ’19 . 4171–4186.
+ (2) 
+Paul Greyson, Zhichao Geng, Wei Zhang, and Yang Yang. 2026. Surface-Form
+Neural Sparse Retrieval: Robust Fuzzy Matching for Industrial Music Search.
+In Proc. SIGIR ’26 . 4610–4615.
+ (3) 
+Alva Liu, Humberto Jesús Corona Pampín, and Enrico Palumbo. 2023.
+Bootstrapping Query Suggestions in Spotify’s Instant Search System. In
+ Proc. SIGIR ’23 . 3230–3234.
+ (4) 
+Rinat Mullakhmetov, Fedor Buzaev, Roman Bogachev, Ilya Sedunov, Oleg
+Pavlovich, Kamil Mazitov, Vladimir Kravtsov, Elena
+Tutubalina, Daria Pugacheva and Ivan Sukharev. 2026. From Queries to Playlists: An
+LLM-Driven Architecture for Semantic Music Search at Scale. In
+ Proc. SIGIR ’26 . 4810–4815.
+ (5) 
+Anna Tigunova, Ghadir Eraisha, and Ahmed Ragab. 2026. SECRET: SEarch query
+Classification with label RETrieval. In Proc. SIGIR ’26 . 4933–4937.
+ (6) 
+Maolei Huang, Shuhan Song, and Huawei Cao. 2026. SkyDistill: Navigating Fuzzy
+Flight Search Ranking via Precise Intent Distillation. In
+ Proc. SIGIR ’26 . 4666–4670.
+ (7) 
+Jianzhao Huang, Xiaorui Huang, Fei Zhao, Yunpeng Liu, Hui Zhang, Fangcheng
+Shi, Congfeng Li, Zechen Sun, Yi Wu, Yao Hu, Yunhan Bai, and Shaosheng Cao.
+2026. QP-OneModel: A Unified Generative LLM for Multi-Task Query
+Understanding in Xiaohongshu Search. arXiv preprint arXiv:2602.09901 .
+ (8) 
+Ping Liu, Qianqi Shen, Jianqiang Shen, Chunnan Yao, Kevin Kao, Rajat Arora,
+Dan Xu, Baofen Zheng, Yunxiang Ren, Benjamin Hoan Le, Ali Hooshmand, Igor
+Lapchuk, Juan Bottaro, Raghavan Muthuregunathan, Caleb Johnson, Liangjie
+Hong, Jingwei Wu, and Wenjing Zhang. 2026. A Unified Structured Query
+Understanding Framework for Industrial Semantic Search. In
+ Proc. KDD ’26 . 7667–7678.
+ (9) 
+Amanuel Alambo, Sathappan Muthiah, Diego Sierra, Zhenzhong Zhang, Atiq Islam,
+and Alex Cozzi. 2026. Beyond Semantic Similarity: Explicit Intent Modeling
+for Query–Product Matching. In Proc. SIGIR ’26 . 4459–4463.
+ (10) 
+Dan Xu, Baofen Zheng, Jianqiang Shen, Qi Xiao, Benjamin Hoan Le, Wen Pu,
+Saurabh Gupta, Ran Zhou, Neha Saraf, Alice Leung, Qianqi Shen, Liangjie
+Hong, Jingwei Wu, and Wenjing Zhang. 2026. Unified Semantic Modeling
+Framework for Large-Scale Job Understanding at LinkedIn. In
+ Proc. SIGIR ’26 . 5015–5020.
+ (11) 
+Zhi Sun, Wenming Zhang, Yi Wei, Liren Yu, Zhixuan Zhang, Dan Ou, and Haihong
+Tang. 2026. KARMA: Knowledge-Action Regularized Multimodal Alignment for
+Personalized Search at Taobao. In Proc. SIGIR ’26 . 4917–4921.
+ (12) 
+Avinash Kumar, Hardi Rathod, Rohan Mallick, and Swarnangsu Acharyya. 2026.
+LLM-Click Agreement: Harmonizing Implicit Feedback and Semantic Judgments for
+Enterprise Search. In Proc. SIGIR ’26 . 4722–4726.
+ (13) 
+Tingqiao Xu, Shaowei Yao, Chenhe Dong, Yiming Jin, Zerui Huang, Dan Ou,
+Haihong Tang, and Bo Zheng. 2026. Learning to Trust: Dynamic Utilization of
+Retrieval-Augmented Generation for E-commerce Search Relevance. In
+ Proc. SIGIR ’26 . 5004–5008.
+ (14) 
+Mengxiang Chen, Zhouwei Zhai, and Jin Li. 2026. Probe-then-Plan:
+Environment-Aware Planning for Industrial E-commerce Search. In
+ Proc. SIGIR ’26 . 4518–4522.
+ (15) 
+Nitin Yadav, Changsung Kang, and Hongwei Shang. 2026. Learning to Summarize
+for Search Relevance with Reinforcement Learning. In
+ Proc. SIGIR ’26 . 5021–5025.
+ (16) 
+Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Bi, Haowei
+Zhang, Mingchuan Zhang, Y. K. Li, Y. Wu, and Daya Guo. 2024. DeepSeekMath:
+Pushing the Limits of Mathematical Reasoning in Open Language Models.
+ arXiv preprint arXiv:2402.03300 .
+ (17) 
+Nayoung Choi, Shengjian Chen, Xiaokai Wei, Wenzheng Zhang, Daiyao Yi, Rachit
+Pareek, Vincent Su, Michelle Gong, and Jinho D. Choi. 2026. Search-Aware Reinforcement
+Learning for Multi-Component Query Understanding in Roblox Game Search.
+ arXiv preprint arXiv:2609.30177 .
+ (18) 
+Zhouwei Zhai, Min Yang, and Jin Li. 2026. GenFacet: End-to-End Generative
+Faceted Search via Multi-Task Preference Alignment in E-Commerce. In
+ Proc. SIGIR ’26 . 5067–5071.
+ (19) 
+Cheng Cheng, Chenxing Wang, Aolin Li, Haijun Wu, Huiyun Hu, Juyuan Wang, and
+Dongliang Liao. 2026. When & How to Write for Personalized Demand-aware
+Query Rewriting in Video Search. In Proc. SIGIR ’26 . 4528–4533.
+ (20) 
+Gordon V. Cormack, Charles L. A. Clarke, and Stefan Buettcher. 2009.
+Reciprocal rank fusion outperforms condorcet and individual rank learning methods. In Proc. SIGIR ’09 . 758–759.
+ (21) 
+Suchin Gururangan, Ana Marasović, Swabha Swayamdipta, Kyle Lo, Iz
+Beltagy, Doug Downey, and Noah A. Smith. 2020. Don’t Stop Pretraining: Adapt Language Models to Domains and Tasks. In Proc. ACL ’20 . 8342–8360.
+ (22) 
+Tsung-Yi Lin, Priya Goyal, Ross Girshick, Kaiming He, and Piotr Dollár.
+2017. Focal Loss for Dense Object Detection. In Proc. ICCV ’17 .
+2999–3007.
+ (23) 
+Bowen Jin, Hansi Zeng, Zhenrui Yue, Jinsung Yoon, Sercan Ö. Arık, Dong Wang, Hamed Zamani, and Jiawei Han. 2025. Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning. In
+ Proc. COLM ’25 . arXiv:2503.09516.
+ (24) 
+Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu,
+Yonghao Zhuang, Zi Lin, Zhuohan Li, Dacheng Li, Eric P. Xing, Hao Zhang,
+Joseph E. Gonzalez, and Ion Stoica. 2023. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. In NeurIPS ’23 . 46595–46623.
+ (25) 
+Ali Vardasbi, Gustavo Penha, Enrico Palumbo, Claudia Hauff, Hugues Bouchard,
+and Mounia Lalmas. 2026. As It Was: Aligning LLM Search Evaluation with Historical User Preferences. In Proc. SIGIR ’26 . 4938–4943.
+ (26) 
+Nikhil Kandpal, Haikang Deng, Adam Roberts, Eric Wallace, and Colin Raffel.
+2023. Large Language Models Struggle to Learn Long-Tail Knowledge. In
+ Proc. ICML ’23 ( PMLR , Vol. 202). 15696–15707.
+ (27) 
+Òscar Celma. 2010. Music Recommendation and Discovery: The Long Tail, Long Fail, and Long Play in the Digital Music Space . Springer Berlin
+Heidelberg.
+ (28) 
+Tianhe Yu, Saurabh Kumar, Abhishek Gupta, Sergey Levine, Karol Hausman, and
+Chelsea Finn. 2020. Gradient Surgery for Multi-Task Learning. In
+ NeurIPS ’20 , Vol. 33. 5824–5836.
+ (29) 
+Hongyan Tang, Junning Liu, Ming Zhao, and Xudong Gong. 2020. Progressive Layered Extraction (PLE): A Novel Multi-Task Learning (MTL) Model for Personalized Recommendations. In Proc. RecSys ’20 . 269–278.
+ (30) 
+Swabha Swayamdipta, Roy Schwartz, Nicholas Lourie, Yizhong Wang, Hannaneh
+Hajishirzi, Noah A. Smith, and Yejin Choi. 2020. Dataset Cartography: Mapping and Diagnosing Datasets with Training Dynamics. In Proc. EMNLP ’20 .
+9275–9293.
+ (31) 
+Geoff Pleiss, Tianyi Zhang, Ethan R. Elenberg, and Kilian Q. Weinberger. 2020.
+Identifying Mislabeled Data using the Area Under the Margin Ranking. In
+ NeurIPS ’20 , Vol. 33. 17044–17056.
+ (32) 
+Zeqiu Wu, Yi Luan, Hannah Rashkin, David Reitter, Hannaneh Hajishirzi, Mari
+Ostendorf, and Gaurav Singh Tomar. 2022. CONQRR: Conversational Query Rewriting for Retrieval with Reinforcement Learning. In Proc. EMNLP ’22 .
+10000–10014.
+ (33) 
+Xinbei Ma, Yeyun Gong, Pengcheng He, Hai Zhao, and Nan Duan. 2023. Query Rewriting in Retrieval-Augmented Large Language Models. In Proc. EMNLP ’23 .
+5303–5315.
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

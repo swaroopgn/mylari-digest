@@ -1,0 +1,1436 @@
+ 
+ From ICL to SFT: Rethinking Workload-Adapted Enterprise NL-to-SQL with Fine-Tuned SLMs 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract. 
+ 1 Introduction 
+ 2 Problem Formulation 
+ 3 Experimental Design 
+ 3.1 Approaches to Workload-Adaptation 
+ 3.1.1 In-context Learning (ICL) 
+ 3.1.2 Supervised Finetuning of SLMs 
+ 3.1.3 Synthetic-aware SFT Tuning of SLMs 
+ 3.2 Dataset 
+ 3.3 Hyperparameter-tuning strategy for SFT 
+ 3.4 Metrics 
+ 3.5 Models 
+ 3.5.1 Proprietary LLMs 
+ 3.5.2 SLMs 
+ 3.6 Opted Out Learning Paradigms 
+ 4 Results and Discussion 
+ 4.1 Results on Model Selection 
+ 4.1.1 Proprietary LLMs 
+ 4.1.2 SLMs 
+ 4.2 Insights on Opted Out Learning Paradigms 
+ 4.2.1 ICL with SLMs 
+ 4.2.2 Reinforcement Learning 
+ 4.3 Workload Data needs for ICL and SFT 
+ 4.4 Comparison of Retrieval Methods for ICL 
+ 5 Conclusion 
+ 6 Limitations 
+ References 
+ License: CC BY 4.0
+arXiv:2612.20252v1 [cs.CL] 12 Dec 2026
+ From ICL to SFT: Rethinking Workload-Adapted Enterprise NL-to-SQL with Fine-Tuned SLMs
+ Conference:  ACM IKDD CODS 2026; December 13–16, 2026; Gandhinagar, India CCS:  Information systems Structured Query Language CCS:  Computing methodologies Natural language processing CCS:  Information systems Data management systems 
+ Ayush Agarwal
+ Affiliation:  TCS Research , Pune , India 
+ email: ayush.agarwal10@tcs.com 
+ , 
+ Ashish Talreja
+ Note:  Work done while interning at TCS Research, Pune, India.
+ Affiliation:  IISER Pune , Pune , India 
+ email: talrejaa8@gmail.com 
+ , 
+ Manasi Patwardhan
+ Affiliation:  TCS Research , Pune , India 
+ email: manasi.patwardhan@tcs.com 
+ and 
+ Sunita Sarawagi
+ Affiliation:  IIT Bombay , Mumbai , India 
+ email: sunita@iitb.ac.in 
+ 2026
+ Abstract.
+ Large Language Models (LLMs) have significantly advanced natural language to SQL (NL-to-SQL) capabilities, enabling intuitive database interfaces. Enterprise databases present a unique setting in that they contain rich logs of historical NL-SQL queries, commonly referred to as the database workload that could be leveraged to boost the NL-to-SQL capabilities of LLMs. However, due to limited availability of labeled workload data, In-Context Learning (ICL) with proprietary LLMs has emerged as the dominant approach in the literature. In this work, we challenge this reliance on ICL by exploring the efficacy of fine-tuning open-source, task-aware Small Language Models (SLMs) directly on the available workload. Our findings demonstrate that Vanilla Supervised Fine-Tuning (SFT) with SLMs over workload, with and without augmentation of LLM-generated synthetic data, matches few-shot ICL with an LLM while reducing inference latency substantially. We thus propose a compelling, robust, and efficient alternative to proprietary LLMs for workload-adapted NL-to-SQL task.
+ Keywords: 
+Databases, NL-to-SQL, Enterprise Database Workload
+ † † cc-license: by † † footnotetext: This is the authors’ accepted version of the work, to appear in ACM IKDD CODS 2026. 
+ 1. Introduction
+ For modern enterprises, databases (DBs) have become ubiquitous in collecting, managing, and retrieving important business information for every decision-making need. These DBs often have SQL query logs collected over time, referred to as the SQL Workload, which provide valuable insights into the kinds of queries likely to be fired on the DB in the future.
+LLM advancements with their NL2SQL translation capabilities have enabled natural language (NL) based interfaces as the way forward to interact with enterprise databases, thereby simplifying, speeding-up, and democratizing database access ( Liu et al., 2025c ; Liu et al., 2025a ; Shao et al., 2025 ) . However, little exploration has been done to harness the labeled SQL workload, to leverage NL2SQL systems for upcoming NL queries, which reflects a realistic setting for enterprise DBs.
+ Early NL-to-SQL attempts utilized the workload to construct a Query Fragment Graph to infer join paths and map keywords of unseen queries ( Baik et al., 2019 ) . Given the scarce nature of the labeled query workload for a DB , as opposed to model training requiring large DB-specific annotated data, ( Patil et al., 2023 ) 
+recently LLM-based In-Context Learning (ICL) has become an obvious choice to utilize the workload . For example, Vaidya et al. (2025) Jang and Li (2025) and Cook et al. (2025) leverage retrieval-augmented generation (RAG) to inject historical query contexts, and various granular knowledge-snippets and templates into the LLM augmented SQL generation pipelines. While useful, the primary bottleneck of these approaches is their latency and cost (due to multiple LLM calls) which renders them impractical for robust, large-scale enterprise deployment.
+ Recently developed NL2SQL task-specific SLMs, like Qwen-Coder-Instruct ( Hui et al., 2024 ) , Arctic-Text2SQL-R1 ( Yao et al., 2025 ) and OmniSQL ( Li et al., 2025 ) , perform at par with latest proprietary LLMs in their zero-shot inference setting , while being more than 100x faster than ICL with LLMs.
+However, their cross-domain performance for low-resource unseen database domains remains questionable ( Li et al., 2023 ; Lei et al., 2024 ) . Motivated by this, we question
+the dominance of ICL approaches in the workload setting. Concretely, we attempt to answer the following question: Given an enterprise database schema and its scarce labeled workload, can fine-tuned task-aware SLMs provide a competitive workload adaptation alternative, thereby allowing to benefit from the reduced cost and latency gains? 
+ We simulate a scarce labeled workload setting, by using the real-world 14 databases of BirdBench-dev set ( Li et al., 2023 ) and seed and dev sets of Science Benchmark ( Zhang et al., 2023 ) . We create 50:50 random splits of the small amount of NL-SQL pairs belonging to each of the database. One of the splits serves as the workload and the other as the test set.
+With this simulated workload setting, we leverage the workload of a DB for the unseen queries of that DB , using distinct LLMs and SLMs and distinct learning paradigms including
+In-Context Learning (ICL) and Supervised Finetuning (SFT). These different settings are evaluated using execution accuracy as the primary and latency as the secondary metric for the unseen test queries, which follow a similar distribution to the workload. The following are the main contributions of our work:
+ (1) 
+ Through experiments on 14 enterprise databases under a simulated scarce-workload setting (§  3 ), we find that in contrast to the previously reported reliance on high latency ICL with LLMs, even with scarce amount of labeled workload data, controlled finetuning of task-aware SLM perform better or at-par to ICL with LLM on unseen test queries (§  4 ), at very low inference latencies ( 1 sec.) and average training time ( 85 sec. per epoch of 100 workload samples).
+ (2) 
+ We also show that distilling LLM knowledge into SLMs via workload-aware synthetic data generation enables SLMs to outperform LLMs on some of these databases (§  4 ).
+ (3) 
+ Considering the scenario of scarcity of labeled workload data, we devise a strategy of hyperparameter tuning for SFT training of SLMs (§  3.3 ) using a retention set , which is a sub-set of the cross-domain task-specific pre-training set.
+ 2. Problem Formulation
+ We formalize the enterprise problem as follows. is the database schema for an enterprise database, which consists of , i.e. list of tables( ), columns( ) in each table and their example values or value range( ). Let represent the historical labeled query workload on the database , consisting of NL-SQL exemplars, which are very few in number, due to the cognitive load and cost associated with either generating domain specific natural language query annotations from scratch or rectifying the LLM generated natural language queries for the workload SQL queries. Moreover, such scarcity can arise from privacy/security constraints or limited logging of SQLs. We aim to test the various suited mapping functions , where is an unseen natural language question posed on the database is its gold SQL such that is evaluated over the execution accuracy on such unseen test queries.
+ We consider the following set-of possible model class(LLM and SLM) and learning paradigms suited to represent :
+ (i) In-Context Learning with LLMs: For each test question , retrieve of relevant few-shot NL-SQL pairs from the workload & provide them to the LLM for in-context learning.
+ (1) 
+ (ii) Supervised Fine-tuning(SFT) of SLMs on the workload: Perform standard fine-tuning of smaller LM using the workload and then generate SQL with the updated model for the test query.
+ (2) 
+ (iii) Supervised Fine-tuning(SFT) with Augmented Synthetic Data on the workload: 
+Generate synthetic data with an LLM , taking into account the workload and schema distribution and use it to augment the workload data to fine-tune the SLM . Subsequently perform inference with the updated model.
+ (3) 
+ (4) 
+ 3. Experimental Design
+ 3.1. Approaches to Workload-Adaptation
+ We provide details on chosen model class and learning paradigms:
+ 3.1.1. In-context Learning (ICL)
+ We retrieve the top- relevant NL-SQL pairs from the workload to serve as few-shot exemplars for a test query , by adapting the retrieval mechanism of ( Patwardhan et al., 2025 ) .
+To rank workload queries, we propose an efficient sub-string based semantic similarity match as opposed to the baseline global semantic matching. For our sub-string based approach, we first generate embeddings for all contiguous sub-strings of both and the each of the workload queries . For every sub-string in , we identify its best-matching counterpart in based on cosine similarity. Finally, we find the product of all such chosen cosine similarities to compute the overall relevance score of a test query with a workload query. Alternatively, for the global semantic matching (base-retrieval), we compute sentence embeddings of the test NL query and available workload queries as a whole, and perform cosine similarity to retrieve the top-k queries as relevant few-shots. A sub-string based match serves better over global similarity, as it allows matches between the phrases depicting similar domain and formulaic concepts embedding within the queries. (Empirical results for effectiveness provided in §  4.4 ).
+ We generate SQL using ICL with the prompt structure detailed in Table 1 . It provides the database schema—represented as DDL statements with column metadata—and retrieved few-shot pairs. The model is instructed to generate a Chain-of-Thought (CoT) followed by the final SQL query, utilizing specific tags to facilitate regex-based parsing.
+ Table 1. ICL-based Prompt for SQL Generation
+ System Prompt: 
+ You are a senior data analyst who expertise at structural query language (SQL). Given a natural language question (NLQ) made by front end employees along with its relevant few-shot NLQ-SQL pairs for a targeted database schema, you are asked to generate first chain-of-thoughts that would have assisted in translating this question into its SQLite query with detailed explanation. Subsequently generate SQL. Utilise the few-shots if and only if they are relevant, else ignore them. 
+ Important Note : 
+ Provide the Chain of thoughts within “‘cot\n…”’ and the SQL within “‘sql\n…”’ tags, and do not provide anything else. 
+ User Prompt: 
+ Database Information: 
+ SQL have to be synthesized on the following database schema. The schema is specified in CREATE TABLE commands for each table in the database with corresponding column name, datatype of the column and optional column description, column value description and column value range. 
+ Database Schema 
+ CREATE TABLE products ( 
+   ProductID Integer -- Product ID. Values Range: (1, 630) 
+   Description Text -- Description. Possible Values: (CNG, Mix, STK, LPG, Cash, Tuky, nov.)); 
+ CREATE TABLE(... 
+ Relevant Few-Shot Examples: 
+ Few-Shot NLQ 1: Who is the top spending customer and how much is the average price per single item purchased by this customer? What currency was being used? 
+ Few-Shot SQL 1: SELECT T2.CustomerID, SUM(T2.Price / T2.Amount), T1.Currency FROM customers AS T1 INNER JOIN transactions_1k AS T2 ON T1.CustomerID = T2.CustomerID WHERE T2.CustomerID = (SELECT CustomerID FROM yearmonth ORDER BY Consumption DESC LIMIT 1) GROUP BY T2.CustomerID, T1.Currency 
+ Few-Shot NLQ 2: For the customers who paid in the euro, what is their average total price of the transactions? 
+ Few-Shot SQL 2: SELECT AVG(T1.Price) FROM transactions_1k AS T1 INNER JOIN gasstations AS T2 ON T1.GasStationID = T2.GasStationID INNER JOIN customers AS T3 ON T1.CustomerID = T3.CustomerID WHERE T3.Currency = ’EUR’ 
+ Few-Shot NLQ 3: What is the average total price of the transactions taken place in gas stations in the Czech Republic? 
+ Few-Shot SQL 3: SELECT AVG(T1.Price) FROM transactions_1k AS T1 INNER JOIN gasstations AS T2 ON T1.GasStationID = T2.GasStationID WHERE T2.Country = ’CZE’ 
+ Test Sample: 
+ Test NLQ: What is the average total price of the transactions taken place in January, 2012? 
+ Chain-of-Thoughts: 
+ 3.1.2. Supervised Finetuning of SLMs
+ We perform SFT on the SLMs using a standard causal language modeling objective. To augment the training data with explicit reasoning steps, we first query the SLM to generate synthetic reasoning traces for each entry in the workload. These traces serve as the ground-truth CoT, bridging the semantic gap between the natural language intent and the final SQL and are essential to follow the regular generation style for which these SLMs are trained. During training, we construct a single sequence by concatenating the database schema , the natural language query , the synthetic reasoning , and the gold SQL . The model is optimized to maximize the likelihood of the target tokens ( and ) conditioned on the inputs, using the cross-entropy loss function defined in Equation 5 , where represents the trainable parameters of the SLM and the expectation is computed over the augmented training dataset . The terms and refer to the sequence of tokens present prior to -th and -th tokens in and , respectively.
+ (5) 
+ 3.1.3. Synthetic-aware SFT Tuning of SLMs
+ PROMPT 1: SYNTHETIC SQL GENERATION 
+ PROMPT 2: NATURAL LANGUAGE QUESTION GENERATION 
+ SYSTEM: You are a senior data analyst who expertise at structural query language (SQL). 
+ USER: 
+ Context of the task: 
+ Compositional Structure of an SQL Query:
+A SQL query is composed of a series of clauses, each serving a distinct purpose in the retrieval and manipulation of data. This can include: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY clauses. These clauses are combined to form a complete query, and their arrangement and the expressions within them define the query’s specific operation. This inherent modularity is a key aspect of SQL’s compositional structure. 
+ Abstract Syntax Tree (AST): An Abstract Syntax Tree (AST) is a hierarchical tree representation of the syntactic structure of a SQL. It breaks down the query into its constituent parts, with each node in the tree representing a component of the query, such as a clause, an operator, a function, or an identifier (like a table or column name). The AST thus characterizes the compositional structure of a SQL query by explicitly mapping out the relationships between its different components. 
+ Compositional Similarity in SQL: The difference between the ASTs of two SQL queries serves as a quantitative measure of their compositional similarity. We use the tree edit distance to quantify this.
+Schema Distribution: Key-value pairs expressing the frequency of table_name.column_name present in the entire SQL Workload for the database. 
+ Task: Given an SQL query, your task is to utilise the database schema and generate [K] compositionally SIMILAR SQLs, but keep their table and column names following the schema distribution provided with the database. Each generated SQL must be within sql tags. 
+ Relevant Inputs: 
+ Original SQL Query: [Original SQL] 
+ Complete Database Schema: [Database Schema] 
+ Schema Distribution: [Schema Distribution] 
+ Required SQL: 
+ ASSISTANT: 
+ SYSTEM: You are a senior data analyst who expertise at structural query language (SQL). 
+ Task: Given the Database Schema and an SQL on the database, generate its corresponding Natural Language Question (NLQ) which accurately reflects the intent and structure of the SQL query. You will be shown an example for this task. Utilise it to learn the task and generate NLQ for a new SQL query. 
+ Important notes: 
+ 1. You can generate a maximum of [K] NLQs for each SQL query. 
+ 2. Each NLQ can be paraphrased differently but should be semantically similar and reflect the same intent as the SQL query. 
+ 3. Provide each NLQ within <question> and </question> tags. 
+ 4. Utilise the hints provided to generate NLQs for the SQL that are more semantically meaningful and understandable by leveraging their column value descriptions and domain understanding. 
+ Database Schema: [Database Schema] 
+ USER: 
+ Example: 
+ SQL Query: [Gold SQL] 
+ Hints: [Evidence] 
+ Natural Language Question: 
+ ASSISTANT: 
+ [Example NLQ] 
+ USER: 
+ Test Sample: 
+ SQL Query: [Generated SQL] 
+ Hints: [Hints] 
+ Natural Language Question: [NLQ] 
+ ASSISTANT: 
+ PROMPT 3: RELEVANCE BASED SAMPLE FILTERING 
+ PROMPT 4: CHAIN-OF-THOUGHT & SQL GENERATION 
+ SYSTEM: You are a senior data analyst who expertise at structural query language (SQL). 
+ USER: 
+ Task: Given a set of semantically similar Natural Language Questions (NLQs) for a database query, evaluate if these questions collectively represent a practically useful information need that real users would want to know about in this domain. In other words, they should have business value and practical utility over this domain. 
+ Important notes: 
+ 1. Provide just a single answer in ’YES/NO’ within <evaluation> and </evaluation> tags without any explanation. 
+ 2. Consider if the information being asked would be valuable to actual users of this database system. 
+ Relevant Inputs: 
+ Database Schema: [Database Schema] 
+ Natural Language Questions: 
+ [1. NLQ 1] 
+ [2. NLQ 2] … 
+ Required Evaluation: 
+ ASSISTANT: 
+ SYSTEM: You are a senior data analyst who expertise at structural query language (SQL). 
+ USER:
+ Task: Given a database’s schema, your task is to translate a natural language question into an executable SQLite query, by providing a detailed step-by-step reasoning trace and subsequently generating SQL. You will be shown an example for this task. Utilise it to learn the task and generate a COT and SQL for a new NLQ. 
+ Important Note: 
+ Provide the Chain of thoughts within cot tags and the SQL within sql tags, and do not provide anything else. 
+ Database Schema: [Database Schema] 
+ Natural Language Question: [Example NLQ] 
+ Chain-of-Thoughts: 
+ ASSISTANT: 
+ [Example Chain-of-Thought] 
+ USER: 
+ Natural Language Question: [Target NLQ] 
+ Chain-of-Thoughts: 
+ ASSISTANT: 
+ Table 2. Prompt templates utilized for synthetic workload generation, natural language question translation, relevance-based filtering, and Chain-of-Thought & SQL generation.
+ Our work targets a realistic enterprise setting where only a small amount of labeled workload data is available. In these low-data regimes, performance of downstream tasks is strongly influenced by scaling of the size of the fine-tuning data ( Hernandez et al., 2021 ; Zhang et al., 2024a ; Isik et al., 2025 ) .Prior work further suggests that adding synthetic training data can be beneficial for NL-to-SQL task: it can expand paraphrastic coverage of user intents ( Li et al., 2025 ) , increase structural diversity to better handle unseen query patterns ( Pan et al., 2026 ) , and improve robustness under distribution shift ( Chang et al., 2023 ) . This motivates a systematic synthetic data generation to augment limited workload supervision with diverse yet domain-relevant NL–SQL pairs.
+ We design the generation process with the goal of ensuring that synthetic samples should (a) reflect the usage frequency and access patterns of the database schema, and (b) capture similar structural complexity and logical intent between natural language questions and SQL queries observed in the workload, while also introducing diversity. For the objective, we provide table-column distribution of the workload in-context of the LLM while creating synthetic SQLs. For the objective, we instruct the LLM to: (i) generate samples that preserve the abstract syntactic structure (AST) of the original SQL queries, to mimic similar compositional structure of newly fired test queries to the original workload, and (ii)generate an equal number of compositionally-dissimilar samples that will enhance robustness by addressing a broad-range of in-domain schema-specific probes to tune our SLMs.
+ The pipeline consists of 3 stages and is designed to systematically construct high-quality synthetic samples- tuples - while preserving schema validity, semantic correctness, and practical relevance. Prompts are provided in Table 2 .
+ Stage 1: Synthetic SQL Generation For each SQL query in the workload as input, we generate compositionally similar and dissimilar synthetic SQL queries, respectively. For this, we prompt the LLM with detailed context for the task and the workload SQL, along with the database schema and its corresponding table-column distribution over the workload. The distribution provides the table.column frequency for every corresponding table and column present in the DB schema over the entire workload set.(see Prompt 1, Table 2 ).
+These statistics serve as a weak prior over frequent schema (tables and columns) access patterns, guiding the LLM to generate SQL queries that reflect historical usage while still introducing structural diversity.
+We execute each synthetic SQL query and retain only those that run successfully, ensuring syntactic validity and schema consistency for downstream stages.
+ Stage 2: Natural Language Questions (NLQs) Generation For each synthetic SQL query, we generate a set of Natural Language (NL) questions by prompting the LLM to produce multiple paraphrases that preserve the query intent (Prompt 2, Table 2 ). This injects linguistic diversity into the synthetic samples, making the finetuned model robust to linguistic perturbations ( Li et al., 2025 ) , since enterprise users can phrase a same request in multiple different ways. Moreover, if the dataset provides for additional information: metadata like database schema descriptions, domain-knowledge, etc.; we utilise such information for workload samples to generate more natural phrases closer to the real-world questioner as opposed to DB specific entity relevant phrases. Table 3 provides examples which utilises the hint to disambiguate the schema entity in the SQL towards a user-friendly concept in the generated NL.
+ # 
+ Synthetic SQL 
+ Metadata & Domain Knowledge 
+ Synthetic NLQ 
+ 1 
+ SELECT T1.element, COUNT(T1.atom_id) FROM atom AS T1 INNER JOIN molecule AS T2 ON T1.molecule_id = T2.molecule_id WHERE T2.label = ‘+’ GROUP BY T1.element 
+ label = ‘+’ 
+ means molecules are carcinogenic 
+ For each element, what is the total count of atoms belonging to molecules that are classified as carcinogenic? 
+ 2 
+ SELECT COUNT(resultId) FROM results WHERE time IS NULL OR time = ′′ 
+ time 
+ refers to finish time ; 
+ What is the total count of race entries where the finish time for a driver was unrecorded or empty? 
+ 3 
+ SELECT T3.name FROM drivers AS T1 INNER JOIN lapTimes AS T2 ON T1.driverId = T2.driverId INNER JOIN races AS T3 ON T2.raceId = T3.raceId WHERE T1.nationality = ’British’ ORDER BY T2.milliseconds DESC LIMIT 1 
+ British 
+ refers to the United Kindom 
+ Which race had the slowest lap time recorded by a driver from the United Kingdom ? 
+ 4 
+ SELECT CAST (SUM(CASE WHEN Currency = ’CZK’ THEN 1 ELSE 0 END AS REAL) * 100 / COUNT(CustomerID) FROM customers WHERE Segment = ’SME’; 
+ Percentage of KAM 
+ uses Euro = (Total of KAM uses Euro / Total of KAM) * 100% 
+ What percentage of customers in the ’SME’ segment use ’CZK’ as their currency? 
+ Table 3. Using metadata and domain knowledge to produce a more natural NL Question from a SQL that uses a schematic reference. Red describes the schematic reference in SQL; green suggests disambiguation by its common real-world reference using hints and subsequent use in generated NL.
+ An extra LLM call (Prompt 3, Table  2 ) then checks whether these semantically equivalent questions express a meaningful, practically useful information need in the target DB domain. This filters out synthetic NL–SQL pairs that are syntactically valid but unlikely in real workloads, as end-users would not pose them (Table  4 ).
+ Stage 3: CoT Based SQL Refinement and Validation If the set of questions passes Stage 2, then for each of those questions, we instruct an LLM to generate a CoT-style reasoning trace and an SQL query that will answer that question based on the provided schema (Prompt 4, Table 2 ).
+This is motivated by prior studies ( Li et al., 2025 ) that SQL generated via CoT reasoning can diverge from the original synthetic SQL and often better align with the semantics of the questions by correcting minor issues such as unnecessary column selections, etc. The SQL following the CoT is executed and its result is compared with that of synthetic SQL from which the questions are generated. If the execution results match, we retain the CoT-derived SQL and its corresponding question (to ensure semantic equivalence) as the final synthetic samples .
+ 3.2. Dataset
+ Type 
+ Database 
+ Generated NL from Synthetic SQL 
+ Irrelevant 
+ superhero 
+ What are the names of superheroes who are male and whose full name starts with ‘S’, or who weigh more than 100 kg? 
+ card games 
+ What is the sum of the unique ID numbers for all cards that have a gold border? 
+ Relevant 
+ superhero 
+ What are the names and heights of the 5 tallest superheroes? 
+ card games 
+ For each card rarity, how many cards have German foreign language data, ordered from the rarity with the most cards to the least? 
+ Table 4. Motivating examples for practical-relevance filtering of synthetic pairs. While Irrelevant questions are still executable, only Relevant ones reflect realistic needs.
+ To simulate a scarce enterprise workload setting, we impose four conditions over existing benchmark datasets for the selection of each database and its corresponding NL-SQL pairs :
+(i)  Schema and query complexity. 
+Enterprise schema resolution requires domain knowledge, with queries involving deep nesting,
+joins, and aggregates. Early benchmarks  ( Li and Jagadish, 2014 ; Sen et al., 2020 ; Iyer et al., 2017 ) 
+and BULL  ( Zhang et al., 2024b ) ( accuracy even with older models) fall short. (ii)  Distributional consistency. Workload and test queries must follow similar distributions over schema elements and query compositions. SEDE  ( Hazoom et al., 2021 ) and EHRSQL  ( Joy et al., 2024 ) present maximally diverse templates and are
+excluded. (iii)  Minimum size. Each database must provide at least 100 NL-SQL pairs for a meaningful workload and test split for adaptation and evaluation, respectively. This rules out
+Beaver  ( Chen et al., 2025 ) , Archer  ( Zheng et al., 2024 ) , and Spider
+2.0  ( Lei et al., 2024 ) . (iv)  SQLite syntax. Our task-aware SLMs generate
+only SQLite-based SQLs, excluding BiomedSQL  ( Koretsky et al., 2026 ) 
+(BigQuery) and LogicCat  ( Liu et al., 2025b ) (MySQL).
+ This yields us with BirdBench-dev   ( Li et al., 2023 ) (11 DBs, total 1534 NL-SQL pairs) and
+ Science Benchmark   ( Zhang et al., 2023 ) (3 DBs, 200 NL-SQL pairs each).
+Bird train-split databases are excluded as they overlap with pretraining data of
+the SLMs we fine-tune & evaluate upon. For each dataset, we construct a 50:50 random workload-test split per database ( pairs each for Bird; for Science Benchmark, we first merge the original
+train and dev splits to correct an observed distributional drift before
+splitting. Each workload split is augmented with 7–9 synthetic query pairs per
+query (§  3.1.3 ). To ensure robustness of results to split
+randomness, we create two independent split-sets per database, treating each
+database–split combination as a distinct evaluation sample.
+ 3.3. Hyperparameter-tuning strategy for SFT
+ Effective hyperparameter tuning is critical for fine-tuning in low-data regimes. We tune hyperparameters to optimize both SFT & SFT with synthetic data. We utilize QLoRA framework ( Dettmers et al., 2023 ) with a rank r {32, 128} for our SFT experiments, since (i) we operate under limited workload data setting for fine-tuning ( Bohnet et al., 2025 ) , & (ii) it allows task-aware SLMs to prevent catastrophic forgetting ( Xu et al., [n. d.] ; Nwaiwu, 2025 ) . Additionally, a scarce workload does not allow us to carve out a validation set for hyperparameter optimisation and establish model convergence criteria via early stopping. Hence, we define a Retention Set aimed to (i) control overfitting over the workload set & generalizability over the test set, (ii) act as a proxy for the validation set in selecting the best checkpoint across rank & epochs dimensions during finetuning. We curate this Retention set by randomly sampling databases from the pre-training data of the SLM and subsequently randomly choosing subset of their corresponding NL-SQL pairs. We then use this retention set as a validation set, & perform hyperparameter tuning of the SLM over the workload to obtain the best checkpoint. For this, we perform grid search over ranks & use early stopping to obtain the optimal checkpoint.
+ 3.4. Metrics
+ We use execution accuracy  ( Zhong et al., 2020 ) as our primary metric, comparing predicted & gold SQL execution results. Inference latency serves as a secondary metric to assess practical deployment cost.
+ 3.5. Models
+ 3.5.1. Proprietary LLMs
+ We compare zero-shot performance of Gemini  ( Team and DeepMind, 2025 ) and GPT-5   ( Bubeck et al., 2025 ) on our workload queries. Gemini consistently outperforms GPT-5 across all DBs and is chosen as our primary proprietary LLM.
+ 3.5.2. SLMs
+ We evaluate SLMs with strong coding ability, SQL exposure, & NL-to-SQL pre-training: (i) Qwen2.5-Coder-7B-Instruct  ( Hui et al., 2024 ) , pre-trained on 70% code data spanning 92 programming languages with text-code grounding, then instruction-tuned on high-quality synthetic data (code, math, reasoning, NL-to-SQL) & refined via multi-stage reinforcement learning; & (ii) OmniSQL-7B  ( Li et al., 2025 ) , built atop Qwen2.5-Coder-7B-Instruct & further fine-tuned on SynSQL-2.5M (2.5M samples, 16K databases) together with BirdBench  ( Li et al., 2023 ) & Spider  ( Yu et al., 2018 ) training sets. Zero-shot evaluation on our workload shows OmniSQL-7B outperforms Qwen2.5-Coder-7B-Instruct across all databases; we therefore adopt OmniSQL-7B for all future experiments & for generating gold reasoning traces.
+ 3.6. Opted Out Learning Paradigms
+ We do not consider certain learning paradigms as options for workload adaptation. Preliminary observations and past research ( Wei et al., 2022 ; Hosseinzadeh et al., 2025 ) indicate that ICL using SLMs do not provide good results for unseen test queries. Our initial experiments presented in §  4.2.1 also demonstrate similar results, where SLMs attempting to harness ICL perform very poorly even compared to its zero-shot baseline.
+ Recent works ( Pourreza et al., 2025 ; Gajjar et al., 2025 ; Ma et al., 2025 ; Yao et al., 2025 ) performed specialised RL (Reinforcement Learning)-tuning to learn implicitly from real execution correctness of SQLs as reward signals. However, our initial experiments demonstrate no superior gains of RL-tuning over SFT. Hence, we omit RL as one of the learning paradigms for our exploration (§  4.2.2 ).
+ Finally, another possible strategy of hyperparameter tuning in case of scarce workload is to carve out validation set from the synthetically generated data. However, as for SFT training we use the retention set for hyperparameter tuning, we keep the same setting for SFT with synthetic data to ensure fair comparison.
+ 4. Results and Discussion
+ Table 5 presents results for each of the DBs on their test sets using both model classes: (LLM vs SLM) and different learning paradigms(few-shot ICL, vanilla SFT, or synthetic data-augmented SFT) under consideration. Vanilla SFT matches or exceeds few-shot ICL in 12 of 28 samples while delivering over 100 lower latency. Additionally, upon optionally considering generated synthetic data along with the workload, SFT matches or outperforms ICL in 17 out of 28 samples, establishing the efficacy of this approach.
+ The results further reveal that the optimal learning paradigm is split-dependent: only 3 of 14 databases— oncomx , sdss , and superhero —retain the same paradigm across both splits. Since a model’s internal domain knowledge for a given database is fixed across its two splits, these differing outcomes cannot arise from within-model knowledge shifts, and instead reflect distributional differences between the test splits in query-specific complexity.
+ The sdss DB is notable for its abysmally low absolute baseline performance on both models, yet the LLM baseline remains substantially stronger than the SLM’s, so ICL with the LLM outperforms the SLM-based SFT paradigms. Manual inspection attributes this to a cross-model—not cross-split—effect: a pronounced mismatch between the domain of sdss and the SLM’s pre-training domains yields weaker internal knowledge, partially offset by the LLM’s stronger generalization from its larger training corpus and parameter space.
+ Table 5. Execution accuracy across various model classes and learning paradigms. Gemini 2.5-flash as the LLM and OmniSQL-7b as the SLM. Test set results are in the base (zero-shot), in-context learning (ICL) (few-shot), Supervised Fine Tuning (SFT) and fine-tuning (SFT) with augmenting generated synthetic (Syn) data settings. #T: Number of Test queries; Gem: Gemini; Omni: OmniSQL; bold and underline : best, and bold : second best performance on test set. Each database and one of the two split-sets is a distinct sample.
+ Method 
+ Test: Base 
+ ICL 
+ SFT 
+ w/Syn 
+ Database 
+ #T 
+ Gem 
+ Omni 
+ Gem 
+ Omni 
+ Omni 
+ superhero 1 
+ 65 
+ 86.2 
+ 57.3 
+ 87.6 
+ 87.7 
+ 89.2 
+ financial 1 
+ 53 
+ 67.9 
+ 58.5 
+ 64.2 
+ 62.3 
+ 69.8 
+ toxicology 1 
+ 73 
+ 69.9 
+ 56.2 
+ 67.1 
+ 68.5 
+ 74.0 
+ e. football 2 1 
+ 65 
+ 72.3 
+ 66.2 
+ 69.2 
+ 69.2 
+ 60.0 
+ card games 1 
+ 96 
+ 60.4 
+ 57.3 
+ 61.5 
+ 67.7 
+ 63.5 
+ cal. schools 1 
+ 45 
+ 53.3 
+ 57.8 
+ 53.3 
+ 71.1 
+ 66.7 
+ thrombosis 1 
+ 82 
+ 47.6 
+ 51.2 
+ 46.3 
+ 51.2 
+ 51.2 
+ student club 1 
+ 79 
+ 75.9 
+ 78.5 
+ 81.0 
+ 83.5 
+ 79.8 
+ oncomx 1 
+ 94 
+ 62.7 
+ 61.7 
+ 67.0 
+ 73.4 
+ 69.2 
+ codebase co. 1 
+ 93 
+ 67.7 
+ 64.5 
+ 71.0 
+ 71.0 
+ 68.8 
+ cordis 1 
+ 95 
+ 52.6 
+ 60.0 
+ 67.4 
+ 66.3 
+ 66.3 
+ formula 1 1 
+ 87 
+ 59.8 
+ 51.7 
+ 64.4 
+ 57.5 
+ 60.9 
+ debit card 1 
+ 32 
+ 62.5 
+ 62.5 
+ 75.0 
+ 71.9 
+ 65.6 
+ sdss 1 
+ 100 
+ 44.0 
+ 34.0 
+ 66.0 
+ 39.0 
+ 56.0 
+ Avg. split 1 
+ 62.2 
+ 57.7 
+ 66.9 
+ 66.1 
+ 66.7 
+ superhero 2 
+ 65 
+ 87.7 
+ 86.2 
+ 80.0 
+ 90.8 
+ 92.3 
+ financial 2 
+ 53 
+ 56.6 
+ 58.5 
+ 67.9 
+ 75.5 
+ 66.0 
+ toxicology 2 
+ 73 
+ 64.4 
+ 54.8 
+ 58.9 
+ 65.8 
+ 65.8 
+ e. football 2 2 
+ 65 
+ 78.5 
+ 75.4 
+ 78.5 
+ 80.0 
+ 76.9 
+ card games 2 
+ 96 
+ 54.2 
+ 56.3 
+ 59.4 
+ 51.0 
+ 56.3 
+ cal. schools 2 
+ 45 
+ 53.3 
+ 57.8 
+ 62.2 
+ 62.2 
+ 64.4 
+ thrombosis 2 
+ 82 
+ 54.8 
+ 63.4 
+ 54.9 
+ 64.6 
+ 63.4 
+ student club 2 
+ 79 
+ 72.2 
+ 77.2 
+ 82.3 
+ 76.0 
+ 77.2 
+ oncomx 2 
+ 94 
+ 67.0 
+ 60.6 
+ 73.4 
+ 74.5 
+ 66.0 
+ codebase co. 2 
+ 93 
+ 66.6 
+ 64.5 
+ 69.9 
+ 67.7 
+ 66.7 
+ cordis 2 
+ 95 
+ 60.6 
+ 64.2 
+ 67.0 
+ 68.4 
+ 66.3 
+ formula 1 2 
+ 87 
+ 49.4 
+ 47.1 
+ 51.7 
+ 49.4 
+ 54.0 
+ debit card 2 
+ 32 
+ 81.3 
+ 68.8 
+ 78.1 
+ 71.9 
+ 68.8 
+ sdss 2 
+ 100 
+ 41.0 
+ 31.0 
+ 65.0 
+ 43.0 
+ 35.0 
+ Avg. split 2 
+ 61.9 
+ 60.5 
+ 67.0 
+ 65.7 
+ 64.2 
+ Mean Std. 
+ Avg. Latency 
+ 2.5s 
+ 1s 
+ 270s 
+ 1s 
+ 1s 
+ 4.1. Results on Model Selection
+ Table 6. Selection of LLM and SLM with the workload set and evaluation on the test set. Base, ICL and SFT refer to the zero-shot, few-shot and fine-tuned model results. Test: Test Set, Gem: Gemini; ‘Bold’ indicates superior results within the group of comparisons: Gemini Vs GPT, Qwen Vs Omni. Wt. Av. Acc.: Weighted average accuracy over corresponding no. of workload and test samples; s:Seconds
+ .
+ Databases 
+ Workload Set 
+ Test: Base 
+ Test : ICL 
+ Test : SFT 
+ Gem 
+ GPT5 
+ Qwen 
+ Omni 
+ Gem 
+ GPT5 
+ Qwen 
+ Omni 
+ Gem 
+ GPT5 
+ Qwen 
+ Omni 
+ card games 
+ 51.6 
+ 50.5 
+ 52.6 
+ 58.9 
+ 60.4 
+ 58.3 
+ 51.0 
+ 57.3 
+ 61.5 
+ 63.5 
+ 60.4 
+ 67.7 
+ e. football 2 
+ 67.2 
+ 61.0 
+ 64.1 
+ 68.8 
+ 72.3 
+ 67.7 
+ 53.9 
+ 66.2 
+ 69.2 
+ 70.8 
+ 64.6 
+ 69.2 
+ superhero 
+ 90.6 
+ 78.1 
+ 92.2 
+ 92.2 
+ 86.2 
+ 75.4 
+ 81.5 
+ 57.3 
+ 87.6 
+ 81.5 
+ 84.6 
+ 87.7 
+ student club 
+ 77.2 
+ 62.1 
+ 69.6 
+ 81.0 
+ 75.9 
+ 65.8 
+ 64.6 
+ 78.5 
+ 81.0 
+ 77.2 
+ 76.0 
+ 83.5 
+ thrombosis 
+ 60.5 
+ 42.0 
+ 46.9 
+ 65.4 
+ 47.6 
+ 41.5 
+ 43.9 
+ 51.2 
+ 46.3 
+ 46.3 
+ 54.9 
+ 51.2 
+ cordis 
+ 64.9 
+ 62.8 
+ 55.3 
+ 66.0 
+ 52.6 
+ 50.5 
+ 47.4 
+ 60.0 
+ 67.4 
+ 36.6 
+ 67.4 
+ 66.3 
+ cal. schools 
+ 47.7 
+ 29.5 
+ 25.0 
+ 52.3 
+ 53.3 
+ 44.4 
+ 37.8 
+ 57.8 
+ 53.3 
+ 62.2 
+ 53.3 
+ 71.1 
+ codebase co. 
+ 68.8 
+ 61.3 
+ 59.1 
+ 66.7 
+ 67.7 
+ 66.6 
+ 45.2 
+ 64.5 
+ 71.0 
+ 71.0 
+ 65.6 
+ 71.0 
+ oncomx 
+ 70.2 
+ 68.1 
+ 60.6 
+ 66.0 
+ 62.7 
+ 58.5 
+ 52.1 
+ 61.7 
+ 67.0 
+ 70.2 
+ 62.8 
+ 73.4 
+ financial 
+ 56.6 
+ 58.5 
+ 26.4 
+ 52.8 
+ 67.9 
+ 56.6 
+ 47.2 
+ 58.5 
+ 64.2 
+ 62.3 
+ 60.4 
+ 62.3 
+ toxicology 
+ 61.1 
+ 56.9 
+ 44.4 
+ 55.6 
+ 69.9 
+ 60.3 
+ 39.7 
+ 56.2 
+ 67.1 
+ 65.8 
+ 61.6 
+ 68.5 
+ debit card 
+ 75.0 
+ 50.0 
+ 40.6 
+ 65.6 
+ 62.5 
+ 56.3 
+ 46.9 
+ 62.5 
+ 75.0 
+ 62.5 
+ 53.1 
+ 71.9 
+ sdss 
+ 44.0 
+ 29.0 
+ 30.0 
+ 36.0 
+ 44.0 
+ 29.0 
+ 28.0 
+ 34.0 
+ 66.0 
+ 68.0 
+ 46.0 
+ 39 
+ formula 1 
+ 52.9 
+ 33.3 
+ 40.2 
+ 49.4 
+ 59.8 
+ 42.5 
+ 39.1 
+ 51.7 
+ 64.4 
+ 57.5 
+ 51.7 
+ 57.5 
+ Wt. Av. Acc. 
+ 62.7 
+ 53.2 
+ 51.5 
+ 62.1 
+ 62.2 
+ 54.6 
+ 48.0 
+ 57.7 
+ 66.9 
+ 63.5 
+ 61.7 
+ 66.1 
+ Av. Latency 
+ 2.5s 
+ 1s 
+ 1s 
+ 1s 
+ 2.5s 
+ 1s 
+ 1s 
+ 270s 
+ 1s 
+ 1s 
+ 4.1.1. Proprietary LLMs
+ We choose Gemini as our primary proprietary LLM over GPT-5 as it consistently outperformed across all the DBs using their workload. To validate our model selection, we evaluate both models on the test set in zero-shot and few-shot ICL settings. For few-shot ICL, we treat the workload as a repository of NL–SQL pairs and retrieve exemplars with the multilingual-e5-large-instruct embedding model  ( Wang et al., 2024 ) to generate SQL for unseen test queries (§  3.1.1 ). Gemini surpasses GPT-5 on 12 of 14 DBs with zero-shot and on 10 of 14 with few-shot ICL, supporting our selection
+(Table 6 ).
+ Table 7. Test set execution accuracy (%) of LLM (Gemini) and SLM (OmniSQL) for ICL.
+ Database 
+ ICL: LLM 
+ Base: SLM 
+ ICL: SLM 
+ toxicology 
+ 64.4 
+ 56.2 
+ 46.6 
+ card games 
+ 55.2 
+ 57.3 
+ 27.1 
+ superhero 
+ 73.9 
+ 57.3 
+ 47.7 
+ e. football 2 
+ 66.1 
+ 66.2 
+ 30.8 
+ debit card 
+ 67.4 
+ 62.5 
+ 0 
+ 4.1.2. SLMs
+ We select OmniSQL-7B as our SLM, as it outperforms Qwen2.5-Coder-7B-Instruct in zero-shot evaluation on the workload across all DBs (Table  6 ). To validate this choice, we also compare both models in the zero-shot and SFT settings, with SFT on the SQL workload. OmniSQL-7B consistently outperforms Qwen2.5-Coder-7B-Instruct on 13 of 14 DBs in both. We attribute this performance gap to OmniSQL’s specialized training: although Qwen2.5-Coder-7B-Instruct includes general NL-to-SQL fine-tuning, OmniSQL is an extended checkpoint explicitly fine-tuned on a massive synthetic dataset of 2.5M NL-to-SQL samples curated from real-world DBs.
+ 4.2. Insights on Opted Out Learning Paradigms
+ This section analyzes and justifies the exclusion of the opted out learning paradigms from our proposed approaches.
+ 4.2.1. ICL with SLMs
+ Table 7 highlights the performance comparison of LLM (Gemini 2.5-flash) and SLM (OmniSQL-7B) to perform In-Context Learning (ICL). We compare the results across 5 databases, utilizing their workload set to provide relevant top-k few-shots using substring-based retrieval and infer on the test set. The results demonstrate significant degradation of SLM performance even from the baseline, highlighting that task-specific finetuned SLM is not robust for ICL. This might be the result of the way the SLMs have been instruction tuned, without taking into consideration the possibility of inference time ICL (Instruction tuning samples do not take into consideration few-shots for the ground-truth SQL predictions for the given natural language query).
+Consequently, we omit this as a possible learning paradigm.
+ Table 8. Test set execution accuracy (%) with Arctic-Text2SQL-R1: Base, GRPO, GRPO with Gold Completion, and SFT. Results correspond to checkpoints after 10 training epochs for GRPO-based methods and 2 epochs for SFT.
+ Database 
+ Base 
+ GRPO 
+ GRPO w/ Gold 
+ SFT 
+ calif. schools 
+ 71.1 
+ 68.9 
+ 77.8 
+ 66.7 
+ financial 
+ 62.3 
+ 66.0 
+ 67.9 
+ 66.0 
+ toxicology 
+ 58.9 
+ 53.4 
+ 58.9 
+ 65.8 
+ card games 
+ 63.5 
+ 65.6 
+ 64.6 
+ 62.5 
+ codebase comm. 
+ 65.6 
+ 62.4 
+ 66.7 
+ 68.8 
+ superhero 
+ 89.2 
+ 87.7 
+ 87.7 
+ 86.2 
+ formula 1 
+ 56.3 
+ 56.3 
+ 54.0 
+ 60.9 
+ eur. football 2 
+ 67.7 
+ 69.2 
+ 67.7 
+ 67.7 
+ thrombosis pred. 
+ 65.9 
+ 64.6 
+ 65.9 
+ 59.8 
+ student club 
+ 86.1 
+ 84.8 
+ 86.1 
+ 81.0 
+ debit card spec. 
+ 59.4 
+ 59.4 
+ 59.4 
+ 68.8 
+ Wt. Avg. Accuracy 
+ 68.1 
+ 67.0 
+ 68.4 
+ 68.2 
+ Avg. Train Time 
+ - 
+ Table 9. Test set execution accuracy (%) between ICL-Base and ICL-Substring retrieval strategies with Gemini.
+ Database 
+ ICL-Base 
+ ICL-Substring 
+ Retrieval (%) 
+ Retrieval (%) 
+ cal. schools 
+ 53.3 
+ 53.3 
+ financial 
+ 49.1 
+ 54.7 
+ toxicology 
+ 56.2 
+ 64.4 
+ card games 
+ 51.0 
+ 55.2 
+ codebase co. 
+ 67.7 
+ 67.7 
+ superhero 
+ 76.9 
+ 73.9 
+ formula 1 
+ 49.5 
+ 52.9 
+ e. football 2 
+ 56.9 
+ 66.1 
+ thrombosis 
+ 35.4 
+ 43.9 
+ student club 
+ 69.6 
+ 76.0 
+ debit card 
+ 65.6 
+ 59.4 
+ cordis 
+ 54.7 
+ 65.3 
+ oncomx 
+ 63.8 
+ 67.0 
+ sdss 
+ 52.0 
+ 66.0 
+ Wt. Avg. Accuracy 
+ 56.8 
+ 62.2 
+ Avg. Latency 
+ 15 sec 
+ 270 sec 
+ 4.2.2. Reinforcement Learning
+ We compare Arctic-Text2SQL-R1-7B under four settings: zero-shot (Base), GRPO-based RL tuning  ( Shao et al., 2024 ) , GRPO with Gold Completion, and SFT with the labeled workload, with execution accuracy performance over the test set (Table  8 ). We choose Arctic-Text2SQL-R1-7B for this experiment as its already RL-trained over larger labelled NL-to-SQL datasets ( Yao et al., 2025 ) .
+ GRPO  ( Shao et al., 2024 ) is a group-based RL algorithm in which the model generates a group of candidate completions for a given prompt, and a reward function assigns scores to each completion. These per-group completions enable the computation of relative advantages, thereby stabilizing training and encouraging more robust policy updates. In our setting, for each NLQ over schema , the SLM generates a group of candidate SQL queries. In our experiments, these candidates are scored using the same reward function employed in training Arctic-Text2SQL-R1  ( Yao et al., 2025 ) , and the model is updated based on their relative rewards. To further guide exploration, we experiment with GRPO with Gold Completion, where, for each NLQ, the gold SQL query is injected as one of the candidate completions in the group prior to loss computation. This guarantees at least one completion in the group receives the maximum possible reward, and thus we hypothesize that this would provide an explicit optimal reference during policy updates.
+ The empirical results indicate that standard GRPO-based RL tuning does not outperform vanilla SFT on the workload. While GRPO with Gold Completion improves over standard GRPO and performs comparably to SFT, it does not yield any statistically meaningful gains beyond supervised fine-tuning. Importantly, both RL-based approaches incur a substantial computational overhead, increasing training time by compared to SFT. These findings suggest that, in the workload-adaptive setting, supervised fine-tuning offers a more efficient and equally effective optimization strategy than RL-based alternatives. With this background, we omitted RL as one of the learning paradigms for our exploration.
+ 4.3. Workload Data needs for ICL and SFT
+ To understand the minimum amount of labeled workload data required for SFT to become competitive with ICL, we analyze the execution accuracy trends on 5 test set DBs.
+We compare SFT using the task-aware SLM against ICL using LLM across randomly selected decreasing fractions of available workload queries (100% to 0%). Across all DBs, ICL exhibits relatively stable performance regardless of workload size. In contrast, SFT performance is strongly dependent on the amount of labeled workload data available. With very small fractions of workload (e.g., 0% to 20%), SFT often underperforms ICL and in some cases shows instability due to insufficient domain signal. However, as the workload fraction increases, SFT accuracy improves consistently.
+The SFT surpassing ICL crossover threshold occurs around 60% of the labeled workload. In our setting, this corresponds on an average workload queries.
+ 4.4. Comparison of Retrieval Methods for ICL
+ Substring-based retrieval beats global query-based retrieval for ICL on 10 of 14 DBs and ties on 2, albeit at higher latency (Table  9 ). Hence we use it to retrieve few-shot examples for LLM-based ICL.
+ 5. Conclusion
+ In this work, we address a highly practical yet under-explored enterprise challenge of utilizing scarce, historic SQL workloads to enhance NL-to-SQL systems. Given an enterprise database and a small amount of labeled workload, we propose an alternative workload-adaptation strategy to fine-tune open-source & task-aware SLMs over few-shot in-context learning with proprietary LLMs considering execution accuracy and latency. This approach equips enterprises with a robust blueprint for deploying highly efficient NL-to-SQL systems in production.
+ 6. Limitations
+ We identify three primary limitations in our proposed work. (1) Expanding to more databases: The current workload strategy has been developed by experimenting with 14 DBs, which can be increased further including more DB workloads to make it robust. (2) Modifications to synthetic data generation pipeline: The current approach for synthetic data only tunes for query compositional coverage parameter, while keeping a static schematic compositional structure and a check for practical-relevance filtering - these are simpler, prompt-based approaches and without strict guarantees of the final distribution suitable to represent workload scenarios, and real-world query complexity. (3) Hyperparameter-tuning: Can be extended to much wider parameter space along with a better retention set; or even other methods to choose the best checkpoints.
+ References
+ Baik et al . (2019) 
+Christopher Baik, H. V.
+Jagadish, and Yunyao Li.
+2019.
+ Bridging the Semantic Gap with SQL Query Logs in
+Natural Language Interfaces to Databases. In 2019
+IEEE 35th International Conference on Data Engineering (ICDE) .
+IEEE, 374–385.
+ doi: 10.1109/icde.2019.00041 
+ Bohnet et al . (2025) 
+Bernd Bohnet, Rumen
+Dangovski, Kevin Swersky, Sherry Moore,
+Arslan Chaudhry, Kathleen Kenealy, and
+Noah Fiedel. 2025.
+ A Comparative Analysis of LLM Adaptation: SFT,
+LoRA, and ICL in Data-Scarce Scenarios.
+ arXiv preprint arXiv:2511.00130 
+(2025).
+ Bubeck et al . (2025) 
+Sébastien Bubeck et al . 
+2025.
+ Early science acceleration experiments with GPT-5.
+ arXiv preprint arXiv:2511.16072 
+(2025).
+ https://arxiv.org/abs/2511.16072 
+ Chang et al . (2023) 
+Shuaichen Chang, Jun
+Wang, Mingwen Dong, Lin Pan,
+Henghui Zhu, Alexander Hanbo Li,
+Wuwei Lan, Sheng Zhang,
+Jiarong Jiang, Joseph Lilien,
+Steve Ash, William Yang Wang,
+Zhiguo Wang, Vittorio Castelli,
+Patrick Ng, and Bing Xiang.
+2023.
+ Dr.Spider: A Diagnostic Evaluation Benchmark towards
+Text-to-SQL Robustness.
+ arXiv:2301.08881 [cs.CL]
+ https://arxiv.org/abs/2301.08881 
+ Chen et al . (2025) 
+Peter Baile Chen, Fabian
+Wenz, Yi Zhang, Devin Yang,
+Justin Choi, Nesime Tatbul,
+Michael Cafarella, Çağatay Demiralp,
+and Michael Stonebraker.
+2025.
+ BEAVER: An Enterprise Benchmark for Text-to-SQL.
+ arXiv:2409.02038 [cs.CL]
+ https://arxiv.org/abs/2409.02038 
+ Cook et al . (2025) 
+Thomas Cook, Kelly Patel,
+Sivapriya Vellaichamy, Udari Madhushani
+Sehwag, Saba Rahimi, Zhen Zeng, and
+Sumitra Ganesh. 2025.
+ Continual Learning of Domain Knowledge from Human
+Feedback in Text-to-SQL.
+ arXiv:2511.10674 [cs.CL]
+ https://arxiv.org/abs/2511.10674 
+ Dettmers et al . (2023) 
+Tim Dettmers, Artidoro
+Pagnoni, Ari Holtzman, and Luke
+Zettlemoyer. 2023.
+ QLORA: efficient finetuning of quantized LLMs. In
+ Proceedings of the 37th International Conference on
+Neural Information Processing Systems (New Orleans, LA, USA)
+ (NIPS ’23) . Curran Associates
+Inc., Red Hook, NY, USA, Article
+441, 28 pages.
+ Gajjar et al . (2025) 
+Kushal Gajjar, Harshit S.
+Sikchi, Arpit Singh Gautam, Marc
+Hammons, and Saurabh Jha.
+2025.
+ CogniSQL-R1-Zero: Lightweight Reinforced Reasoning
+for Efficient SQL Generation.
+ ArXiv abs/2507.06013
+(2025).
+ https://api.semanticscholar.org/CorpusID:280112837 
+ Hazoom et al . (2021) 
+Moshe Hazoom, Vibhor
+Malik, and Ben Bogin. 2021.
+ Text-to-SQL in the Wild: A Naturally-Occurring
+Dataset Based on Stack Exchange Data.
+ ArXiv abs/2106.05006
+(2021).
+ https://api.semanticscholar.org/CorpusID:235377010 
+ Hernandez et al . (2021) 
+Danny Hernandez, Jared
+Kaplan, Tom Henighan, and Sam
+McCandlish. 2021.
+ Scaling laws for transfer.
+ arXiv preprint arXiv:2102.01293 
+(2021).
+ Hosseinzadeh et al . (2025) 
+Rasa Hosseinzadeh,
+Guangwei Yu, Jesse C. Cresswell,
+Zhaoyan Liu, Satya Krishna Gorti,
+Noël Vouitsis, Ilan Gofman, and
+Jiapeng Wu. 2025.
+ MSc-SQL: Multi-Sample Critiquing Small Language
+Models For Text-To-SQL Translation.
+ arXiv:2410.12916 [cs.CL]
+ https://arxiv.org/abs/2410.12916 
+ Hui et al . (2024) 
+Binyuan Hui, Jian Yang,
+Zeyu Cui, Jiaxi Yang,
+Dayiheng Liu, Lei Zhang,
+Tianyu Liu, Jiajun Zhang,
+Bowen Yu, Keming Lu, Kai
+Dang, Yang Fan, Yichang Zhang,
+An Yang, Rui Men, Fei
+Huang, Bo Zheng, Yibo Miao,
+Shanghaoran Quan, Yunlong Feng,
+Xingzhang Ren, Xuancheng Ren,
+Jingren Zhou, and Junyang Lin.
+2024.
+ Qwen2.5-Coder Technical Report.
+ arXiv:2409.12186 [cs.CL]
+ https://arxiv.org/abs/2409.12186 
+ Isik et al . (2025) 
+Berivan Isik, Natalia
+Ponomareva, Hussein Hazimeh, Dimitris
+Paparas, Sergei Vassilvitskii, and
+Sanmi Koyejo. 2025.
+ Scaling Laws for Downstream Task Performance in
+Machine Translation. In The Thirteenth
+International Conference on Learning Representations, ICLR 2025, Singapore,
+April 24-28, 2025 . OpenReview.net.
+ https://openreview.net/forum?id=vPOMTkmSiu 
+ Iyer et al . (2017) 
+Srini Iyer, Ioannis
+Konstas, Alvin Cheung, Jayant
+Krishnamurthy, and Luke Zettlemoyer.
+2017.
+ Learning a Neural Semantic Parser from User
+Feedback. In Annual Meeting of the Association for
+Computational Linguistics .
+ https://api.semanticscholar.org/CorpusID:497108 
+ Jang and Li (2025) 
+Jisoo Jang and Wen-Syan
+Li. 2025.
+ Retrieval-Augmented NL2SQL Generation with
+Data-Centric Query Capsules for Enterprise Applications. In
+ Proceedings of the 2025 Annual International ACM
+SIGIR Conference on Research and Development in Information Retrieval in the
+Asia Pacific Region (China) (SIGIR-AP 2025) .
+Association for Computing Machinery,
+New York, NY, USA, 123–132.
+ doi: 10.1145/3767695.3769489 
+ Joy et al . (2024) 
+Sourav Joy, Rohan Ahmed,
+Argha Saha, Minhaj Habil,
+Utsho Das, and Partha Bhowmik.
+2024.
+ Project PRIMUS at EHRSQL 2024 : Text-to-SQL
+Generation using Large Language Model for EHR Analysis. In
+ Clinical Natural Language Processing Workshop .
+ https://api.semanticscholar.org/CorpusID:270766455 
+ Koretsky et al . (2026) 
+Mathew J. Koretsky, Maya
+Willey, Owen Bianchi, Chelsea X.
+Alvarado, Tanay Nayak, Nicole Kuznetsov,
+Sungwon Kim, Mike A. Nalls,
+Daniel Khashabi, and Faraz Faghri.
+2026.
+ BiomedSQL: Text-to-SQL for Scientific Reasoning on
+Biomedical Knowledge Bases.
+ arXiv:2505.20321 [cs.CL]
+ https://arxiv.org/abs/2505.20321 
+ Lei et al . (2024) 
+Fangyu Lei, Jixuan Chen,
+Yuxiao Ye, Ruisheng Cao,
+Dongchan Shin, Hongjin Su,
+Zhaoqing Suo, Hongcheng Gao,
+Wenjing Hu, Pengcheng Yin,
+Victor Zhong, Caiming Xiong,
+Ruoxi Sun, Qian Liu,
+Sida Wang, and Tao Yu.
+2024.
+ Spider 2.0: Evaluating Language Models on Real-World
+Enterprise Text-to-SQL Workflows.
+ arXiv:2411.07763 [cs.CL]
+ https://arxiv.org/abs/2411.07763 
+ Li and Jagadish (2014) 
+Fei Li and H. V.
+Jagadish. 2014.
+ Constructing an Interactive Natural Language
+Interface for Relational Databases.
+ Proc. VLDB Endow. 8
+(2014), 73–84.
+ https://api.semanticscholar.org/CorpusID:12225249 
+ Li et al . (2025) 
+Haoyang Li, Tieying
+Zhang, Jing Zhang, et al . 
+2025.
+ OmniSQL: Synthesizing High-quality Text-to-SQL Data
+at Scale.
+ Proceedings of the VLDB Endowment 
+18, 11 (2025).
+ doi: 10.14778/3749646.3749723 
+ Li et al . (2023) 
+Jinyang Li, Binyuan Hui,
+Ge Qu, Jiaxi Yang,
+Binhua Li, Bowen Li,
+Bailin Wang, Bowen Qin,
+Ruiying Geng, Nan Huo,
+Xuanhe Zhou, Ma Chenhao,
+Guoliang Li, Kevin Chang,
+Fei Huang, Reynold Cheng, and
+Yongbin Li. 2023.
+ Can LLM Already Serve as A Database Interface? A
+BIg Bench for Large-Scale Database Grounded Text-to-SQLs. In
+ Advances in Neural Information Processing
+Systems , A. Oh,
+T. Naumann, A. Globerson,
+K. Saenko, M. Hardt, and
+S. Levine (Eds.), Vol. 36.
+Curran Associates, Inc., 42330–42357.
+ https://proceedings.neurips.cc/paper_files/paper/2023/file/83fc8fab1710363050bbd1d4b8cc0021-Paper-Datasets_and_Benchmarks.pdf 
+ Liu et al . (2025a) 
+Hanbing Liu, Haoyang Li,
+Xiaokang Zhang, Ruotong Chen,
+Haiyong Xu, Tian Tian,
+Qi Qi, and Jing Zhang.
+2025a.
+ Uncovering the Impact of Chain-of-Thought Reasoning
+for Direct Preference Optimization: Lessons from Text-to-SQL. In
+ Proceedings of the 63rd Annual Meeting of the
+Association for Computational Linguistics (Volume 1: Long Papers) ,
+Wanxiang Che, Joyce
+Nabende, Ekaterina Shutova, and
+Mohammad Taher Pilehvar (Eds.).
+Association for Computational Linguistics,
+Vienna, Austria, 21223–21261.
+ doi: 10.18653/v1/2025.acl-long.1031 
+ Liu et al . (2025b) 
+Tao Liu, Xutao Mao,
+Hongying Zan, Dixuan Zhang,
+Yifan Li, Haixin Liu,
+Lulu Kong, Jiaming Hou,
+Rui Li, YunLong Li, aoze
+zheng, Zhiqiang Zhang, Luo Zhewei,
+Kunli Zhang, and Min Peng.
+2025b.
+ LogicCat: A Chain-of-Thought Text-to-SQL Benchmark
+for Complex Reasoning.
+ arXiv:2505.18744 [cs.CL]
+ https://arxiv.org/abs/2505.18744 
+ Liu et al . (2025c) 
+Xinyu Liu, Shuyu Shen,
+Boyan Li, Peixian Ma,
+Runzhi Jiang, Yuxin Zhang,
+Ju Fan, Guoliang Li, Nan
+Tang, and Yuyu Luo. 2025c.
+ A Survey of Text-to-SQL in the Era of LLMs: Where
+are we, and where are we going?
+ IEEE Transactions on Knowledge and Data
+Engineering (2025).
+ Ma et al . (2025) 
+Peixian Ma, Xialie
+Zhuang, Chengjin Xu, Xuhui Jiang,
+Ran Chen, and Jian Guo.
+2025.
+ SQL-R1: Training Natural Language to SQL Reasoning
+Model By Reinforcement Learning.
+ ArXiv abs/2504.08600
+(2025).
+ https://api.semanticscholar.org/CorpusID:277740929 
+ Nwaiwu (2025) 
+Steve Nwaiwu.
+2025.
+ Parameter-efficient fine-tuning for low-resource
+text classification: a comparative study of LoRA, IA3, and ReFT.
+ Frontiers in big Data 8
+(2025), 1677331.
+ Pan et al . (2026) 
+Xuanguang Pan, Chongyang
+Tao, Jiayuan Bai, Jianling Gao,
+Zhengwei Tao, Xiansheng Zhou,
+Gavin Cheung, and Shuai Ma.
+2026.
+ EvolSQL: Structure-Aware Evolution for Scalable
+Text-to-SQL Data Synthesis.
+ https://api.semanticscholar.org/CorpusID:284543925 
+ Patil et al . (2023) 
+Rajaswa Patil, Manasi
+Patwardhan, Shirish Karande, Lovekesh
+Vig, and Gautam Shroff.
+2023.
+ Exploring Dimensions of Generalizability and
+Few-shot Transfer for Text-to-SQL Semantic Parsing. In
+ Proceedings of The 1st Transfer Learning for
+Natural Language Processing Workshop (Proceedings of
+Machine Learning Research, Vol. 203) ,
+Alon Albalak, Chunting
+Zhou, Colin Raffel, Deepak Ramachandran,
+Sebastian Ruder, and Xuezhe Ma (Eds.).
+PMLR, 103–114.
+ https://proceedings.mlr.press/v203/patil23a.html 
+ Patwardhan et al . (2025) 
+Manasi Patwardhan, Ayush
+Agarwal, Shabbirhussain Bhaisaheb, Aseem
+Arora, Lovekesh Vig, and Sunita
+Sarawagi. 2025.
+ Retrieval and Augmentation of Domain Knowledge for
+Text-to-SQL Semantic Parsing.
+ arXiv:2510.02394 [cs.CL]
+ https://arxiv.org/abs/2510.02394 
+ Pourreza et al . (2025) 
+Mohammadreza Pourreza,
+Shayan Talaei, Ruoxi Sun,
+Xingchen Wan, Hailong Li,
+Azalia Mirhoseini, Amin Saberi, and
+Sercan Ö. Arik. 2025.
+ Reasoning-SQL: Reinforcement Learning with SQL
+Tailored Partial Rewards for Reasoning-Enhanced Text-to-SQL.
+ ArXiv abs/2503.23157
+(2025).
+ https://api.semanticscholar.org/CorpusID:277452634 
+ Sen et al . (2020) 
+Jaydeep Sen, Chuan Lei,
+Abdul Quamar, Fatma Özcan,
+Vasilis Efthymiou, Ayushi Dalmia,
+Greg Stager, Ashish Mittal,
+Diptikalyan Saha, and Karthik
+Sankaranarayanan. 2020.
+ ATHENA++: natural language querying for complex
+nested SQL queries.
+ Proc. VLDB Endow. 13,
+12 (July 2020),
+2747–2759.
+ doi: 10.14778/3407790.3407858 
+ Shao et al . (2025) 
+Zhihui Shao, Shubin Cai,
+Rongsheng Lin, and Zhong Ming.
+2025.
+ Enhancing Text-to-SQL with Question
+Classification and Multi-Agent Collaboration. In
+ Findings of the Association for Computational
+Linguistics: NAACL 2025 , Luis Chiruzzo,
+Alan Ritter, and Lu Wang (Eds.).
+Association for Computational Linguistics,
+Albuquerque, New Mexico, 4340–4349.
+ doi: 10.18653/v1/2025.findings-naacl.245 
+ Shao et al . (2024) 
+Zhihong Shao, Peiyi Wang,
+Qihao Zhu, Runxin Xu,
+Junxiao Song, Xiao Bi,
+Haowei Zhang, Mingchuan Zhang,
+Y. K. Li, Y. Wu, and
+Daya Guo. 2024.
+ DeepSeekMath: Pushing the Limits of Mathematical
+Reasoning in Open Language Models.
+ arXiv:2402.03300 [cs.CL]
+ https://arxiv.org/abs/2402.03300 
+ Team and DeepMind (2025) 
+Gemini Team and Google
+DeepMind. 2025.
+ Gemini 2.5: Pushing the Frontier with Advanced
+Reasoning, Multimodality, Long Context, and Next Generation Agentic
+Capabilities.
+ arXiv preprint arXiv:2507.06261 
+(2025).
+ doi: 10.48550/arXiv.2507.06261 
+ Vaidya et al . (2025) 
+Kapil Vaidya, Jialin
+Ding, Sebastian Kosak, David Kernert,
+Chuan Lei, Xiao Qin,
+Abhinav Tripathy, Ramesh Balan,
+Balakrishnan Narayanaswamy, and Tim
+Kraska. 2025.
+ TailorSQL: An NL2SQL System Tailored to Your Query
+Workload.
+ arXiv:2505.23039 [cs.DB]
+ https://arxiv.org/abs/2505.23039 
+ Wang et al . (2024) 
+Liang Wang, Nan Yang,
+Xiaolong Huang, Linjun Yang,
+Rangan Majumder, and Furu Wei.
+2024.
+ Improving Text Embeddings with Large Language
+Models. In Proceedings of the 62nd Annual Meeting
+of the Association for Computational Linguistics (Volume 1: Long Papers) ,
+Lun-Wei Ku, Andre
+Martins, and Vivek Srikumar (Eds.).
+Association for Computational Linguistics,
+Bangkok, Thailand, 11897–11916.
+ doi: 10.18653/v1/2024.acl-long.642 
+ Wei et al . (2022) 
+Jason Wei, Yi Tay,
+Rishi Bommasani, Colin Raffel,
+Barret Zoph, Sebastian Borgeaud,
+Dani Yogatama, Maarten Bosma,
+Denny Zhou, Donald Metzler,
+Ed H. Chi, Tatsunori Hashimoto,
+Oriol Vinyals, Percy Liang,
+Jeff Dean, and William Fedus.
+2022.
+ Emergent Abilities of Large Language Models.
+ ArXiv abs/2206.07682
+(2022).
+ https://api.semanticscholar.org/CorpusID:249674500 
+ Xu et al . ([n. d.]) 
+Ziqing Xu, Hancheng Min,
+Lachlan Ewen MacDonald, Salma Tarmoun,
+Weijie J Su, Enrique Mallada, and
+Rene Vidal. [n. d.].
+ LoRA Provably Reduces Forgetting and Enables
+Adapter Merging in Multiclass Linear Classification.
+ ([n. d.]).
+ Yao et al . (2025) 
+Zhewei Yao, Guoheng Sun,
+Lukasz Borchmann, Zheyu Shen,
+Minghang Deng, Bohan Zhai,
+Hao Zhang, Ang Li, and
+Yuxiong He. 2025.
+ Arctic-Text2SQL-R1: Simple Rewards, Strong
+Reasoning in Text-to-SQL.
+ ArXiv abs/2505.20315
+(2025).
+ https://api.semanticscholar.org/CorpusID:278910928 
+ Yu et al . (2018) 
+Tao Yu, Rui Zhang,
+Kai Yang, Michihiro Yasunaga,
+Dongxu Wang, Zifan Li,
+James Ma, Irene Li,
+Qingning Yao, Shanelle Roman,
+Zilin Zhang, and Dragomir Radev.
+2018.
+ Spider: A Large-Scale Human-Labeled Dataset for
+Complex and Cross-Domain Semantic Parsing and Text-to-SQL Task. In
+ Proceedings of the 2018 Conference on Empirical
+Methods in Natural Language Processing ,
+Ellen Riloff, David
+Chiang, Julia Hockenmaier, and
+Jun’ichi Tsujii (Eds.). Association
+for Computational Linguistics, Brussels, Belgium,
+3911–3921.
+ doi: 10.18653/v1/D18-1425 
+ Zhang et al . (2024a) 
+Biao Zhang, Zhongtao Liu,
+Colin Cherry, and Orhan Firat.
+2024a.
+ When Scaling Meets LLM Finetuning: The Effect of
+Data, Model and Finetuning Method. In
+ International Conference on Learning
+Representations , B. Kim,
+Y. Yue, S. Chaudhuri,
+K. Fragkiadaki, M. Khan, and
+Y. Sun (Eds.), Vol. 2024.
+44694–44713.
+ https://proceedings.iclr.cc/paper_files/paper/2024/file/c2ad28981782bb62f025d2893791b629-Paper-Conference.pdf 
+ Zhang et al . (2024b) 
+Chao Zhang, Yuren Mao,
+Yijiang Fan, Yu Mi,
+Yunjun Gao, Lu Chen,
+Dongfang Lou, and Jinshu Lin.
+2024b.
+ FinSQL: Model-Agnostic LLMs-based Text-to-SQL
+Framework for Financial Analysis.
+ arXiv:2401.10506 [cs.CL]
+ https://arxiv.org/abs/2401.10506 
+ Zhang et al . (2023) 
+Yi Zhang, Jan Deriu,
+George Katsogiannis-Meimarakis, Catherine
+Kosten, Georgia Koutrika, and Kurt
+Stockinger. 2023.
+ ScienceBenchmark: A Complex Real-World Benchmark
+for Evaluating Natural Language to SQL Systems.
+ Proc. VLDB Endow. 17,
+4 (Dec. 2023),
+685–698.
+ doi: 10.14778/3636218.3636225 
+ Zheng et al . (2024) 
+Danna Zheng, Mirella
+Lapata, and Jeff Pan. 2024.
+ Archer: A Human-Labeled Text-to-SQL Dataset with
+Arithmetic, Commonsense and Hypothetical Reasoning. In
+ Proceedings of the 18th Conference of the European
+Chapter of the Association for Computational Linguistics (Volume 1: Long
+Papers) , Yvette Graham and
+Matthew Purver (Eds.). Association for
+Computational Linguistics, St. Julian’s, Malta,
+94–111.
+ doi: 10.18653/v1/2024.eacl-long.6 
+ Zhong et al . (2020) 
+Ruiqi Zhong, Tao Yu,
+and Dan Klein. 2020.
+ Semantic Evaluation for Text-to-SQL with Distilled
+Test Suites.
+ arXiv:2010.02840 [cs.CL]
+ https://arxiv.org/abs/2010.02840 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

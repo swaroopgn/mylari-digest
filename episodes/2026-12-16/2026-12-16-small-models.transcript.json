@@ -1,0 +1,169 @@
+{
+ "version": 1,
+ "episodeId": "2026-12-16-small-models",
+ "title": "Small Models, Real Systems — 16 Dec",
+ "blocks": [
+  {
+   "id": "introduction",
+   "role": "heading",
+   "text": "Introduction",
+   "startTimeMs": 0
+  },
+  {
+   "id": "introduction-1",
+   "text": "Hi, and welcome to Small Models, Real Systems, the weekly research digest by Mylari. This is edition twelve, for Wednesday the sixteenth of December, 2026. This week is about looking at the whole record: the query, the field, and the system around a small model.",
+   "startTimeMs": 289,
+   "endTimeMs": 19515
+  },
+  {
+   "id": "ofai-what-the-training-data-should",
+   "role": "heading",
+   "text": "OFAI - what the training data should contain",
+   "startTimeMs": 20512
+  },
+  {
+   "id": "ofai-what-the-training-data-should-1",
+   "text": "First, Tamas Madl, Stephanie Gross and Brigitte Krenn at the Austrian AI institute OFAI, posted on the thirteenth. They distilled teacher queries into nine and twenty-seven billion parameter planners for catalog search. On four hundred sealed test requests, distillation raised exact accuracy by nine point four points at nine billion and six point one at twenty-seven billion.",
+   "startTimeMs": 20762,
+   "endTimeMs": 47137
+  },
+  {
+   "id": "ofai-what-the-training-data-should-2",
+   "text": "Training on queries that spell out alternatives did not help. The student copied the alternatives but often dropped the guard that keeps them valid, and an unguarded alternative matches records that merely mention the place.",
+   "startTimeMs": 47137,
+   "endTimeMs": 63043
+  },
+  {
+   "id": "ofai-what-the-training-data-should-3",
+   "text": "At nine billion, adding the alternatives with rules at serving time widened the lead over the base from nine point four to fourteen points. Their lesson: design training targets and serving rules together.",
+   "startTimeMs": 63719,
+   "endTimeMs": 77398
+  },
+  {
+   "id": "netease-cloud-music-one-small-model-two",
+   "role": "heading",
+   "text": "NetEase Cloud Music - one small model, two search interfaces",
+   "startTimeMs": 78443
+  },
+  {
+   "id": "netease-cloud-music-one-small-model-two-1",
+   "text": "Second, Huiyun Liu and colleagues at NetEase Cloud Music posted on the tenth. Keyword search ran on a BERT pipeline, while natural-language search, MusicMind, used slow external large language models. They replaced both with OneModel, a self-hosted four billion parameter model that parses queries and writes semantic expansions.",
+   "startTimeMs": 78693,
+   "endTimeMs": 102471
+  },
+  {
+   "id": "netease-cloud-music-one-small-model-two-2",
+   "text": "The recipe: continued pretraining on catalog metadata, a curriculum favouring hard examples over suspected label noise, and reinforcement learning that updates only expansion tokens, so core parsing doesn't drift. Online, click-through rose zero point three two percent and three point three percent on broad queries.",
+   "startTimeMs": 102977,
+   "endTimeMs": 125144
+  },
+  {
+   "id": "netease-cloud-music-one-small-model-two-3",
+   "text": "On MusicMind, effective consumption rose from twenty-eight point four to thirty-three point eight percent, and latency fell from one to two seconds to about half a second.",
+   "startTimeMs": 125670,
+   "endTimeMs": 136904
+  },
+  {
+   "id": "kharkiv-one-call-beats-four-samples",
+   "role": "heading",
+   "text": "Kharkiv - one call beats four samples",
+   "startTimeMs": 137889
+  },
+  {
+   "id": "kharkiv-one-call-beats-four-samples-1",
+   "text": "Third, Oleksandr Kholodniak and Oleksandr Prokhorov at the Kharkiv Aviation Institute, posted on the fifteenth. Which signal best flags wrong intent and slot records from small local models? They compared disagreement among four samples with token probabilities from one greedy call.",
+   "startTimeMs": 138139,
+   "endTimeMs": 157638
+  },
+  {
+   "id": "kharkiv-one-call-beats-four-samples-2",
+   "text": "The field score, the lowest probability among the intent and slot tokens, reached an area under the curve of zero point eight zero to zero point eight three, against zero point six zero to zero point six nine for disagreement.",
+   "startTimeMs": 158134,
+   "endTimeMs": 172428
+  },
+  {
+   "id": "kharkiv-one-call-beats-four-samples-3",
+   "text": "A pre-registered replication confirmed it. The samples repeated the greedy record for fifty-nine to seventy-one percent of wrong records, so agreement told them nothing. Reviewing the lowest-scoring thirty percent, the field score caught thirty to sixty-two more errors per thousand requests, but still left twenty-two to twenty-eight percent errors among the rest.",
+   "startTimeMs": 172428,
+   "endTimeMs": 197173
+  },
+  {
+   "id": "karabuk-route-only-the-unsure-prompts",
+   "role": "heading",
+   "text": "Karabuk - route only the unsure prompts",
+   "startTimeMs": 198145
+  },
+  {
+   "id": "karabuk-route-only-the-unsure-prompts-1",
+   "text": "Fourth, Abdulazeez Mohammed and colleagues at Karabuk University, posted on the fifteenth, built a guardrail cascade. A 152 million parameter encoder scores every prompt and sends only its least confident ones to Jev, a closed decision model behind an API.",
+   "startTimeMs": 198395,
+   "endTimeMs": 216514
+  },
+  {
+   "id": "karabuk-route-only-the-unsure-prompts-2",
+   "text": "Deferring about eight percent, the cascade reached an F one of eighty-four point eight as an ensemble, above the encoder alone at seventy-nine point eight and matching or beating Jev alone at eighty-one. Sending the same number of random prompts to Jev barely changed results, so confidence did the work.",
+   "startTimeMs": 216514,
+   "endTimeMs": 239052
+  },
+  {
+   "id": "karabuk-route-only-the-unsure-prompts-3",
+   "text": "On jailbreak attacks, deferral rose to forty-three percent without retuning, and detection from sixty-one point three percent to about eighty-three to eighty-six. The catch: prompts the encoder is confidently wrong about never get deferred.",
+   "startTimeMs": 239483,
+   "endTimeMs": 255486
+  },
+  {
+   "id": "ets-montreal-token-coverage-can-hide",
+   "role": "heading",
+   "text": "ETS Montreal - token coverage can hide field failures",
+   "startTimeMs": 256468
+  },
+  {
+   "id": "ets-montreal-token-coverage-can-hide-1",
+   "text": "Fifth, Mohammed Hamdan and Mohamed Cheriet at ETS Montreal, posted on the eleventh, studied conformal prediction for document extraction. On the SROIE receipt dataset, a LayoutLMv3 tagger reached eighty-nine point eight percent token coverage, against a ninety percent target, yet not one of the four hundred twenty gold field spans was fully covered.",
+   "startTimeMs": 256718,
+   "endTimeMs": 281847
+  },
+  {
+   "id": "ets-montreal-token-coverage-can-hide-2",
+   "text": "CaliDoc makes the complete field the unit. Without retraining, full-span coverage on SROIE went from zero to zero point nine one. The same threshold also audits annotations: it flagged SROIE's address and company fields, and none of the sixteen eligible fields on three cleaner datasets.",
+   "startTimeMs": 282291,
+   "endTimeMs": 304369
+  },
+  {
+   "id": "ets-montreal-token-coverage-can-hide-3",
+   "text": "Report reliability for the object you deliver, they say.",
+   "startTimeMs": 304713,
+   "endTimeMs": 308120
+  },
+  {
+   "id": "patterns-this-week-and-sign-off",
+   "role": "heading",
+   "text": "Patterns this week and sign-off",
+   "startTimeMs": 309122
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-1",
+   "text": "The pattern this week: look at the whole record. A distilled planner can copy part of a correct query and drop its guard, so test the model with its rules.",
+   "startTimeMs": 309372,
+   "endTimeMs": 319714
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-2",
+   "text": "One small self-hosted model can serve two search interfaces if core parsing stays stable. One greedy call's token scores pick errors for review better than four extra samples.",
+   "startTimeMs": 320163,
+   "endTimeMs": 333415
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-3",
+   "text": "A small encoder can hand only its unsure prompts to a bigger model. And token-level coverage can hide failures on whole fields. Links and numbers are in the show notes.",
+   "startTimeMs": 333785,
+   "endTimeMs": 345128
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-4",
+   "text": "Thanks for listening, and see you next Wednesday.",
+   "startTimeMs": 345460,
+   "endTimeMs": 347745
+  }
+ ]
+}

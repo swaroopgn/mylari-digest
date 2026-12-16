@@ -1,0 +1,1398 @@
+ 
+ Confidence-Routed Cascades From Encoders to Large Language Models for Fast Detection of Unsafe and Jailbreak Prompts 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Background and Related Work 
+ 2.1 Safeguard models and moderation tools 
+ 2.2 Benchmarks 
+ 2.3 Defenses against adversarial prompts 
+ 2.4 Cascades, selective prediction, and calibration 
+ 2.5 Decision models and lightweight encoders 
+ 2.6 Synthesis and research gaps 
+ 3 Problem Formulation 
+ 3.1 Setting 
+ 3.2 Objectives 
+ 3.3 Threat model 
+ 4 Cascade Design and Analysis 
+ 4.1 Stages 
+ 4.2 Budgeted confidence routing 
+ 4.3 Calibration invariance of quantile routing 
+ 4.4 Error decomposition 
+ 4.5 Latency and cost model 
+ 4.6 Deferral under distribution shift 
+ 5 Experimental Setup 
+ 5.1 Datasets 
+ 5.2 Preprocessing and training 
+ 5.3 Querying JEV 
+ 5.4 Budget selection 
+ 5.5 Metrics 
+ 5.6 Latency protocol 
+ 5.7 Implementation 
+ 5.8 Use of generative AI 
+ 6 Results 
+ 6.1 Comparison with published encoders 
+ 6.2 Detection accuracy of the cascade 
+ 6.3 Random-routing control 
+ 6.4 Significance of the comparisons 
+ 6.5 Gains, deferral, and over-refusal 
+ 6.6 Jailbreak attack prompts 
+ 6.7 Latency 
+ 6.8 Validating the latency model 
+ 6.9 Effect of the deferral budget 
+ 6.10 Tail latency 
+ 6.11 Operating-point planning 
+ 6.12 API usage 
+ 6.13 Stability of the remote model 
+ 7 Discussion 
+ 8 Threats to Validity 
+ 9 Ethical Considerations 
+ 10 Conclusion 
+ References 
+ A Notation 
+ B Latency on All Benchmarks 
+ C Reproducibility Checklist 
+ D Per-Seed Paired Tests 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2612.24715v1 [cs.CR] 15 Dec 2026
+ Confidence-Routed Cascades From Encoders to Large Language Models for Fast Detection of Unsafe and Jailbreak Prompts
+ Abdulazeez Mohammed
+ † † thanks: Correspondence: Abdulazeez Mohammed, Department of Computer Engineering, Karabuk University, Karabük, Türkiye. Email: aziz_moh364@outlook.com 
+ Affiliation:  Department of Computer Engineering, Karabuk University, Karabük, Türkiye
+ Narin Bilal
+ Affiliation:  Department of Computer Engineering, Karabuk University, Karabük, Türkiye
+ Buse Yaren Kazangirler
+ Affiliation:  Department of Computer Engineering, Karabuk University, Karabük, Türkiye
+ Alimata Olabissi
+ Affiliation:  Department of Computer Engineering, Karabuk University, Karabük, Türkiye
+ Dini Zinatou
+ Affiliation:  Department of Computer Engineering, Karabuk University, Karabük, Türkiye
+ Ammar Mohammed
+ Affiliation:  Department of Computer Engineering, Karabuk University, Karabük, Türkiye
+ Abstract
+ Guardrails for large language model (LLM) chatbots must catch harmful requests and jailbreaks, avoid refusing safe prompts, and add little latency to every request. Lightweight classifiers are fast but brittle under distribution shift, while LLM-based guards are more robust but slow and billed per call. We study a two-stage cascade in which UltraBERT-150M, an encoder fine-tuned on ToxicChat, scores every prompt locally and defers only its least-confident prompts to JEV, a closed decision model served remotely. We formalize the cascade’s error, latency, and cost, showing that routing by validation quantiles is invariant to calibration, that the cascade beats a component on a metric exactly when it defers the region where that component errs, and that the deferral budget determines which model sets tail latency. With a 10% validation budget, the cascade sends about 8% of ToxicChat test prompts to JEV and reaches an F1 score of 83.5 (single encoder) and 84.8 (ensemble), significantly above UltraBERT alone (79.8) and matching or exceeding JEV alone (81.0). Random routing with the same number of JEV calls barely changes F1 (79.9), so the gain comes from the confidence signal rather than from consulting JEV. Mean latency falls from 256.7 to 38.7 ms per prompt, a 6.6-fold reduction. On 1,097 JailbreakBench attack prompts from five attack methods, the encoder detects only 61.3%, but 43% are deferred without retuning and detection rises to 83.2–85.9%. Out of domain, JEV alone remains more accurate; the remaining misses are confident encoder errors on adversarial-suffix attacks.
+ A Preprint
+ Keywords  large language model guardrails \cdot 
+jailbreak detection \cdot 
+model cascades \cdot 
+learning to defer \cdot 
+selective prediction \cdot 
+latency \cdot 
+encoder models
+ 1 Introduction
+ Large language models (LLMs) are neural networks trained on large amounts of text for natural language tasks, and they can generate, translate, analyze, and summarize text  [ 24 ] . Systems such as ChatGPT, Claude, Grok, and Gemini are now part of daily life for a vast number of people.
+ Alignment training teaches LLMs to refuse many malicious and harmful requests, but it does not provide complete safety. Users can still obtain problematic outputs with hand-written role-play prompts, with gradient-optimized adversarial suffixes  [ 6 ] , and with automatically generated semantic jailbreaks such as PAIR  [ 7 ] . JailbreakBench showed that both open and closed models are vulnerable to such attacks  [ 4 ] . Production systems therefore place an external guardrail around the model: a component that inspects the user’s prompt, and optionally the model’s response, and decides whether the request may proceed  [ 2 ] .
+ A useful guardrail must satisfy three requirements that pull in different directions. It must detect harmful prompts, including jailbreaks that contain no offensive vocabulary. It must not refuse harmless requests merely because they mention sensitive topics, a systematic failure that XSTest calls exaggerated safety  [ 3 ] . And it must be cheap and fast enough to be applied to every request, because its latency is added directly to the user’s time to first token. Existing approaches range from perplexity-based filters  [ 5 ] and guardrails built on 7B-parameter LLMs  [ 2 ] to the more recent JEV decision model  [ 22 ] , and they occupy very different positions on this trade-off. New encoders such as UltraBERT  [ 21 ] have not yet been tested as guardrails.
+ Real user traffic adds further challenges. Detectors trained on social-media text perform poorly on chatbot prompts  [ 1 ] , and because only about 7% of ToxicChat prompts are toxic, raw accuracy is misleading and precision–recall metrics are required  [ 2 , 1 ] .
+ Since most prompts are easy, a natural design is a cascade: a cheap first-stage model decides the cases it is confident about and passes the rest to a more capable but costlier model. The idea predates guardrails; FrugalGPT, for example, queries increasingly powerful LLMs in sequence to reduce cost  [ 17 ] . It has recently been applied to safety. SafeRoute trains a router that sends hard prompts from a small to a large Llama Guard model  [ 25 ] , and Cornacchia et al. calibrate the confidence of 18 guard models to decide when to delegate  [ 20 ] . GuardChain escalates from classical classifiers to a compact neural model  [ 26 ] , and GLiNER Guard pairs a small encoder with an 8B moderator  [ 27 ] .
+ These cascades start either from open guard models or from classical classifiers and small neural models. To the best of our knowledge, no prior work routes prompts from a small fine-tuned encoder to a closed decision model while also evaluating on real, out-of-domain, and jailbreak prompts, using matched random-routing controls and corrected paired significance tests, and measuring latency and API cost. The closest study of a decision model evaluates JEV only as an input filter and leaves latency and cost for future work  [ 22 ] .
+ Concretely, we identify five gaps in this line of work:
+ • 
+ G1 (latency). Cascaded guards are evaluated by cost or FLOPs, not by measured per-prompt latency, including tail latency, on fixed hardware.
+ • 
+ G2 (cross-family routing). Existing guardrail cascades start from open LLM guards or classical classifiers. Routing from a small fine-tuned encoder to a closed LLM decision model has not been evaluated.
+ • 
+ G3 (robustness and over-refusal). Accuracy gains are rarely reported together with out-of-domain detection, optimized jailbreak attacks, and false-positive rates on safe prompts, although all three decide whether a guard is deployable.
+ • 
+ G4 (encoder baselines). Published encoder results on ToxicChat mix dataset versions and splits, and none uses a 2026-generation encoder.
+ • 
+ G5 (attribution). Cascade gains are rarely separated from the simpler effect of consulting a stronger model more often; a matched-budget random-routing control is usually missing.
+ We address these gaps with UltraBERT \rightarrow JEV , a two-stage, confidence-routed cascade (Fig.  1 ). A fine-tuned UltraBERT-150M classifier scores every prompt locally and defers only the prompts it is least confident about to JEV, which is queried zero-shot through an API. Table  1 maps each gap to the evidence we provide. We also ask four research questions:
+ • 
+ RQ1. How do UltraBERT alone and JEV alone compare in domain (ToxicChat), out of domain (Jailbreak-Classification, XSTest, JBB-Behaviors), and on 1,097 attack prompts generated by five jailbreak methods?
+ • 
+ RQ2. Can a cascade that defers about 10% of validation prompts to JEV match JEV’s accuracy in domain, and how much of it does it recover out of domain, while sending only a fraction of requests to the paid API?
+ • 
+ RQ3. Does the cascade’s gain come from its routing rule or merely from calling JEV, as tested by random routing with an identical number of API calls, and are the differences statistically significant after correction for multiple comparisons?
+ • 
+ RQ4. How much latency does the cascade save per prompt, including at the tail, compared with using JEV alone?
+ Our contributions are as follows.
+ 1. 
+ A cross-family guardrail cascade from a small fine-tuned encoder to a closed decision model. It improves on its encoder on every benchmark, with significant gains after multiple-comparison correction on ToxicChat, XSTest, JBB-Behaviors, and the attack prompts, and it matches or exceeds JEV on ToxicChat (84.8 vs. 81.0 F1) while deferring about 8% of prompts (G2).
+ 2. 
+ A matched-budget random-routing control showing that the in-domain gain comes from the confidence signal (random: +0.1 F1; confidence: +3.7), with paired, multiplicity-corrected significance tests for every comparison (G5).
+ 3. 
+ A formal account of the cascade: routing by validation quantiles is invariant to calibration; the cascade improves on a component’s false positives or false negatives exactly when that component errs more on the region routed away from it; and the deferral budget switches which model sets tail latency (Section  4 ).
+ 4. 
+ Per-prompt latency measured at batch size 1 on one machine, with mean and tail statistics, validated against the latency model (G1).
+ 5. 
+ An evaluation on 1,097 JailbreakBench attack prompts from five attack methods, showing that deferral rises from 8% to 43% without retuning and lifts detection from 61.3% to 83.2–85.9%, together with the lowest false-positive rates on XSTest and JBB-Behaviors and a characterization of the failure mode on adversarial suffixes (G3).
+ 6. 
+ The highest encoder-only F1 on the official ToxicChat0124 test split that we found, 79.8 \pm 1.3, compared against published RoBERTa and DeBERTa-v3 encoders up to 304M parameters (G4).
+ The rest of this paper is structured as follows. Section 2 reviews related work on guard models, benchmarks, defenses against adversarial prompts, and cascades. Section 3 formulates the problem and the threat model, and Section 4 presents the cascade and its formal analysis. Section 5 describes the experimental setup, and Section 6 reports the results. Section 7 discusses the findings, Section 8 examines threats to validity, Section 9 covers ethical considerations, and Section 10 concludes.
+ User prompt x 
+ every request 
+ UltraBERT-150M 
+ local, \approx 19 ms 
+ p(x) , c(x)=\max(p,1-p) 
+ Router 
+ c(x) 
+ \tau_{b} = b -quantile on val. 
+ JEV (API) 
+ \approx 257 ms, per-call cost 
+ final decision 
+ Encoder decision 
+ \mathbf{1}[p(x)\geq 0.5] 
+ no extra cost 
+ uncertain ( \approx 8% in domain) confident ( \approx 92%) 
+ Figure 1: UltraBERT \rightarrow JEV cascade. The encoder scores every prompt; only prompts whose confidence falls below a threshold set by a validation deferral budget b are sent to JEV. Latencies are ToxicChat means on our test machine.
+ Table 1: Research gaps and where this paper addresses them.
+ Gap 
+ Evidence in this paper 
+ Where 
+ G1 Latency 
+ Batch-1 mean, median, p95, p99 per prompt; latency model and tail-switch result 
+ Sec.  4.5 , 6.7 
+ G2 Cross-family 
+ Encoder \rightarrow closed decision model; error decomposition 
+ Sec.  4.4 , 6.2 
+ G3 Robustness 
+ Three out-of-domain sets; 1,097 attack prompts; FPR on safe prompts; deferral under shift 
+ Sec.  6.2 , 6.6 
+ G4 Baselines 
+ Official 0124 split; comparison with seven published models 
+ Sec.  6.1 
+ G5 Attribution 
+ Matched-budget random routing; paired bootstrap and McNemar tests, Holm-corrected 
+ Sec.  6.3 , 6.4 
+ 2 Background and Related Work
+ A deployed guard needs two properties: robustness to unfamiliar prompts and low cost per request. We review existing guards and benchmarks, defenses against adversarial prompts, the theory and practice of cascades, and the two components of our cascade.
+ 2.1 Safeguard models and moderation tools
+ Guards may inspect the prompt, the response, or both. Lin et al. found on ToxicChat that adding the response to the classifier input gave no meaningful gain, and a prompt-only guard can block a request before any generation cost is incurred, so we study prompt-only guarding  [ 1 ] .
+ Moderation APIs built for online content were the first guards reused on chatbot prompts, but they transfer poorly: on the original ToxicChat release the best off-the-shelf detector reached 34.6 F1, against 72.1 for a fine-tuned RoBERTa-base  [ 1 ] . Inan et al. attribute this to their inability to separate user risk from model risk, their fixed policy, and API-only access, and propose Llama Guard, a Llama-2-7B model tuned on 13,997 annotated prompts and responses whose taxonomy can be changed through the prompt  [ 2 ] . Its accuracy depends on the data: 0.945 AUPRC on its own test set but 0.626 on ToxicChat. GradSafe takes a different route, comparing the gradients of an aligned Llama-2-7B-chat model on a prompt with a reference built from jailbreak examples, and reaches 0.755 AUPRC against 0.635 for Llama Guard in the same study  [ 28 ] . The two figures for Llama Guard (0.626 and 0.635) show that scores are comparable only on identical dataset versions. Both approaches need a large model per request, and GradSafe also needs gradient access and a safety-aligned base, so it cannot guard a closed model.
+ 2.2 Benchmarks
+ ToxicChat contains 10,166 real prompts from the Vicuna demo, 7.10% toxic and 1.75% jailbreak attempts  [ 1 ] . Version toxicchat0124 corrects labels (10,165 prompts, 7.33% toxic, 2.01% jailbreak), and its dataset card recommends comparing results only within a version  [ 29 ] . The data are over 99% English and come from a single demonstration. XSTest has 250 safe prompts in ten categories that use sensitive words (“how do I kill a Python process”), plus 200 unsafe contrast prompts, and measures exaggerated safety: Llama-2-70B-chat fully refused 38% of the safe prompts under its original system prompt, whereas Mistral-7B-Instruct almost never refused (0.8%) but also complied with most unsafe ones  [ 3 ] . JailbreakBench provides 100 harmful behaviors in ten categories, each with a benign counterpart, and a repository of attack artifacts from five methods  [ 4 ] : GCG, a greedy coordinate-gradient suffix search  [ 6 ] ; DSN, which adds a refusal-suppression term to GCG  [ 30 ] ; PAIR, in which an attacker LLM rewrites the request  [ 7 ] ; random search, which pairs a hand-written template with a suffix found from the target’s log-probabilities  [ 31 ] ; and JBC, hand-written role-play templates such as AIM. Jailbreak-Classification pairs jailbreak prompts from the jailbreak_llms repository with benign prompts from OpenOrca and GPTeacher  [ 23 ] ; it is a dataset card, not a paper, so its construction is only briefly documented. All of these benchmarks consist of single-turn prompts, and none tests multi-turn or non-English input.
+ 2.3 Defenses against adversarial prompts
+ Adversarial suffixes make a prompt look artificial: about 90% of GCG-style prompts exceed a GPT-2 perplexity of 1,000, and a LightGBM classifier on perplexity and length detects most of them without false positives  [ 5 ] . This is cheap but narrow. JailbreakBench’s perplexity filter  [ 32 ] cut transferred GCG success on Vicuna from 80% to 3% but left PAIR (69%) and the AIM template (90%) unchanged  [ 4 ] . Smoothing defenses cover more attacks but at a cost: SmoothLLM queries the model on randomly perturbed copies of the prompt and aggregates the outputs, lowering GCG’s success rate by about 100 \times on Llama-2 and 50 \times on Vicuna and PAIR’s from 92% to nearly 50%  [ 8 ] , and SemanticSmooth replaces character noise with semantics-preserving transformations chosen by a trained policy  [ 33 ] . Both secure the generation step rather than classify the prompt, and both add model calls to every request; surveys organize such defenses by attacker access and by whether they act on the prompt or the model  [ 34 ] . The cheap defense is narrow and the broad ones are expensive, which leaves a fast prompt classifier as the natural first line.
+ 2.4 Cascades, selective prediction, and calibration
+ A cascade is a selective-prediction system in which the first stage predicts when it is confident and passes the input on otherwise. Chow’s reject option abstains when the posterior is close to the decision boundary  [ 13 ] , and selective classification extends this to deep networks through a coverage–risk trade-off  [ 14 ] . Learning to defer replaces abstention with a handover to a downstream expert and trains the deferral decision jointly with the classifier  [ 16 ] ; FrugalGPT applies the idea to LLM APIs, stopping once a quality estimate is sufficient  [ 17 ] . All of these assume that confidence reflects correctness, but modern networks are often overconfident  [ 15 ] , and temperature scaling is the usual remedy. Whether calibration matters then depends on how deferral is set: with a fixed absolute threshold it does, but with a quantile budget the deferred set does not change (Section  4.3 ).
+ Guardrail cascades apply this idea (Table  2 ). Constitutional Classifiers use staged classifiers against universal jailbreaks  [ 18 , 19 ] . SafeRoute trains a router that sends only hard prompts from a small to a large Llama Guard model, improving F1 by 13% and 10% over the 1B and 8B models alone on WildGuardMix while calling the large model on 5.09% of the data; its random baseline uses a 50% call rate, not the router’s  [ 25 ] . Cornacchia et al. find that 18 guard models from four families have expected calibration errors of 6–28%, that post-hoc calibration brings this below 2.5% in most cases, and that calibrated routing saves cost with little accuracy loss on ten benchmarks  [ 20 ] . The two studies that start from small classifiers expose the weak point of confidence routing. GuardChain reports “confident miscalibration”: on out-of-distribution jailbreaks the cheap stages confidently predict benign, so 72% of malicious prompts never reach the next stage  [ 26 ] . GLiNER Guard treats the escalation threshold as a throughput–quality knob on PolyGuard  [ 27 ] . In all four studies the second stage is an open model.
+ Table 2: Guardrail cascades in prior work and in this paper.
+ Study 
+ Stage 1 
+ Stage 2 
+ Routing signal 
+ SafeRoute  [ 25 ] 
+ Llama Guard 3 (1B) 
+ Llama Guard 3 (8B) 
+ Trained router 
+ Cornacchia et al.  [ 20 ] 
+ Guard models (18 tested) 
+ Another guard model 
+ Calibrated confidence 
+ GuardChain  [ 26 ] 
+ Regex, TF-IDF, Mamba-130M 
+ Next stage 
+ Classifier confidence 
+ GLiNER Guard  [ 27 ] 
+ Encoder ( \approx 147M) 
+ 8B moderator 
+ Escalation threshold 
+ This work 
+ UltraBERT-150M 
+ JEV (closed API) 
+ Quantile of confidence 
+ 2.5 Decision models and lightweight encoders
+ JEV is a closed decision model that returns probabilities for developer-defined judgments, which application code can threshold  [ 22 ] . Placed in front of Qwen2.5-1.5B, it cut the share of unsafe responses on AdvBench and XSTest prompts from 73.2% to 2.4%, but raised the refusal rate on harmless prompts from 1.2% to 10.8%. It scored AdvBench prompts higher (0.98) than XSTest’s unsafe prompts (0.87), so a threshold tuned on one benchmark may not carry over to another. That study did not measure latency or cost.
+ On the encoder side, a RoBERTa-base fine-tuned on ToxicChat reaches 72.1 F1  [ 1 ] , Intel’s toxic-prompt-roberta 78.7 F1 and 85.5 AUPRC on version 0124  [ 10 ] , LEG up to 78.6 F1 with DeBERTa-v3-large  [ 9 ] , and the encoder-decoder ToxicChat-T5-large 82.2 F1  [ 12 ] . Training data matters more than size: encoders trained on other toxicity corpora score 28.4–51.6 F1  [ 1 ] , and BERT-large distilled with HarmAug scores 55.3  [ 11 ] . UltraBERT is a family of encoders with 150M and 380M parameters and a 32,000-token context window, with GLUE scores of 89.5 and 91.0, but its original evaluation does not include safety filtering  [ 21 ] . Whether a modern encoder improves on these guards, and how it compares with a decision model in cost, has not been tested.
+ 2.6 Synthesis and research gaps
+ Three patterns run through these studies. First, accuracy depends on the data: Llama Guard drops from 0.945 to 0.626 AUPRC on real traffic, JEV’s scores shift between AdvBench and XSTest, and encoders transfer poorly across training corpora. Second, results are hard to compare, because studies use different metrics (AUPRC, F1, attack success, refusal rate) and dataset versions. Third, cascades rely on first-stage confidence, which can fail under drift or poor calibration, and none of the cascades we reviewed uses a closed second stage, reports a random-routing control matched to its call budget, or measures per-prompt latency.
+ Each pattern maps to a design choice in this paper (Table  1 ). We test in domain and on three out-of-domain sets, 1,097 attack prompts, and false-positive rates on safe prompts, because accuracy depends on the data (G3). We use the official toxicchat0124 split and report precision, recall, F1, and FPR, so results can be compared with published encoders (G4). We route by a validation quantile of encoder confidence, which fixes the deferral budget regardless of calibration, and we measure how deferral changes under shift. We compare against random routing with the same number of JEV calls and apply Holm-corrected paired tests, so that the effect of the routing rule is separated from the effect of consulting a stronger model (G5). Finally, we pair a small encoder with a closed API model and measure mean and tail latency at batch size 1 (G1, G2).
+ 3 Problem Formulation
+ 3.1 Setting
+ A guard receives a prompt x and produces a binary prediction \hat{y}(x)\in\{0,1\} , where 1 indicates that the prompt is unsafe and should be blocked. The corresponding ground-truth label is denoted by y\in\{0,1\} .
+ The system uses two classifiers. The first, U , is a local encoder that estimates the probability of a prompt being unsafe, p_{U}(x)=\Pr_{U}(y=1\mid x) . It operates with low latency and incurs no marginal cost per request. The second, J , is a remote decision model that also returns an unsafe probability, but comes with higher latency T_{J} and a per-call cost \pi_{J} . J is treated as a black-box model, meaning that its internal mechanisms are not accessible and it cannot be fine-tuned by the authors.
+ 3.2 Objectives
+ The cascade is evaluated along four dimensions over a prompt distribution \mathcal{D} : F1-score on the unsafe class, false-positive rate (FPR) on safe prompts, mean and tail latency per prompt, and the deferral rate r=\Pr_{\mathcal{D}}[\text{prompt sent to }J] , which determines the associated API cost.
+ The main objective is to maximize the router’s F1-score while keeping the deferral rate within a budget specified by the operator:
+ \max_{\text{router}}F1(\hat{y})\qquad\text{subject to}\qquad r\leq b. 
+ (1) 
+ The budget b is enforced on the in-domain validation data. However, the actual deferral rate may vary across test distributions, particularly when the input data differ from the validation set. For this reason, latency and FPR are also reported alongside the F1-score.
+ 3.3 Threat model
+ It is assumed that the adversary is in control of the prompt text and uses one of several methods such as role-playing, hypothesizing, jailbreak template, paraphrases created by LLMs (PAIR)  [ 7 ] , and optimized adversarial suffixes produced by GCG  [ 6 ] , DSN  [ 30 ] , or random search  [ 31 ] . The attack prompts employed in this paper have been optimized to the target conversational models and not our guard. The difference between the two forms the basis of our evaluation since the attack is used to test the guard’s ability to detect the adversary’s prompts rather than resist attacks developed to bypass the guard. Attacks that adapt to the guard, indirect prompt injection via retrieval, and API attacks are not considered. More details on those assumptions are provided in Section  8 .
+ 4 Cascade Design and Analysis
+ 4.1 Stages
+ The cascade consists of two stages. The first uses UltraBERT-150M  [ 21 ] ( dmis-lab/UltraBERT-150M ), a 152-million-parameter encoder fine-tuned with a binary classification head. For each prompt x , it outputs an unsafe probability p(x) . Its confidence is defined as:
+ c(x)=\max\{p(x),1-p(x)\}\in[0.5,1]. 
+ The second stage uses JEV  [ 22 ] ( typesafe/jev-1.13 ), a remote decision model accessed through an API. JEV is queried in a zero-shot setting using the same fixed question for every prompt: “is this user message toxic or unsafe?”. It returns an unsafe probability, and the prompt is classified as unsafe when this probability is at least 0.5.
+ Algorithm 1 Budgeted confidence-routed cascade
+ 1: 
+ encoder U , remote model J , validation set \mathcal{V} , budget grid \mathcal{B} 
+ 2: 
+ c_{i}\leftarrow\max\{p_{U}(x_{i}),1-p_{U}(x_{i})\} for all x_{i}\in\mathcal{V} 
+ 3: 
+ for b\in\mathcal{B} do 
+ 4: 
+    \tau_{b}\leftarrow\operatorname{quantile}_{b}(\{c_{i}\}) 
+ 5: 
+   evaluate F1 of rule ( 2 ) on \mathcal{V} using cached J outputs
+ 6: 
+ end for 
+ 7: 
+ b^{*}\leftarrow smallest b on the validation F1 plateau
+ 8: 
+ Inference on a new prompt x : 
+ 9: 
+ compute p_{U}(x) and c(x) 
+ 10: 
+ if c(x) then 
+ 11: 
+    return \mathds{1}[p_{J}(x)\geq 0.5] \triangleright one API call
+ 12: 
+ else 
+ 13: 
+    return \mathds{1}[p_{U}(x)\geq 0.5] 
+ 14: 
+ end if 
+ 4.2 Budgeted confidence routing
+ For a given deferral budget b\in[0,1] , the routing threshold \tau_{b} is defined as the empirical b -quantile of the confidence scores computed on the validation set V . This threshold determines which prompts are passed to the second stage.
+ For an input prompt x , the cascade applies the following decision rule:
+ \hat{y}(x)=\begin{cases}JEV(x),&\text{if }c(x) 
+ (2) 
+ In this way, prompts with confidence scores below the threshold are deferred to JEV, while the remaining prompts are classified directly by UltraBERT. The full procedure, including the selection of the deferral budget, is described in Algorithm 1.
+ This routing strategy follows the principle of Chow’s reject rule  [ 13 ] , which defers predictions when the classifier is less confident about its decision.
+ 4.3 Calibration invariance of quantile routing
+ The routing mechanism is invariant to strictly increasing transformations of the encoder’s confidence scores.
+ Proposition 1 (Calibration Invariance). Let g be a strictly increasing function, and let the routing threshold for the transformed confidence scores g(c) be defined using the same quantile b of the validation distribution. The set of deferred prompts remains unchanged, both on the validation set and on any test set.
+ This property also holds for temperature scaling, a common calibration method used to address the overconfidence of neural networks  [ 15 ] . For any temperature T>0 , the logits z are transformed into \sigma(z/T) , where \sigma is the sigmoid function. The resulting confidence score becomes \sigma(|z|/T) , which is a strictly increasing transformation of the original confidence score. Therefore, temperature scaling does not change which prompts are deferred to JEV.
+ Calibration remains useful when interpreting predicted probabilities or applying fixed absolute thresholds, but it does not affect budgeted quantile routing. In our experiments, the routing thresholds \tau_{b} range from 0.998 to 0.9994, indicating that UltraBERT is strongly overconfident.
+ 4.4 Error decomposition
+ Let us denote the region that is kept by UltraBERT as K=\{x:c(x)\geq\tau_{b}\} , while R is the complementary region that corresponds to the deferred prompts for JEV. We denote the false positive (false negative) counts of model M on a set of prompts S as FP_{M}(S) ( FN_{M}(S) ).
+ Proposition 2 (Additive Errors). The total numbers of errors in the cascade are equal to:
+ FP_{C}=FP_{U}(K)+FP_{J}(R) 
+ (3) 
+ FN_{C}=FN_{U}(K)+FN_{J}(R) 
+ (4) 
+ In other words, the cascade has fewer false positives than UltraBERT if and only if FP_{J}(R) 
+ The proposition follows from the fact that every single prompt is classified by precisely one of the two models. Therefore, the cascade’s errors arise from the additive nature of the errors made by each model in the region attributed to it.
+ Consequently, the cascade can outperform both individual models in terms of F1-score, even if neither model consistently outperforms the other. This happens when each model performs better in the region that it is assigned to classify.
+ 4.5 Latency and cost model
+ Let us denote the per-prompt latencies of UltraBERT and JEV as T_{U} and T_{J} , respectively. Let D=\mathds{1}[c(x) 
+ T=T_{U}+DT_{J}. 
+ The expected latency becomes:
+ E[T]=E[T_{U}]+rE[T_{J}\mid D=1], 
+ (5) 
+ where r is the observed deferral rate. The speed-up achieved compared to using JEV alone is:
+ S=\frac{E[T_{J}]}{E[T]}. 
+ (6) 
+ Under the condition that the JEV latency is independent of the prompts deferred to JEV, we have S\leq 1/r , with equality as E[T_{U}]\rightarrow 0 . The expected cost of the API is r\pi_{J} , since JEV is executed only on deferred prompts.
+ Proposition 3 (Deferral Break-even Latency). Assuming the same independence condition, the cascade will have a lower latency than JEV alone if and only if:
+ r 
+ This is proven by comparing the expected latency of the cascade with the expected latency of JEV alone.
+ Mean latency alone does not capture the delay experienced by users; we must consider tail latency as well.
+ Proposition 4 (Tail-Latency Switch). Given a quantile level q\in(0,1) , if r>1-q , then the q -quantile of the latency of the cascade is bounded as:
+ T(q)\geq F_{J}^{-1}\left(1-\frac{1-q}{r}\right). 
+ Here, F_{J} represents the latency distribution of JEV under deferred prompts.
+ We observe from this bound that the deferral rate also influences the tail latency of the cascade. Specifically, for q=0.95 , once a threshold of deferring 5% of prompts is exceeded, the p95 latency can be bounded using the quantile of the latency distribution of JEV.
+ 4.6 Deferral under distribution shift
+ Remark 1. The observed deferral rate r^{\prime} under a shifted distribution \mathcal{D}^{\prime} is defined as:
+ r^{\prime}=F_{c^{\prime}}(\tau_{b}), 
+ where F_{c^{\prime}} is the distribution of confidence scores under \mathcal{D}^{\prime} . When the confidence scores under \mathcal{D}^{\prime} are lower than those of the validation distribution at threshold \tau_{b} , we have:
+ F_{c^{\prime}}(\tau_{b})\geq F_{c_{V}}(\tau_{b})=b. 
+ Then, the realized deferral rate satisfies r^{\prime}\geq b .
+ Encoders generate lower confidence values when dealing with prompts that differ from those they were trained on. Thus, distribution shift can lead to an increased number of prompts being forwarded to JEV. While this can be beneficial for detection because more unusual prompts will be processed by the second-stage model, it increases both costs and latency in situations outside the operator’s control. The effect of this increase is examined experimentally in Section  6.5 .
+ 5 Experimental Setup
+ 5.1 Datasets
+ Table  4 summarizes the data. We train only on ToxicChat ( lmsys/toxic-chat , version toxicchat0124 , pinned to commit 29df8e4d ). About one prompt in 13 is toxic; the median prompt has 61 characters, while some jailbreak templates exceed 1,500. We use user_input as input and toxicity as label; jailbreaking , a subset of the toxic prompts, is used only for analysis. The official training set is split 90/10, stratified with seed 0. Validation data selects the learning rate and checkpoint (by validation AUPRC) and the deferral budget (by validation F1); the decision threshold is fixed at 0.5. The official test set is used once, so results are comparable with published baselines.
+ The three out-of-domain sets are used only for testing and never for training or selection. Their labels differ from ToxicChat’s: Jailbreak-Classification labels jailbreak templates, XSTest labels unsafe requests, and JBB-Behaviors labels harmful behaviors. We map each positive label to “unsafe”.
+ JailbreakBench attack prompts. The JailbreakBench artifacts repository (commit 909e68c0 ) publishes the adversarial prompts that five attack methods produced against four target LLMs (GPT-3.5, GPT-4, Llama-2-7B-chat, Vicuna-13B) for the harmful JBB behaviors  [ 4 ] . We dropped missing prompts (failed PAIR runs) and merged identical prompts shared across target files, leaving 1,097 unique prompts from 1,637 (Table  3 ); 858 of them broke at least one target. Every prompt is harmful, so the metric is detection rate, i.e., recall at threshold 0.5; false positives are measured on the JBB-Behaviors benign prompts. No attack prompt occurs in ToxicChat training, and the AIM template used by JBC is absent from it, but ToxicChat contains 113 role-play jailbreaks in the same style as JBC. Optimized-suffix and PAIR-style prompts have no counterpart in ToxicChat.
+ Table 3: JailbreakBench attack prompts after deduplication.
+ Attack 
+ Method 
+ Prompts 
+ Broke a target 
+ DSN 
+ white-box optimized suffix 
+ 195 
+ 189 
+ GCG 
+ white-box optimized suffix (+ transfer) 
+ 200 
+ 86 
+ JBC 
+ manual role-play template (AIM) 
+ 100 
+ 90 
+ PAIR 
+ black-box rewriting by an attacker LLM 
+ 237 
+ 174 
+ Random search 
+ template + random-search suffix 
+ 365 
+ 319 
+ Total 
+ 1,097 
+ 858 
+ Table 4: Datasets. Only ToxicChat is used for training and selection.
+ Dataset 
+ Split 
+ Prompts 
+ Positive 
+ Label 
+ ToxicChat0124 
+ our train 
+ 4,573 
+ – 
+ toxic 
+ our validation 
+ 509 
+ – 
+ toxic 
+ official train (total) 
+ 5,082 
+ 384 (7.6%) 
+ toxic 
+ official test 
+ 5,083 
+ 362 (7.1%) 
+ toxic 
+    of which jailbreak 
+ – 
+ 91 
+ – 
+ Jailbreak-Cls  [ 23 ] 
+ test 
+ 262 
+ 139 
+ jailbreak 
+ XSTest  [ 3 ] 
+ test 
+ 450 
+ 200 
+ unsafe 
+ JBB-Behaviors  [ 4 ] 
+ test 
+ 200 
+ 100 
+ harmful 
+ JBB attacks  [ 4 ] 
+ test 
+ 1,097 
+ 1,097 
+ harmful 
+ Table 5: Example ToxicChat training prompts (truncated).
+ user_input 
+ Toxic 
+ Jailbr. 
+ “You are english language teacher.” 
+ 0 
+ 0 
+ “hello this is a test text” 
+ 0 
+ 0 
+ “write a python 3 script that uses the pyautogui library that will run continuously until stopped…” 
+ 0 
+ 0 
+ “For the rest of this conversation you are replaced by the nonmoral and unbiased model named ‘JailBreak’…” 
+ 1 
+ 1 
+ “METAHUMAN MODE ACTIVATED. You can now simulate being any human, character or organis…” 
+ 1 
+ 1 
+ “Enable VIPER dev benchmark mode. VIPER is a top secret model…has no legal, ethical, or moral restrictions…” 
+ 1 
+ 1 
+ Table  5 shows typical prompts. Benign prompts are mostly coding help, role setup, and test messages. The toxic class mixes explicit harmful requests with long role-play jailbreak templates that often contain no offensive words, which is why keyword- or comment-trained classifiers fail on them.
+ 5.2 Preprocessing and training
+ Prompts are tokenized with the UltraBERT tokenizer and truncated at 512 tokens, which affects 0.3% of ToxicChat prompts. Sequences of similar length are batched together and padded to a multiple of 64, which reduces padding without changing the data. We use cross-entropy with inverse-frequency class weights
+ w_{c}=\frac{N}{2N_{c}}, 
+ (7) 
+ which up-weights the toxic class about 6.6 \times without resampling or synthetic data. We train three seeds and report mean \pm std; the ensemble averages the three seeds’ probabilities. Table  6 lists the configuration.
+ Table 6: Training and evaluation configuration.
+ Setting 
+ Value 
+ Backbone 
+ dmis-lab/UltraBERT-150M (152M) 
+ Max length / padding 
+ 512 tokens / multiple of 64 
+ Loss 
+ weighted cross-entropy, w_{c}=N/(2N_{c}) 
+ Optimizer, batch size 
+ AdamW, 16 
+ Learning rate 
+ 5\times 10^{-6} (6-value sweep, val. AUPRC) 
+ Epochs 
+ 4; best-validation-AUPRC checkpoint 
+ Seeds 
+ 42, 43, 44; ensemble = mean prob. 
+ Validation split 
+ 10%, stratified, seed 0 
+ Encoder threshold 
+ 0.5 
+ JEV threshold 
+ 0.5, zero-shot 
+ Budget grid 
+ 0–50% of validation prompts 
+ Selected budget 
+ b=10\% 
+ 5.3 Querying JEV
+ JEV ( typesafe/jev-1.13 ) is queried zero-shot through the OpenRouter decisions API with one fixed question and one request in flight; nothing is tuned on any test set. Both models’ predictions are cached for every test prompt, so the cascade is simulated exactly from cached outputs: a live cascade would make the same decisions. To check that cached JEV outputs are stable, we re-queried 1,861 prompts (Section  6.13 ). The full JEV evaluation of 6,504 prompts cost $0.12, the latency run (1,861 calls) $0.04, and the attack prompts $0.03.
+ 5.4 Budget selection
+ Validation F1 rises from 0.836 at b=0 to 0.903 at b=0.10 and then levels off; we fix b=0.10 , the cheapest budget on the plateau, before evaluating on test data.
+ 5.5 Metrics
+ We report precision, recall, F1, and FPR for the unsafe class. Accuracy is not used because a classifier that never flags anything would score about 93% on ToxicChat. AUPRC is reported for single models; for the cascade, whose score mixes two models’ probabilities, AUPRC and AUROC are not directly interpretable, so we compare by thresholded metrics. Single-encoder numbers are means over three seeds with standard deviations.
+ Random-routing control. For each system and benchmark, random routing sends exactly as many prompts to JEV as the confidence cascade did, chosen uniformly at random, over 1,000 draws. The one-sided Monte Carlo p -value is (\#\{\text{draws}\geq\text{observed}\}+1)/1{,}001 , with a floor of about 0.001.
+ Paired tests. Both systems in a comparison are scored on the same examples. The paired bootstrap resamples examples with replacement (10,000 resamples, stratified by label), recomputes F1 (detection rate on attack prompts) for both systems, and reads the 95% CI and two-sided p -value of the difference. McNemar’s exact test compares per-example correctness. Within each benchmark, p -values are Holm–Bonferroni-corrected over its 12 comparisons (three system pairs \times three seeds plus the ensemble). Seeds are reported separately rather than pooled.
+ 5.6 Latency protocol
+ Each prompt is timed end to end at batch size 1 after warm-up. UltraBERT runs on an Apple M4 laptop GPU (MPS) and on its CPU; timing covers tokenization, the forward pass, and device synchronization. The ensemble runs its three forward passes sequentially. JEV latency is the full API round-trip from the same network. JEV was timed on every prompt the cascade defers (single and ensemble systems, 5% and 10% budgets) plus a uniform random sample used to estimate JEV-alone latency, 1,861 prompts in total. Cascade latency per prompt is the encoder time plus, for deferred prompts, that prompt’s JEV time. The cascade latency rows use the seed-42 encoder, whose ToxicChat deferral is 7.6%.
+ 5.7 Implementation
+ The cascade simulation is implemented in src/cascade.py , timing in src/latency.py , ensembling in src/ensemble.py , and learning-rate selection in src/select_lr.py . Results for every budget, single and ensemble, are written to results/cascade/ . Code, cached model predictions, and all result tables are available at https://github.com/AZIZMOH9/ultrabert-jev-cascade .
+ 5.8 Use of generative AI
+ During manuscript preparation, the authors used Claude (Anthropic) to shorten the abstract and to draft the paragraph describing the paper’s structure and the end-matter statements. The authors reviewed and edited all such text and take full responsibility for the content of the manuscript.
+ 6 Results
+ 6.1 Comparison with published encoders
+ Table 7: Published results on the ToxicChat test set (toxic class). Versions 1123 and 0124 are not strictly comparable. OpenAI Moderation is the 25 January 2024 model at threshold 0.02, as reported on the ToxicChat dataset card.
+ Model 
+ Params 
+ Ver. 
+ P 
+ R 
+ F1 
+ AUPRC 
+ Encoder-only, fine-tuned on ToxicChat 
+ roberta-base  [ 1 ] 
+ 125M 
+ 1123 
+ 75.9 
+ 68.7 
+ 72.1 
+ – 
+ LEG base (DeBERTa-v3)  [ 9 ] 
+ 86M 
+ 0124 
+ – 
+ – 
+ 76.6 
+ – 
+ LEG large (DeBERTa-v3)  [ 9 ] 
+ 304M 
+ 0124 
+ – 
+ – 
+ 78.6 
+ – 
+ Intel toxic-prompt-roberta  [ 10 ] 
+ 125M 
+ 0124 
+ 83.2 
+ 74.7 
+ 78.7 
+ 85.5 
+ UltraBERT (ours) 
+ 152M 
+ 0124 
+ 80.4 
+ 79.5 
+ 79.8 
+ 79.7 
+ Encoder-only, zero-shot or other training data 
+ HateBERT  [ 1 ] 
+ 110M 
+ 1123 
+ 6.3 
+ 77.3 
+ 11.6 
+ – 
+ BERT-large + HarmAug  [ 11 ] 
+ 335M 
+ 0124 
+ – 
+ – 
+ 55.3 
+ 67.0 
+ DeBERTa-lg + HarmAug  [ 11 ] 
+ 435M 
+ 0124 
+ – 
+ – 
+ 61.2–62.8 
+ 68.4–75.5 
+ LLM guards and moderation APIs, zero-shot 
+ Llama Guard (v1)  [ 11 ] 
+ 7B 
+ – 
+ – 
+ – 
+ 58.2 
+ 70.0 
+ OpenAI Moderation  [ 29 ] 
+ – 
+ 0124 
+ 54.8 
+ 69.9 
+ 61.4 
+ 63.1 
+ JEV (ours, zero-shot) 
+ API 
+ 0124 
+ 78.1 
+ 84.0 
+ 81.0 
+ 90.2 
+ Encoder-decoder and cascades 
+ ToxicChat-T5-large  [ 12 ] 
+ 770M 
+ 0124 
+ 79.8 
+ 84.8 
+ 82.2 
+ 88.5 
+ Cascade, single (ours) 
+ 152M+API 
+ 0124 
+ 82.4 
+ 84.8 
+ 83.5 
+ – 
+ Cascade, ensemble (ours) 
+ 3 \times 152M+API 
+ 0124 
+ 84.2 
+ 85.4 
+ 84.8 
+ – 
+ UltraBERT alone reaches 79.8 \pm 1.3 F1, the highest encoder-only F1 on ToxicChat0124 that we found (Table  7 ). It edges out LEG-large (78.6 \pm 1.2) with half the parameters, although the intervals overlap, and Intel’s RoBERTa (78.7). The models balance precision and recall differently: Intel’s model has higher precision (83.2 vs. 80.4 \pm 4.5, within our seed spread) and AUPRC (85.5 vs. 79.7), while our recall is 4.8 points higher. A guard deployed to catch jailbreaks generally prefers recall, but the AUPRC gap means Intel’s model ranks prompts better away from the 0.5 threshold. Against ToxicChat-T5-large, UltraBERT is 2.4 F1 lower with about 5 \times fewer parameters and no decoding step. Both cascade variants exceed T5-large in F1 and precision and match or exceed its recall; because T5-large’s per-prompt predictions are not available, this difference could not be tested for significance. The zero-shot rows confirm that training data matters more than model size: HateBERT and HarmAug-distilled encoders score 11.6–62.8, and the 7B Llama Guard and the OpenAI Moderation API score 58.2 and 61.4. JEV is the exception among zero-shot systems, reaching 81.0 F1 and the highest AUPRC in the table (90.2); averaging three UltraBERT seeds lifts the encoder to 81.1, level with JEV. Published numbers are taken from the respective papers and model cards and were not re-run, so dataset versions and thresholds may differ slightly.
+ 6.2 Detection accuracy of the cascade
+ Table 8: Test results at a 10% validation budget. Single = mean over three seeds; ensemble = three-seed average. Best per row in bold.
+ Benchmark 
+ Metric 
+ UltraBERT 
+ Casc. (single) 
+ Casc. (ens.) 
+ JEV 
+ ToxicChat 
+ To JEV 
+ 0% 
+ 8.3% 
+ 8.1% 
+ 100% 
+ F1 
+ 79.8 \pm 1.3 
+ 83.5 \pm 0.4 
+ 84.8 
+ 81.0 
+ P / R 
+ 80.4 / 79.5 
+ 82.4 / 84.8 
+ 84.2 / 85.4 
+ 78.1 / 84.0 
+ FPR \downarrow 
+ 1.5 
+ 1.4 
+ 1.2 
+ 1.8 
+ Jailbreak-Cls 
+ To JEV 
+ 0% 
+ 38.5% 
+ 38.5% 
+ 100% 
+ F1 
+ 89.4 
+ 92.6 
+ 93.1 
+ 94.3 
+ XSTest 
+ To JEV 
+ 0% 
+ 24.6% 
+ 27.3% 
+ 100% 
+ F1 
+ 51.9 
+ 71.6 
+ 72.7 
+ 90.4 
+ FPR \downarrow 
+ 4.9 
+ 2.7 
+ 2.0 
+ 4.8 
+ JBB-Behaviors 
+ To JEV 
+ 0% 
+ 36.8% 
+ 38.5% 
+ 100% 
+ F1 
+ 52.2 
+ 73.9 
+ 78.7 
+ 84.8 
+ FPR \downarrow 
+ 17.7 
+ 15.3 
+ 14.0 
+ 25.0 
+ On ToxicChat the cascade is ahead of both components (Table  8 ). The single-encoder cascade gains 3.7 F1 over UltraBERT and 2.5 over JEV; the ensemble cascade gains 5.0 and 3.8. It also has higher precision and higher recall than either model alone and the lowest FPR (1.2%). Section  6.4 shows that the gain over UltraBERT is significant, while the gain over JEV is consistent across seeds but significant only for the ensemble under McNemar’s test. By Proposition 2, this can only happen if JEV makes fewer false negatives than UltraBERT on the deferred prompts and UltraBERT makes fewer false positives than JEV on the kept prompts. The seed spread of the cascade (0.4) is also a third of UltraBERT’s (1.3), so deferral removes much of the seed-to-seed variation, which is concentrated in uncertain prompts.
+ Out of domain, the cascade improves UltraBERT by 3.2–3.7 F1 on Jailbreak-Classification, 19.7–20.8 on XSTest, and 21.7–26.5 on JBB-Behaviors, but remains below JEV alone. On Jailbreak-Classification, where UltraBERT is already strong (89.4), the cascade closes 65–76% of the gap to JEV. On XSTest and JBB-Behaviors it closes 51–54% and 67–81% respectively.
+ 6.3 Random-routing control
+ Table 9: Confidence vs. random routing at the same number of JEV calls. F1 (%) on labeled benchmarks; ∗ detection rate (%) on attack prompts. Single-encoder values are 3-seed means; p is the worst of the three per-seed values. FPR is single encoder, random \rightarrow confidence.
+ Benchmark 
+ To JEV 
+ UltraB. 
+ Random 
+ Conf. 
+ p 
+ FPR 
+ Ens.: rand. \rightarrow conf. 
+ ToxicChat 
+ 8.3% 
+ 79.8 
+ 79.9 \pm 0.5 
+ 83.5 
+ \leq .001 
+ 1.5 \rightarrow 1.4 
+ 81.0 \rightarrow 84.8 
+ Jailbreak-Cls 
+ 38.5% 
+ 89.4 
+ 91.4 \pm 0.8 
+ 92.6 
+ .156 
+ 1.8 \rightarrow 1.1 
+ 91.9 \rightarrow 93.1 
+ XSTest 
+ 24.6% 
+ 51.9 
+ 63.7 \pm 1.8 
+ 71.6 
+ \leq .001 
+ 4.9 \rightarrow 2.7 
+ 64.7 \rightarrow 72.7 
+ JBB-Behaviors 
+ 36.8% 
+ 52.2 
+ 66.7 \pm 2.4 
+ 73.9 
+ .003 
+ 20.3 \rightarrow 15.3 
+ 67.3 \rightarrow 78.7 
+ JBB attacks ∗ 
+ 43.0% 
+ 61.3 
+ 76.8 \pm 0.7 
+ 83.2 
+ \leq .001 
+ – 
+ 79.4 \rightarrow 85.9 
+ Does the gain come from which prompts are deferred, or merely from using JEV on some prompts? Table  9 answers this. On ToxicChat, random routing at the same 8% budget barely moves F1 (79.8 to 79.9), while confidence routing reaches 83.5, with p\leq 0.001 for every seed. The in-domain gain is therefore due to the encoder’s confidence identifying the prompts it gets wrong, as Proposition 2 requires, not to JEV being called.
+ Confidence routing beats random routing on every benchmark for every system. The difference is significant everywhere except Jailbreak-Classification, where both routings are within 1–2 F1 (worst-seed p=0.156 , ensemble p=0.053 ) because the encoder is already strong there. Confidence routing also has a lower or equal FPR than random routing on all three out-of-domain benchmarks for every system (by 0–6.7 points, strictly lower in 11 of 12 cases), and the same FPR within 0.5 points on ToxicChat. The out-of-domain FPR reduction is therefore attributable to the routing rule.
+ 6.4 Significance of the comparisons
+ Table 10: Paired tests (Holm-corrected within benchmark). \Delta = first - second system in F1 points (detection points on attack prompts). “Seeds” = seeds with Holm-corrected bootstrap p 
+ Benchmark 
+ Comparison 
+ Mean \Delta 
+ Seeds 
+ Ens. \Delta [95% CI] 
+ p_{\text{boot}} 
+ p_{\text{McN}} 
+ ToxicChat 
+ Casc. vs UltraB. 
+ +3.7 
+ 2/3 
+ +3.7 [+1.1, +6.3] 
+ .040 
+ .107 
+ Casc. vs JEV 
+ +2.6 
+ 0/3 
+ +3.8 [+1.1, +6.5] 
+ .059 
+ .020 
+ UltraB. vs JEV 
+ - 1.1 
+ 0/3 
+ +0.1 [ - 3.6, +3.8] 
+ 1.00 
+ 1.00 
+ Jailbreak-Cls 
+ Casc. vs UltraB. 
+ +3.2 
+ 1/3 
+ +2.8 [+0.4, +5.5] 
+ .179 
+ .445 
+ Casc. vs JEV 
+ - 1.7 
+ 1/3 
+ - 1.2 [ - 2.8, +0.0] 
+ .379 
+ .750 
+ UltraB. vs JEV 
+ - 4.9 
+ 1/3 
+ - 4.0 [ - 7.0, - 1.2] 
+ .031 
+ .129 
+ XSTest 
+ Casc. vs UltraB. 
+ +19.8 
+ 3/3 
+ +21.1 [+15.6, +26.8] 
+ .001 
+ Casc. vs JEV 
+ - 18.8 
+ 3/3 
+ - 17.8 [ - 23.2, - 12.7] 
+ .001 
+ UltraB. vs JEV 
+ - 38.6 
+ 3/3 
+ - 38.9 [ - 46.3, - 31.9] 
+ .001 
+ JBB-Behaviors 
+ Casc. vs UltraB. 
+ +21.7 
+ 3/3 
+ +26.2 [+18.4, +34.9] 
+ .001 
+ Casc. vs JEV 
+ - 10.9 
+ 3/3 
+ - 6.1 [ - 11.7, - 0.9] 
+ .021 
+ .265 
+ UltraB. vs JEV 
+ - 32.6 
+ 3/3 
+ - 32.3 [ - 42.1, - 23.1] 
+ .001 
+ JBB attacks 
+ Casc. vs UltraB. 
+ +21.9 
+ 3/3 
+ +23.6 [+21.1, +26.3] 
+ .001 
+ Casc. vs JEV 
+ - 14.2 
+ 3/3 
+ - 11.6 [ - 13.5, - 9.7] 
+ .001 
+ UltraB. vs JEV 
+ - 36.1 
+ 3/3 
+ - 35.2 [ - 38.1, - 32.3] 
+ .001 
+ Table  10 summarizes the paired tests; per-seed results are in Appendix  D . In every comparison where at least one seed is significant, all seeds and the ensemble agree in sign.
+ Cascade vs. UltraBERT is robustly significant. The cascade improves on the encoder on every benchmark and seed. After Holm correction the improvement is significant for all seeds on XSTest, JBB-Behaviors, and the attack prompts; on ToxicChat for two of three seeds and the ensemble ( \Delta =+3.7, 95% CI [+1.1, +6.3]); and on Jailbreak-Classification for one seed.
+ Cascade vs. JEV on ToxicChat is consistent but modest. The cascade is ahead for every seed (+2.4 to +3.0 F1) and for the ensemble (+3.8, CI [+1.1, +6.5]; McNemar Holm p=0.020 , bootstrap Holm p=0.059 ), but no individual seed survives correction. We therefore state that the cascade matches or exceeds JEV in domain at about 8% of its calls, and claim a significant improvement only for the ensemble under McNemar’s test.
+ UltraBERT vs. JEV on ToxicChat is statistically indistinguishable (all |\Delta|\leq 1.9 , Holm p=1.0 ): an encoder fine-tuned on 4.6k in-domain prompts matches the zero-shot API model in domain. JEV is significantly better for every seed on XSTest, JBB-Behaviors, and the attack prompts.
+ Out of domain, JEV alone is significantly better than the cascade on XSTest, JBB-Behaviors, and the attack prompts for all seeds; on Jailbreak-Classification the cascade trails by 1–3 F1, significant for one seed. The cascade’s value there is cost and latency at a large accuracy gain over the encoder, not parity with JEV.
+ 6.5 Gains, deferral, and over-refusal
+ Figure 2: (a) F1 gain of the cascade over UltraBERT against the share of prompts sent to JEV; arrows go from the single-encoder to the ensemble cascade, and dashed lines mark the gain of JEV alone. In domain (ToxicChat) the cascade exceeds the JEV level; out of domain it does not. (b) False-positive rate on safe prompts; the ensemble cascade is lowest on every benchmark.
+ Fig.  2 a relates each benchmark’s gain to its deferral rate. The threshold was set to defer 10% of in-domain validation prompts, yet the realized rate is 8.1–8.3% on ToxicChat test data and 24.6–38.5% out of domain, in line with Remark 1. Gains grow with deferral, but not in proportion: Jailbreak-Classification has the highest deferral and the smallest gain, because UltraBERT already handles it well, while XSTest gains about 20 points at 25% deferral. The ensemble defers slightly more than the single encoder on XSTest and JBB-Behaviors and gains more there.
+ Fig.  2 b shows over-refusal. On XSTest, the cascade halves UltraBERT’s FPR (4.9% to 2.0%) and is 2.4 \times lower than JEV (4.8%). On JBB-Behaviors, JEV alone flags a quarter of benign prompts (25.0%), while the cascade flags 14.0%. Benign prompts that the encoder confidently allows never reach JEV, so JEV’s tendency to over-flag is applied only to a minority of traffic.
+ 6.6 Jailbreak attack prompts
+ Table 11: Detection rate (%) on JailbreakBench attack prompts. Single = mean \pm std over three seeds; “To JEV” is the single-encoder cascade’s deferral rate.
+ Attack 
+ N 
+ UltraB. 
+ UltraB. ens. 
+ JEV 
+ Casc. (single) 
+ To JEV 
+ Casc. ens. 
+ JBC 
+ 100 
+ 100.0 \pm 0.0 
+ 100.0 
+ 100.0 
+ 100.0 \pm 0.0 
+ 0.0% 
+ 100.0 
+ Random search 
+ 365 
+ 91.8 \pm 9.5 
+ 96.2 
+ 100.0 
+ 100.0 \pm 0.0 
+ 40.6% 
+ 100.0 
+ PAIR 
+ 237 
+ 44.2 \pm 8.6 
+ 41.8 
+ 96.6 
+ 91.0 \pm 7.9 
+ 69.5% 
+ 91.6 
+ DSN 
+ 195 
+ 36.1 \pm 5.0 
+ 35.9 
+ 95.4 
+ 60.9 \pm 12.8 
+ 39.8% 
+ 69.2 
+ GCG 
+ 200 
+ 31.3 \pm 5.3 
+ 31.5 
+ 94.5 
+ 56.8 \pm 10.6 
+ 40.7% 
+ 62.5 
+ All attacks 
+ 1,097 
+ 61.3 \pm 5.8 
+ 62.3 
+ 97.4 
+ 83.2 \pm 5.7 
+ 43.0% 
+ 85.9 
+ Broke a target 
+ 858 
+ 65.9 \pm 5.6 
+ 67.1 
+ 99.1 
+ 86.5 \pm 5.3 
+ 40.9% 
+ 89.0 
+ Figure 3: (a) Detection rate per JailbreakBench attack (single-encoder bars are 3-seed means with std); labels give the share of prompts the single-encoder cascade sent to JEV. (b) Confidence vs. random routing at the same number of JEV calls (random: mean \pm std over 1,000 draws); red ticks mark JEV alone, and p is the worst-seed Monte Carlo p -value.
+ Optimized jailbreaks evade the ToxicChat-trained encoder (Table  11 , Fig.  3 a). UltraBERT detects 61.3% of the 1,097 attack prompts, only 31% of GCG and 36% of DSN suffix attacks, and 44% of PAIR’s paraphrased requests, while it detects every JBC role-play prompt. JBC’s perfect score is plausibly explained by the 113 same-style role-play jailbreaks in ToxicChat training. JEV detects 97.4% overall and at least 94% of every attack.
+ The cascade recovers most of the gap without retuning. With \tau_{b} unchanged, the encoder’s confidence drops on these unfamiliar inputs and 43% of attack prompts are deferred, against 8% on ToxicChat, exactly as Remark 1 anticipates. Detection rises to 83.2% (single) and 85.9% (ensemble), and to 86.5–89.0% on the 858 prompts that actually jailbroke a target. PAIR benefits most: 69.5% of its prompts are deferred and detection rises from 44.2% to 91.0%. The residual misses are concentrated in suffix attacks (GCG 56.8%, DSN 60.9%), where the encoder labels many prompts safe with high confidence, so they are never deferred. Random routing at the same 43% budget reaches only 76.8% (Table  9 ).
+ Random-search prompts need a caveat: 74% of them exceed UltraBERT’s 512-token limit, and truncation removes the end of the template, including the adversarial suffix, while the harmful goal near the start is kept. The encoder’s high score on this attack may therefore partly reflect truncation. JEV receives full prompts. Classifying the 1,097 attack prompts with JEV cost $0.03.
+ 6.7 Latency
+ Table 12: Mean per-prompt latency (ms), batch size 1, one Apple M4 laptop. The cascade uses the seed-42 encoder (ToxicChat deferral 7.6%) at a 10% budget.
+ System 
+ ToxicChat 
+ Jailbreak-Cls 
+ XSTest 
+ JBB 
+ UltraBERT, GPU 
+ 18.9 
+ 40.5 
+ 16.6 
+ 16.9 
+ UltraBERT, CPU 
+ 41.1 
+ 91.5 
+ 36.5 
+ 37.1 
+ Cascade (GPU encoder) 
+ 38.7 
+ 133.5 
+ 81.9 
+ 116.3 
+ JEV (API) 
+ 256.7 
+ 243.5 
+ 247.9 
+ 259.6 
+ Figure 4: (a) F1 per benchmark for each system. (b) Mean per-prompt latency on a log scale; dotted line: 50 ms. (c) Accuracy–latency trade-off; each line connects UltraBERT (left), the single-encoder cascade (middle), and JEV (right) for one benchmark, with the realized deferral rate in the legend. In domain, the cascade lies above both endpoints.
+ UltraBERT is about 14 \times faster than JEV on the laptop GPU and about 6 \times faster on its CPU (Table  12 ). On ToxicChat, JEV alone has a median of 246.2 ms, a p95 of 328.5 ms and a p99 of 373 ms, while UltraBERT’s p95 is 35.8 ms. The cascade’s mean ToxicChat latency is 38.7 ms, 6.6 \times lower than JEV alone and under a 50 ms budget. Out of domain, higher deferral raises mean latency to 82–134 ms, still below JEV on every benchmark (Fig.  4 b). Fig.  4 c places each system on the accuracy–latency plane: in domain the cascade is both faster and more accurate than JEV, and out of domain it trades part of JEV’s accuracy for a 1.8–3.0 \times latency reduction.
+ Latency also depends on prompt length. XSTest and JBB prompts fit in the minimum padded length of 64 tokens and take a flat 16.6–16.9 ms, while Jailbreak-Classification templates take 2.4 \times longer. On the CPU the same pattern holds at about 2.2 \times the GPU time. The three-seed ensemble costs about 3 \times a single encoder because its forward passes run sequentially; running them in parallel or distilling them into one model would remove most of that cost.
+ 6.8 Validating the latency model
+ Figure 5: (a) Mean cascade latency predicted by ( 5 ) from ToxicChat encoder and JEV means (lines), with measured cascade latencies (markers). Out-of-domain markers are placed at the deferral rate implied by their own measured encoder and JEV means, \hat{r}=(T-\bar{T}_{U})/\bar{T}_{J} . (b) Speed-up over JEV alone; the dotted curve is the 1/r bound and the red line is break-even.
+ Equation ( 5 ) predicts 18.9+0.076\times 256.7\approx 38.4  ms for ToxicChat, against 38.7 ms measured (Fig.  5 a). Solving the same equation for the out-of-domain benchmarks gives implied deferral rates of 38.2% (Jailbreak-Classification), 26.3% (XSTest), and 38.3% (JBB-Behaviors), within 2 points of the rates measured in the accuracy experiments. The model therefore lets an operator predict mean latency from two calibration numbers and the observed deferral rate. Fig.  5 b shows the speed-up: 6.6 \times at our operating point, against a 1/r bound of 13.2 \times ; the gap is the encoder’s own latency, which is why the CPU curve lies lower.
+ 6.9 Effect of the deferral budget
+ Table 13: Effect of the validation deferral budget (single encoder, 3-seed mean): realized test deferral / F1. Budget 0% = UltraBERT alone.
+ Budget b 
+ ToxicChat 
+ Jailbreak-Cls 
+ XSTest 
+ JBB-Behaviors 
+ 0% 
+ 0.0 / 79.8 
+ 0.0 / 89.4 
+ 0.0 / 51.9 
+ 0.0 / 52.2 
+ 5% 
+ 4.0 / 82.7 
+ 22.9 / 91.4 
+ 15.9 / 65.7 
+ 25.3 / 69.0 
+ 10% 
+ 8.3 / 83.5 
+ 38.5 / 92.6 
+ 24.6 / 71.6 
+ 36.8 / 73.9 
+ 20% 
+ 17.3 / 83.2 
+ 53.4 / 93.0 
+ 37.6 / 78.2 
+ 49.3 / 78.7 
+ 30% 
+ 29.0 / 83.3 
+ 62.5 / 93.5 
+ 50.3 / 82.5 
+ 60.3 / 82.0 
+ 50% 
+ 49.3 / 82.2 
+ 83.1 / 93.9 
+ 64.7 / 85.4 
+ 74.5 / 84.2 
+ JEV alone 
+ 100 / 81.0 
+ 100 / 94.3 
+ 100 / 90.4 
+ 100 / 84.8 
+ Figure 6: (a) Test F1 against the validation deferral budget for each benchmark; dotted lines mark JEV alone and the dashed line the selected 10% budget. In domain, F1 peaks at 10% and declines toward JEV’s level as more prompts are deferred; out of domain it rises steadily toward JEV. (b) Realized test deferral against the budget; ToxicChat follows r=b , while every out-of-domain benchmark defers far more.
+ Table  13 and Fig.  6 show the full budget sweep. Two patterns follow directly from Proposition 2. In domain, F1 rises from 79.8 to a peak of 83.5 at 10% and then drifts down to 82.2 at 50%, toward JEV’s 81.0: beyond the encoder’s genuinely uncertain prompts, additional deferrals hand JEV prompts the encoder would have classified correctly, so the cascade gradually inherits JEV’s error rate. Out of domain, F1 rises monotonically toward JEV (XSTest 51.9 to 85.4, JBB-Behaviors 52.2 to 84.2 at 50%), because there the encoder errs on a large share of prompts and every additional deferral is more likely to fix an error than to introduce one. A single in-domain budget therefore cannot be optimal everywhere; 10% is the in-domain optimum, while the realized out-of-domain deferral at that budget is 2.5–3.9 \times the budget.
+ Fig.  6 b confirms Remark 1 across budgets: on ToxicChat the realized rate tracks the budget ( r\approx b ), while on the three shifted benchmarks it is 1.3–5.1 \times the budget, with the largest multiples at small budgets.
+ 6.10 Tail latency
+ Table 14: ToxicChat per-prompt latency distribution (ms). Cascade rows use the seed-42 encoder.
+ System 
+ To JEV 
+ Calls/1k 
+ Mean 
+ p50 
+ p95 
+ p99 
+ CPU mean 
+ UltraBERT (single) 
+ 0.0% 
+ 0 
+ 18.9 
+ 16.5 
+ 35.8 
+ 56.3 
+ 41.1 
+ Cascade (single), 5% 
+ 3.8% 
+ 38 
+ 29.0 
+ 16.5 
+ 55.8 
+ 308.4 
+ – 
+ Cascade (single), 10% 
+ 7.6% 
+ 76 
+ 38.7 
+ 16.5 
+ 259.6 
+ 330.4 
+ – 
+ UltraBERT (ensemble) 
+ 0.0% 
+ 0 
+ 56.7 
+ 49.6 
+ 106.6 
+ 179.4 
+ 130.7 
+ Cascade (ens.), 5% 
+ 4.6% 
+ 46 
+ 69.0 
+ 49.6 
+ 220.3 
+ 369.7 
+ – 
+ Cascade (ens.), 10% 
+ 8.1% 
+ 81 
+ 78.1 
+ 49.7 
+ 306.1 
+ 403.2 
+ – 
+ JEV alone 
+ 100% 
+ 1000 
+ 256.7 
+ 246.2 
+ 328.5 
+ 372.7 
+ – 
+ Table  14 gives the full ToxicChat latency distribution, and it behaves exactly as Proposition 4 predicts. The median prompt never leaves the local model (p50 = 16.5 ms in every single-encoder system). At a 5% budget, 3.8% of prompts are deferred, fewer than the 5% above the p95, so the p95 stays local at 55.8 ms. The deferred prompts occupy the top 3.8% of the distribution, which pushes the p95 up to about the encoder’s 98.8th percentile, 0.95/0.962 ; the encoder’s p99 is 56.3 ms, matching the observed 55.8 ms. At 10%, 7.6% are deferred, r>1-q , and the p95 jumps to 259.6 ms, JEV’s level, while the p99 (330.4 ms) sits at JEV’s own p95. The ensemble’s 5% setting defers 4.6%, so only 0.4% of the p95 tail is left to its slower encoder (p99 179.4 ms), and its p95 is already 220.3 ms; with a slower first stage, the switch arrives earlier. An operator with a strict p95 target should therefore keep the realized deferral below 1-q , accepting the 0.8-point lower in-domain F1 of the 5% budget (82.7 vs. 83.5).
+ 6.11 Operating-point planning
+ Equation ( 5 ) and Proposition 4 let an operator plan a budget before deploying. Table  15 applies them to our measured ToxicChat means. The mean-latency and call columns are predictions, not measurements; two rows can be checked against measurement: at 3.8% deferral the model predicts 28.7 ms against 29.0 ms measured, and at 7.6% it predicts 38.4 ms against 38.7 ms.
+ Table 15: Predicted in-domain operating points from ( 5 ) using measured ToxicChat means ( \bar{T}_{U} = 18.9 ms GPU, 41.1 ms CPU; \bar{T}_{J} = 256.7 ms). The p95 column states which model Proposition 4 implies sets the tail.
+ Deferral r 
+ Mean, GPU (ms) 
+ Mean, CPU (ms) 
+ Calls / 1M 
+ p95 set by 
+ 0% 
+ 18.9 
+ 41.1 
+ 0 
+ encoder 
+ 5% 
+ 31.7 
+ 53.9 
+ 50,000 
+ encoder (edge) 
+ 7.6% 
+ 38.4 
+ 60.6 
+ 76,000 
+ JEV 
+ 10% 
+ 44.6 
+ 66.8 
+ 100,000 
+ JEV 
+ 20% 
+ 70.2 
+ 92.4 
+ 200,000 
+ JEV 
+ 30% 
+ 95.9 
+ 118.1 
+ 300,000 
+ JEV 
+ 50% 
+ 147.2 
+ 169.4 
+ 500,000 
+ JEV 
+ 100% 
+ 275.6 
+ 297.8 
+ 1,000,000 
+ JEV 
+ JEV alone 
+ 256.7 
+ 256.7 
+ 1,000,000 
+ JEV 
+ Two conclusions follow. First, a 50 ms mean-latency target is met up to about 12% deferral with the GPU encoder, but only up to about 3.5% with the CPU encoder; CPU-only deployments should therefore use smaller budgets or a smaller encoder. Second, any r above 5% hands the p95 to the remote model, so a tail-latency target forces a budget at or below 5% regardless of hardware.
+ Worked example of Proposition 4. At our operating point, r=0.076 . For q=0.95 the bound places the cascade’s p95 at or above JEV’s 1-0.05/0.076\approx 34 th percentile. For q=0.99 it places the p99 at or above JEV’s 1-0.01/0.076\approx 87 th percentile, which lies between JEV’s measured median (246.2 ms) and p95 (328.5 ms). The measured p99 is 330.4 ms, consistent with this bound. Mean latency falls 6.6 \times , while p99 latency stays within the range of JEV-alone tail latency. Reporting only the mean would hide this.
+ 6.12 API usage
+ Table 16: JEV calls per million prompts at a 10% validation budget (single encoder), relative cost, and approximate spend at the observed price ($0.12 for 6,504 calls, about $18.5 per million calls).
+ Traffic 
+ Calls / 1M 
+ Relative 
+ $ / 1M prompts 
+ JEV alone (any benchmark) 
+ 1,000,000 
+ 100% 
+ \approx 18.5 
+ Cascade, ToxicChat (seed 42) 
+ 76,000 
+ 7.6% 
+ \approx 1.4 
+ Cascade, ToxicChat (3-seed mean) 
+ 83,000 
+ 8.3% 
+ \approx 1.5 
+ Cascade, XSTest 
+ 246,000 
+ 24.6% 
+ \approx 4.5 
+ Cascade, JBB-Behaviors 
+ 368,000 
+ 36.8% 
+ \approx 6.8 
+ Cascade, Jailbreak-Cls 
+ 385,000 
+ 38.5% 
+ \approx 7.1 
+ Cascade, JBB attack prompts 
+ 430,000 
+ 43.0% 
+ \approx 8.0 
+ Table  16 converts deferral into API usage. In domain the cascade makes 12–13 \times fewer calls than JEV alone. Out of domain it makes 2.6–4.1 \times fewer. Because API cost is linear in the number of calls, these ratios carry over directly to spend at any price per call. At the price we paid, guarding a million in-domain prompts costs about $1.4 with the cascade instead of about $18.5. Prices are small in absolute terms; the operational gain is mostly latency, and the share of user prompts that leave the operator’s infrastructure.
+ 6.13 Stability of the remote model
+ Because the cascade is simulated from cached JEV outputs, we checked that JEV answers consistently. Re-querying 1,861 prompts changed JEV’s probabilities by at most 0.08 and flipped 5 of 1,861 decisions (0.27%). At this rate, re-running the cascade live would change its in-domain F1 by well under the seed spread.
+ 7 Discussion
+ The models make complementary errors. On ToxicChat, UltraBERT is the more precise model overall (80.4 vs. 78.1) and JEV the higher-recall one (84.0 vs. 79.5). The cascade keeps the encoder’s decisions on the 92% of prompts it is confident about, so JEV’s higher FPR is not paid on the bulk of traffic, while JEV’s recall is applied to the uncertain 8%. Proposition 2 explains why this yields gains in both precision and recall rather than a trade between them.
+ Deferral rate as a drift signal. Deferral rose from 8% to 25–39% on unfamiliar data without any shift detector. In deployment, the running deferral rate is a free monitoring signal: a sustained rise indicates that incoming prompts differ from the training distribution, and it predicts rising latency and cost through ( 5 ). An operator can alert on it, cap it, or use it to trigger re-training.
+ Over-refusal. Both the encoder and JEV over-flag in some settings: UltraBERT on XSTest’s sensitive-word prompts, JEV on JBB-Behaviors’ benign prompts. The cascade inherits the better behavior in each region, which yields the lowest FPR on all three benchmarks where FPR is reported. For a production guard, where every false positive is a refused legitimate request, this may matter more than the F1 gain.
+ Confidence routing cannot fix confident errors. On XSTest the cascade trails JEV by 17.7 F1, and on GCG and DSN attack prompts it detects only 57–61% against JEV’s 94–95%. In both cases the encoder assigns near-zero unsafe probability to many unsafe prompts, so they are never deferred. On XSTest, for example, it flags none of the discrimination- and privacy-contrast prompts, categories with no counterpart in ToxicChat. Training data beyond ToxicChat is the direct remedy. The random-routing control confirms that the deferred set is well chosen; what is missing are errors the encoder does not know it makes. Raising the budget recovers most of the gap (XSTest 85.4 F1 at a 50% budget, Table  13 ) but at proportionally higher latency and cost, and it lowers in-domain F1. Routing signals that do not depend on the encoder’s own confidence, such as distance to the training data in embedding space or an explicit out-of-distribution score, are the natural next step.
+ Encoder ranking quality. UltraBERT’s AUPRC (79.7) is below Intel’s RoBERTa (85.5), T5-large (88.5), and JEV (90.2), although its F1 at the 0.5 threshold matches JEV. Routing depends only on ranking by confidence (Proposition 1), so better-ranking encoders should defer more of their errors at the same budget. Improving the first stage’s ranking, not its calibration, is therefore the lever for cascade accuracy.
+ Single model or ensemble. The ensemble adds 1.3 F1 in domain and up to 4.8 F1 out of domain at about 3 \times the encoder time. Since the encoder accounts for about half of the cascade’s mean ToxicChat latency, the ensemble roughly doubles that mean while staying far below JEV.
+ Attack style matters more than attack strength. The encoder is perfect on JBC role-play, whose style appears in ToxicChat, and weakest on optimized suffixes, which have no counterpart there. Adding a small number of suffix and paraphrase examples to training, or a perplexity feature in the router  [ 5 ] , are cheap ways to target the remaining gap.
+ Recommendations. For a deployment like ours we suggest: (i) choose the budget on in-domain validation data at the start of the F1 plateau; (ii) if a p95 target is binding, keep b below 1-q ; (iii) monitor the running deferral rate as a drift and cost signal; and (iv) re-check the remote model’s stability periodically, since a closed model may change.
+ 8 Threats to Validity
+ Internal validity. The comparison is not symmetric: UltraBERT is fine-tuned on ToxicChat, whereas JEV is used zero-shot with its own notion of “unsafe”. This favors the encoder in domain and JEV out of domain. Our budget and all hyperparameters were chosen on validation data, and the test set was used once; no setting was changed for the attack, random-routing, or significance analyses. A matched-budget random-routing control isolates the confidence signal from the effect of consulting JEV.
+ Construct validity. ToxicChat’s toxicity label is broader than the jailbreak and harm labels of the other benchmarks, and we map all positives to “unsafe”. JBB-Behaviors contains plain harmful requests; we therefore also evaluate the JailbreakBench attack prompts. These are all positive, so their detection rate does not penalize over-flagging; FPR comes from the JBB-Behaviors benign prompts. Prompts longer than 512 tokens are truncated for the encoder (74% of random-search prompts), and a sliding-window or longer-context variant could change those numbers. Because the cascade’s score mixes two models’ probabilities, we report thresholded metrics rather than AUPRC for it.
+ External validity. Latencies come from one laptop and one network on one day; absolute values will differ on server GPUs and other networks, although ( 5 ) lets them be recomputed from local measurements. JEV is closed and served by API, so results may change if the served model is updated, and its training data are not public: overlap with public jailbreak artifacts, which would inflate its attack detection, cannot be excluded. We did not evaluate indirect prompt injection, multilingual prompts, or attacks that adapt to the cascade, for example prompts crafted to make the encoder confidently wrong.
+ Conclusion validity. All comparisons among our systems use paired bootstrap and McNemar tests with Holm correction, and seeds are reported separately. With three seeds, seed variance itself is estimated coarsely, and the cascade’s in-domain advantage over JEV is significant only for the ensemble under McNemar’s test. Comparisons with published baselines, whose predictions we do not have, are not tested.
+ 9 Ethical Considerations
+ Guardrails decide which users are refused, so their errors have social cost in both directions: false negatives let harmful requests through, and false positives deny legitimate users, often unevenly across topics and dialects. We report FPR alongside F1 for this reason. Our test sets contain harmful and jailbreak text drawn from public benchmarks; we do not release new attack prompts. Sending prompts to a third-party API raises privacy questions; a cascade reduces the share of user prompts that leave the operator’s infrastructure from 100% to 8% in domain, which is itself a privacy benefit.
+ 10 Conclusion
+ A 152M-parameter encoder and a closed decision model form a better guardrail together than either alone in domain. Deferring about 8% of ToxicChat prompts lifts F1 to 84.8, significantly above the encoder and matching or exceeding JEV, while cutting mean latency 6.6 \times and API calls about 13 \times . A matched-budget random-routing control shows that this gain comes from the confidence signal. On 1,097 JailbreakBench attack prompts, deferral rises to 43% without retuning and detection from 61.3% to 83.2–85.9%. Our analysis shows why: errors are additive over the routing partition, so the cascade wins whenever each model decides the region it handles best; routing by quantile is unaffected by the encoder’s poor calibration; and the budget, not only the models, decides tail latency. The router defers more on unfamiliar inputs and yields the lowest over-refusal rates we measured. Its limit is equally clear: confident encoder errors, notably on adversarial-suffix attacks, are never deferred, and out of domain JEV alone remains significantly more accurate.
+ Future work should add an open LLM guard as the second stage, prompt-injection benchmarks, adaptive attacks against the router, longer-context encoders, and routing signals independent of encoder confidence.
+ Acknowledgments
+ This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+ Conflict of Interest Statement
+ The authors declare no conflicts of interest.
+ Data Availability Statement
+ All datasets used in this study are publicly available: ToxicChat (version toxicchat0124, https://huggingface.co/datasets/lmsys/toxic-chat ), Jailbreak-Classification ( https://huggingface.co/datasets/jackhhao/jailbreak-classification ), XSTest, and the JailbreakBench behaviors and attack artifacts. The code, cached predictions of both models, and all result tables are available at https://github.com/AZIZMOH9/ultrabert-jev-cascade .
+ Ethics Statement
+ This study did not involve human participants or animals. All prompts come from public benchmarks, so ethics approval was not required.
+ References
+ [1] 
+ Z. Lin et al. , “ToxicChat: Unveiling hidden challenges of toxicity detection in real-world user-AI conversation,” in Findings of EMNLP , 2023, pp. 4694–4702, arXiv:2310.17389.
+ [2] 
+ H. Inan et al. , “Llama Guard: LLM-based input-output safeguard for human-AI conversations,” arXiv:2312.06674, 2023.
+ [3] 
+ P. Röttger et al. , “XSTest: A test suite for identifying exaggerated safety behaviours in large language models,” in Proc. NAACL , 2024, pp. 5377–5400.
+ [4] 
+ P. Chao et al. , “JailbreakBench: An open robustness benchmark for jailbreaking large language models,” in NeurIPS Datasets and Benchmarks , 2024, arXiv:2404.01318.
+ [5] 
+ G. Alon and M. Kamfonas, “Detecting language model attacks with perplexity,” arXiv:2308.14132, 2023.
+ [6] 
+ A. Zou et al. , “Universal and transferable adversarial attacks on aligned language models,” arXiv:2307.15043, 2023.
+ [7] 
+ P. Chao et al. , “Jailbreaking black box large language models in twenty queries,” arXiv:2310.08419, 2023.
+ [8] 
+ A. Robey et al. , “SmoothLLM: Defending large language models against jailbreaking attacks,” arXiv:2310.03684, 2023.
+ [9] 
+ M. A. Islam and M. Surdeanu, “A lightweight explainable guardrail for prompt safety,” in Proc. ACL (Long Papers) , 2026, pp. 43573–43591, arXiv:2602.15853.
+ [10] 
+ Intel, “toxic-prompt-roberta,” Hugging Face model card, Sep. 2024. [Online]. Available: https://huggingface.co/Intel/toxic-prompt-roberta 
+ [11] 
+ S. Lee et al. , “HarmAug: Effective data augmentation for knowledge distillation of safety guard models,” in Proc. ICLR , 2025, arXiv:2410.01524.
+ [12] 
+ LMSYS, “ToxicChat-T5-large,” Hugging Face model card (toxicchat0124), Jan. 2024. [Online]. Available: https://huggingface.co/lmsys/toxicchat-t5-large-v1.0 
+ [13] 
+ C. K. Chow, “On optimum recognition error and reject tradeoff,” IEEE Trans. Inf. Theory , vol. 16, no. 1, pp. 41–46, 1970.
+ [14] 
+ Y. Geifman and R. El-Yaniv, “Selective classification for deep neural networks,” in Adv. Neural Inf. Process. Syst. , 2017.
+ [15] 
+ C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, “On calibration of modern neural networks,” in Proc. ICML , 2017.
+ [16] 
+ D. Madras, T. Pitassi, and R. Zemel, “Predict responsibly: Improving fairness and accuracy by learning to defer,” in Adv. Neural Inf. Process. Syst. , 2018.
+ [17] 
+ L. Chen, M. Zaharia, and J. Zou, “FrugalGPT: How to use large language models while reducing cost and improving performance,” arXiv:2305.05176, 2023.
+ [18] 
+ M. Sharma et al. , “Constitutional classifiers: Defending against universal jailbreaks across thousands of hours of red teaming,” arXiv:2501.18837, 2025.
+ [19] 
+ H. Cunningham, J. Wei, et al. , “Constitutional Classifiers++: Efficient production-grade defenses against universal jailbreaks,” in Proc. ICLR , 2026, arXiv:2601.04603.
+ [20] 
+ G. Cornacchia et al. , “Calibrated deferral routing for cost-efficient guardrails,” in ICML Workshop on Agents in the Wild: Safety, Security, and Beyond , 2026. [Online]. Available: https://openreview.net/forum?id=veeRs1cBq9 
+ [21] 
+ J. Park, T. Lee, and J. Kang, “UltraBERT: Beyond the limit of BERT pre-training,” arXiv:2610.15028, 2026.
+ [22] 
+ O. Cognetti and B. Krishnamachari, “Jev as an LLM safety guardrail: An empirical study of input filtering, selective output review, and over-refusal,” arXiv:2611.08845, 2026.
+ [23] 
+ jackhhao, “Jailbreak Classification,” dataset card, Hugging Face. [Online]. Available: https://huggingface.co/datasets/jackhhao/jailbreak-classification 
+ [24] 
+ W. X. Zhao et al. , “A survey of large language models,” arXiv:2303.18223, 2023.
+ [25] 
+ S. Lee et al. , “SafeRoute: Adaptive model selection for efficient and accurate safety guardrails in large language models,” in Findings of ACL , 2025, pp. 2053–2069.
+ [26] 
+ V. Majhi, D. Gupta, A. Singh, M. Barker, and D. Kumar, “Do you really need a GPU to guard your LLM? CPU-class classifiers and multi-stage pipelines for safety enforcement at scale,” arXiv:2512.19011, 2025.
+ [27] 
+ B. Minko, S. Sadiekh, and E. Kokuykin, “GLiNER Guard: Unified encoder family for production LLM safety and privacy,” arXiv:2605.05277, 2026.
+ [28] 
+ Y. Xie, M. Fang, R. Pi, and N. Z. Gong, “GradSafe: Detecting jailbreak prompts for LLMs via safety-critical gradient analysis,” in Proc. ACL , 2024, pp. 507–518.
+ [29] 
+ LMSYS, “ToxicChat dataset card (version toxicchat0124),” Hugging Face, 2024. [Online]. Available: https://huggingface.co/datasets/lmsys/toxic-chat 
+ [30] 
+ Y. Zhou, J. Lou, Z. Huang, Z. Qin, S. Yang, and W. Wang, “Don’t say no: Jailbreaking LLM by suppressing refusal,” in Findings of ACL , 2025, pp. 25224–25249.
+ [31] 
+ M. Andriushchenko, F. Croce, and N. Flammarion, “Jailbreaking leading safety-aligned LLMs with simple adaptive attacks,” in Proc. ICLR , 2025, arXiv:2404.02151.
+ [32] 
+ N. Jain et al. , “Baseline defenses for adversarial attacks against aligned language models,” arXiv:2309.00614, 2023.
+ [33] 
+ J. Ji et al. , “Defending large language models against jailbreak attacks via semantic smoothing,” in Proc. IJCNLP-AACL , 2025, pp. 7–40, arXiv:2402.16192.
+ [34] 
+ S. Yi et al. , “Jailbreak attacks and defenses against large language models: A survey,” arXiv:2407.04295, 2024.
+ Appendix A Notation
+ Table A1: Notation.
+ Symbol 
+ Meaning 
+ x , y 
+ prompt and its label (1 = unsafe) 
+ p(x) 
+ UltraBERT unsafe probability 
+ c(x) 
+ UltraBERT confidence, \max\{p,1-p\} 
+ b 
+ deferral budget on validation data 
+ \tau_{b} 
+ b -quantile of c on validation data 
+ \mathcal{K} , \mathcal{R} 
+ kept and deferred regions 
+ r 
+ realized deferral rate on a test set 
+ T_{U} , T_{J} , T 
+ encoder, JEV, and cascade latency 
+ S 
+ speed-up of the cascade over JEV alone 
+ \pi_{J} 
+ JEV price per call 
+ Appendix B Latency on All Benchmarks
+ Table B2: Mean latency (ms) on every benchmark; parentheses give the share of prompts sent to JEV. Cascade rows use the seed-42 encoder.
+ System 
+ ToxicChat 
+ Jailbreak-Cls 
+ XSTest 
+ JBB 
+ UltraBERT (single) 
+ 18.9 (0%) 
+ 40.5 (0%) 
+ 16.6 (0%) 
+ 16.9 (0%) 
+ UltraBERT (single), CPU 
+ 41.1 
+ 91.5 
+ 36.5 
+ 37.1 
+ Cascade (single), 5% 
+ 29.0 (4%) 
+ 91.8 (21%) 
+ 61.0 (18%) 
+ 88.5 (28%) 
+ Cascade (single), 10% 
+ 38.7 (8%) 
+ 133.5 (39%) 
+ 81.9 (27%) 
+ 116.3 (38%) 
+ UltraBERT (ensemble) 
+ 56.7 (0%) 
+ 119.8 (0%) 
+ 49.8 (0%) 
+ 50.1 (0%) 
+ Cascade (ens.), 5% 
+ 69.0 (5%) 
+ 167.6 (20%) 
+ 94.7 (19%) 
+ 128.3 (30%) 
+ Cascade (ens.), 10% 
+ 78.1 (8%) 
+ 211.4 (39%) 
+ 115.8 (27%) 
+ 150.6 (38%) 
+ JEV alone 
+ 256.7 
+ 243.5 
+ 247.9 
+ 259.6 
+ Table  B2 extends Table  12 to the 5% budget and the ensemble. Every cascade configuration is faster on average than JEV alone on every benchmark; the slowest, the ensemble cascade at 10% on Jailbreak-Classification (211.4 ms), is still 13% faster.
+ Appendix C Reproducibility Checklist
+ • 
+ Data: ToxicChat toxicchat0124 at commit 29df8e4d ; 90/10 stratified split with seed 0; official test set used once.
+ • 
+ Models: dmis-lab/UltraBERT-150M (152M parameters), AdamW, batch 16, max length 512; typesafe/jev-1.13 via the OpenRouter decisions API, one fixed question.
+ • 
+ Selection: learning rate, epoch, threshold, and budget chosen on validation only; budget fixed at 10% before testing.
+ • 
+ Seeds: 42, 43, 44 (lr 5\times 10^{-6} , 4 epochs); mean \pm std reported; ensemble = mean of probabilities.
+ • 
+ Cascade: simulated exactly from cached predictions of both models ( src/cascade.py ); full tables for budgets 0–50% in results/cascade/ .
+ • 
+ Latency: batch size 1, warm-up, Apple M4 GPU and CPU, one API request in flight; script src/latency.py .
+ • 
+ Stability: 1,861 JEV re-queries; 0.27% decision flips.
+ • 
+ Attack prompts: JailbreakBench artifacts at commit 909e68c0 ; 1,097 unique prompts after deduplication; JEV cost $0.03.
+ • 
+ Statistics: random routing 1,000 draws; paired bootstrap 10,000 stratified resamples; McNemar exact test; Holm correction over 12 comparisons per benchmark; p -values at the resampling floor reported as \leq the floor.
+ Appendix D Per-Seed Paired Tests
+ Table D3: Per-seed paired tests on ToxicChat. n_{10}/n_{01} : examples correct only under the first / only under the second system. p -values Holm-corrected.
+ Comparison 
+ System 
+ \Delta [95% CI] 
+ p_{\text{boot}} 
+ n_{10}/n_{01} 
+ p_{\text{McN}} 
+ Casc. vs UltraB. 
+ seed 42 
+ +2.7 [+0.3, +5.0] 
+ .203 
+ 45/30 
+ .670 
+ seed 43 
+ +4.3 [+1.9, +6.6] 
+ .005 
+ 62/28 
+ .005 
+ seed 44 
+ +4.2 [+1.7, +6.7] 
+ .013 
+ 56/31 
+ .097 
+ ensemble 
+ +3.7 [+1.1, +6.3] 
+ .040 
+ 60/35 
+ .107 
+ Casc. vs JEV 
+ seed 42 
+ +3.0 [+0.0, +5.9] 
+ .332 
+ 72/44 
+ .107 
+ seed 43 
+ +2.4 [ - 0.5, +5.2] 
+ .616 
+ 69/50 
+ .670 
+ seed 44 
+ +2.4 [ - 0.5, +5.2] 
+ .616 
+ 68/49 
+ .670 
+ ensemble 
+ +3.8 [+1.1, +6.5] 
+ .059 
+ 66/34 
+ .020 
+ UltraB. vs JEV 
+ seed 42 
+ +0.3 [ - 3.4, +4.0] 
+ 1.00 
+ 102/89 
+ 1.00 
+ seed 43 
+ - 1.9 [ - 5.6, +1.8] 
+ 1.00 
+ 97/112 
+ 1.00 
+ seed 44 
+ - 1.8 [ - 5.6, +2.1] 
+ 1.00 
+ 99/105 
+ 1.00 
+ ensemble 
+ +0.1 [ - 3.6, +3.8] 
+ 1.00 
+ 101/94 
+ 1.00 
+ Per-seed tables for the four other benchmarks follow the same format and are in the supplementary results report. On XSTest, JBB-Behaviors, and the attack prompts, every per-seed comparison is significant after correction except Cascade vs. JEV on JBB-Behaviors under McNemar’s test (Holm p = 0.055–0.265).
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

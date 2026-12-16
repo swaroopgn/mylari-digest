@@ -1,0 +1,593 @@
+ 
+ Objective vs. Subjective Content Understanding: Quantifying the Gap Between World Knowledge in Foundation Models And User Behavior For Short-Video Engagement Forecast 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Main Idea 
+ 3 Tasks 
+ 3.1 Lifetime Engagement Rate (LER) 
+ 3.2 Engagement Intensity Trajectory (EIT) 
+ 4 Methods 
+ 4.1 LER 
+ Content encoders 
+ Prediction Head and Training Loss 
+ Dataset Construction 
+ Baselines and model variants 
+ Metrics 
+ 4.2 EIT 
+ Trajectory Models 
+ Training objective 
+ Dataset Construction 
+ Baselines 
+ Metrics 
+ 5 Results 
+ 5.1 Predicting Lifetime Engagement Rate 
+ 5.2 Predicting Engagement Intensity Trajectory 
+ 5.3 Further Analysis 
+ 6 Related Work 
+ 7 Discussion and Conclusion 
+ 8 Acknowledgments 
+ References 
+ A Additional Details on Experiments 
+ LER Training Details 
+ EIT Training Details 
+ B Additional Results on EIT 
+ License: CC BY 4.0
+arXiv:2612.14174v2 [cs.IR] 10 Dec 2026
+ Objective vs. Subjective Content Understanding: Quantifying the Gap Between World Knowledge in Foundation Models And User Behavior For Short-Video Engagement Forecast
+ Hao Yu
+ Affiliation:  Meta
+ Yuanfeng Li
+ Affiliation:  Meta
+ Zhenheng Yang
+ Affiliation:  Meta
+ Yang Gao
+ Affiliation:  Meta
+ Chenghui Yu
+ Affiliation:  Meta
+ Robert Jing
+ Affiliation:  Meta
+ Matt Neal
+ Affiliation:  Meta
+ Jianyu Wang
+ Affiliation:  Meta
+ Rui Luo
+ Affiliation:  Meta
+ Jagadish Ramamurthy
+ Affiliation:  Meta
+ Hongyu Xiong
+ Affiliation:  Meta
+ Xiangjun Fan
+ Affiliation:  Meta
+ Yang Song
+ Affiliation:  Meta
+ Lars Backstrom
+ Affiliation:  Meta
+ Fei Sha
+ Affiliation:  Meta
+ Abstract
+ Foundation models encode objective, largely static world knowledge, formalized in language and, increasingly, in pixels and other modalities. But how well do they capture the knowledge embedded in user behavior — signals that are noisy, context-dependent, and irreducibly subjective? Much of modern recommendation implicitly assumes the two coincide: cold-start leans on multi-modal embedding similarity, and generative retrieval derives semantic IDs from frozen multi-modal encoders. We make this assumption explicit and measure its cost.
+ Using large-scale short-video data, we quantify the gap between objective content understanding (frozen foundation model embeddings) and subjective content understanding (models tuned end-to-end to interaction data) through two tasks. First, we predict a content item’s lifetime engagement rates along a graded ladder of subjective signal — a learned head over frozen embeddings versus end-to-end fine-tuning. End-to-end adaptation wins consistently, by 13–20% relative over the strongest frozen embedding alternative; notably, the gap is largest for the smallest backbone and narrows as the encoder scales from 2B to 8B parameters, suggesting scale partially — but far from fully — substitutes for behavioral supervision. Second, we autoregressively forecast engagement-intensity trajectories over a content’s first 24 hours to locate the crossover at which observed behavior renders content understanding uninformative. Objective knowledge carries real but narrow value: it is worth at most about one hour of early engagement traffic, after which observed behavior dominates.
+ Beyond quantifying practitioner folklore, we contribute strong machine learning models for engagement forecasting, and — via a stylized analysis and a random-vs-production — argue that the gap is governed by the platform’s distribution policy, making the alignment of semantic and behavioral similarity a central obstacle for foundation model powered recommenders.
+ † † date: December 10, 2026 † † correspondence: Yang Song and Fei Sha at {adamsong, feisha}@meta.com 
+ 1 Introduction
+ Frontier models have shown remarkable capabilities in understanding multi-modal contents. They describe factually the contents, recognize object semantic categories and their specific instances (such as celebrities), perform OCRs, infer motions and predict future video frames, etc. Those capabilities are acquired via training on vision-language datasets where objective and static world knowledge are transcribed predominantly in text tokens describing the correspondences between visual and other modalities.
+ How well is this objective understanding aligned with how viewers interact with contents? Take short-video recommendation systems such as YouTube Shorts, Instagram or TikTok as a concrete example. If such alignment exists, the objective understanding would be very informative in recommending contents to its users. To some degree, this alignment seems to exist especially where the (textual) descriptions are correlated with typical human reactions and feelings. For example, a beautiful landscape scenery almost surely gives its viewers positive feelings and is likely more favored than a dark alley . But is a content being more likable consistently resulting in more thumb-ups, shares or comments?
+ How a viewer interacts with a content is necessarily subjective , heavily context-dependent, and stochastically inconsistent. Recommendation system researchers have long known that the same content presented to a viewer at different times and places does not often elicit the same response from the viewer. The subjectivity is not limited to multi-modal contents. Subjective language understanding, such as appreciating sarcasm or humor, is ubiquitous  ( Song et al., 2025 ) . To capture precisely a viewer’s subjective understanding, the models need to have a theory of mind of the viewer and the complete context — neither is feasible at present time.
+ Thus, we distinguish objective content understanding from subjective content understanding . Subjective content understanding is not explicitly derived from a content’s intrinsic modality – pixels, sounds, or texts. Rather, it is implied in the interactions between viewers and contents and is not factoid based.
+Given the insufficient alignment between the objective knowledge and subjective content understanding, it would be naive to assume that those frontier models have enough knowledge to infer in high accuracy about the subjective effects of contents on viewers. Yet, in many works in recommendation systems, this lack of perfect alignment is assumed to be negligible or remediable. For example, the problem of content cold start – to recommend a new content with little interaction with viewers – is commonly addressed with a strategy heavily leveraging objective semantic similarity between cold and warm items. Similarly, in generative retrieval, semantic ID, popularly used to tokenize contents, derives primarily from multi-modal embeddings generated by multi-modal foundation models  ( Rajput et al., 2023 ; Deng et al., 2025 ) .
+ In this work, we clarify this assumed position. We study how to quantify the gap between those two types of knowledge. Specifically, we investigate from the angle of measuring their predictive powers on recommendation related tasks:
+ • 
+ How big is the discrepancy between the two types of knowledge in forecasting viewers’ interaction with contents?
+ • 
+ How to quantify precisely the value of objective content understanding, measured in the cost of collecting subjective interaction data?
+ We address them by a set of experiments. We design two predictive tasks to treat the knowledge in frozen multi-modal models as objective content understanding and the knowledge in end-to-end tuned multi-modal models with respect to interaction data as knowledge of subjective understanding. We compare those models’ predictive performance. We remark that the implication of those questions has been noted in prior research and have been identified with conventional wisdom. Our goal is to quantify them, in a rigorously constructed scope, to complement the folklore or the “rule of thumb”. For instance, in some generative retrieval system, aligning semantic manifolds and user behavior manifolds is an important step to derive semantic IDs to represent tokens  ( Deng et al., 2025 ) .
+ A large body of literature also exists analyzing the gap between frozen multi-modal models and fine-tuned ones, reviewed in §  6 . We treat their findings as a premise and investigate the aforementioned research questions in carefully constructed predictive modeling tasks, resulting in precise quantification, while industry-scale recommendation systems have many interdependent components.
+ Our contributions are as follows. We gain insights and quantify the differences between objective and subjective content understandings through two benchmark tasks for predicting content engagement potentials. First, objective world knowledge lags behind subjective content understanding in capturing viewer behavior. Second, while providing a coarse estimate during the “cold start” phase, objective knowledge’s value diminishes quickly when the behavior data are utilized. In one particular task (and platform), we show that the time elapse is at most 1-hour. Besides quantifying those notions, we make technical contributions by presenting strong statistical methods in modeling (trajectories of) content engagements, which are challenging problems in their own rights.
+ The rest of the paper is organized as follows. We describe the main idea in §  2 , followed by the detailed experimental design and the corresponding machine learning methods in §  3 and §  4 respectively. Experimental results are reported in §  5 . Related works are described in §  6 and we discuss and conclude in §  7 .
+ 2 Main Idea
+ We ground our investigation on two predictive tasks which are relevant to recommendation systems. The central theme is to estimate a content’s engagement potential, such as the number of likes, shares, or the amount of watch times. To build a machine learning model for that purpose, we need to represent a content. We study how objective and subjective understanding differ in representing the content and affecting predictive performance.
+ To represent a content with objective knowledge, we use its embedding generated from an off-the-shelf multi-modal model with frozen weights. To incorporate subjective understanding into representing a content, we unfreeze the multi-modal model and fine-tune them with respect to the interaction data.
+ Fine-tuning is a standard practice. Compared to a frozen model, we expect fine-tuning brings gains in performance though it comes at a price: both training and inference take resources as one has to deploy multiple models which are tuned with respect to different downstream tasks. In contrast, adapting a frozen (thus shareable) model’s embedding output with a (lightweight) adaptation module is more convenient and economical. But this convenience and reduction in cost come with a price: models using objective knowledge consistently lags behind models with subjective content understanding in terms of predictive performance.
+ Our aim is not to re-establish the conventional wisdom that these two types of knowledge differ empirically. Instead, we quantify it. It is difficult, however, to pinpoint the origin and exactly how subjective content understanding affects modeling. A full theoretical account is beyond this work. Nonetheless, in what follows, we offer several intuitive insights by focusing on a stylized setup.
+ Consider a content and a set of viewers . Let and be the ground-truth embeddings for and respectively. In recommendation systems, a normative theory for the engagement likelihood is to use the inner product between the pair, referred as “two-tower modeling”  ( Covington et al., 2016 ) . The average engagement potential of the content is thus given approximately by
+ (1) 
+ (2) 
+ where is the content distribution policy and denotes the expectation of the viewer embedding. Due to the dependency on the conditional distribution, is a necessarily a function of .
+ Suppose we estimate with a machine learning model where is the embedding from a foundation model and is a regressor, sometimes referred as “prediction head”. If we use the “objective” to approximate , then the model incurs an error caused by the misalignment between the content embedding and the expected viewer embedding under the platform’s distribution policy . Since an off-the-shelf and frozen frontier model does not have access to the distribution policy, the error, i.e. the difference between and the observed engagement potential, i.e. , a noisy version of would be large.
+ On the other end, a fine-tuned model with subjective content understanding extracted from interaction data would have learned to align with the expected viewer embedding — in this aspect, the subjective content understanding contains knowledge about the platform’s distribution policy, thus reducing the error.
+ The key is the dependency on the distribution policy. While each individual viewer’s interaction with a content is highly subjective, the aggregated subjectivity across viewers is shaped by the platform’s distribution policy. This is in contrast to the special case of the unlikely thus hypothetic setting where the policy is random distribution :
+ (3) 
+ where denotes , the averaged viewer embedding which is now independent of both the platform and the content.
+ Noting the difference between and , we conjecture that a predictive model that is trained on the random distribution policy shall perform significantly worse than a model that is trained on a non-random distribution policy for production system, if both are evaluated on the production data. We revisit this point in §  7 , where our preliminary studies confirms this intuition, cf. Table  4 .
+ Thus, our insight is that subjective content understanding takes the strongest effect when the production policy is significantly different from the random distribution .
+Hence, the more specialized the content distribution policy, the harder for a frozen foundation model to rely on objective content understanding to infer the interaction between viewers and contents. This work provides the first empirical evidence in §  7 .
+ 3 Tasks
+ Both predictive tasks are to estimate the engagement potentials at the content level. We use item and content interchangeably.
+ 3.1 Lifetime Engagement Rate (LER)
+ A content’s lifetime engagement rate is its aggregated reception at asymptote. It is given by
+ (4) 
+ We are interested in the following engagement events: likes (thumb-ups), shares, saves, video completions, follows, video watch percentage as a quotient similar to rate, and profile visits. Formally, the task is to predict a vector of engagement rates
+ from an item via
+ (5) 
+ where is the content embedding, and a prediction head. can be frozen
+(using objective content understanding to predict) or fine-tuned jointly with (end-to-end, using subjective content understanding signals to predict).
+ While similar tasks exist, LER is especially challenging given the heavily skewed targets – Fig.  1 plots the distribution of like rate on the data we have used. Most contents do not reach a significantly higher rate above population average, with a few popular contents (“breakouts”) achieve very high engagement rates. Moreover, a large body of contents has near-zero engagement rates.
+ Figure 1: Engagement rates (Left) and engagement counts (Right) are heavily skewed.
+ 3.2 Engagement Intensity Trajectory (EIT)
+ We constructed the EIT task to measure the amount of interaction data that is needed so that objective content understanding is no longer informative. The goal is to predict auto-regressively the trajectories of engagement intensity with respect to time, using both content embedding and observed interaction data up to the prediction time. We then probe at what time point, direct observations of subjective understanding dominate objective understanding. (Note that it is impossible to predict accurately the whole trajectory without using subjective content understanding data and relying on only objective content understanding.)
+ Specifically, we forecast the early trajectory of
+engagement events. Each item is described by cumulative counts for engagement
+signals (e.g., views, likes, shares) at hourly resolution over a horizon of 
+hours, non-decreasing in by construction. We
+pose the task autoregressively through an observation cutoff : hours
+ are treated as observed and the model must forecast the remaining hours
+ . The cutoff is the content-only cold start, in which the model
+has seen no engagement whatsoever and must rely entirely on content. Each
+subsequent time hands the model one more hour of observed viewer interactions. Predictions and targets are expressed in space, , both because the counts are
+heavy-tailed and because errors are naturally multiplicative at this scale.
+Writing for the -cumulative value, the
+forecaster maps the (optional) content embedding 
+and the observed prefix to the future of the trajectory,
+ (6) 
+ jointly for all signals and future hours . The content
+term is optional: dropping leaves a pure time-series forecaster over the
+observed prefix (the content-blind lever), while whether is frozen or
+fine-tuned defines an additional lever whether to use objective or subjective content understanding signals. Fig.  2 illustrates 4 typical dynamics of the number of views of contents in the dataset.
+ Figure 2: Illustration of 4 dynamical patterns of engagement intensity at hourly resolution. Light curves are the trajectories of each item’s number of views, normalized to its 24-hour total (hour 1 = first observed hour). The thicker lines are the average across the items: flash ( ; most views arrive in the first hour), fast risers ( ; half by hour 3), steady ( ; roughly linear), and slow burners ( ; half only by hour 15). Data are from a short-video proprietary platform.
+ 4 Methods
+ We now sketch the machine learning models for each of the two tasks. Details are in Appendix  A .
+ 4.1 LER
+ Content encoders
+ The objective representation of an item is a single vector 
+produced by a vision-language embedding model. The encoder ingests the item’s
+multi-modal content, a set of uniformly sampled video frames together with the
+associated texts (title, body, OCR, and ASR transcripts), and returns an
+embedding. We use state-of-the-art Qwen3-VL  ( Bai et al., 2025 ) backbones, each a multi-modal LLM that
+extracts the last-layer hidden state of its final token as the embedding.
+We compare three backbones that span scale:
+2B  ( Li et al., 2026 ) , 4B  ( Jiang et al., 2026 ) ), and 8B  ( Li et al., 2026 ) ).
+ Prediction Head and Training Loss
+ We model the engagement rates with an MLP head over the content embedding. When several rates are available, they can be predicted either jointly through a
+single shared head or separately with per-rate heads. Throughout, denotes the (optionally)
+power-transformed target, which compresses extreme values and reduces skewness of the heavy right-tailed distributions.
+The simplest head is the
+ mean squared error (MSE) head,
+ (7) 
+ Because engagement rates are bounded probabilities rather than unconstrained
+reals, we also consider two distributional heads that model the full
+conditional distribution of each rate with a Beta law, whose support is exactly
+ . Both emit per-signal concentrations . The
+ Beta-NLL head minimizes the negative log-likelihood of the
+interior-clipped target ,
+ (8) 
+ The Beta-DSS head reuses the same but replaces the
+likelihood with the Dawid–Sebastiani score on the Beta moments,
+ (9) 
+ which trades some of the NLL’s tail sensitivity for a smoother objective that we
+find more robust in practice. A subtle but important detail is initialization: rather than let the
+Beta heads open at the uninformative , we initialize them by the
+method of moments (setting the output bias through a numerically stable
+inverse-softplus) so that at step zero they already predict the data’s own mean
+and spread, which materially speeds and stabilizes convergence on the
+lower-mean rates.
+ Dataset Construction
+ We construct an internal short-video dataset LER-Prod for this task. The dataset is collected from a proprietary short-video platform:  2,460,000 training items and a
+fixed evaluation set of  398,000 items, each labeled with the seven lifetime engagement rates, including like, share, save, video completed, follow, video watch percentage, and profile visit rate. We also constructed another specialized dataset in similar vein, described in §  7 .
+ Additionally, we use the public
+ SnapUGC   ( Li et al., 2024 ) benchmark to validate our findings. On this benchmark, our goal is to predict engagement continuation rate, the probability of watch time exceeding 5 seconds, which measures how well the video’s outset retains viewers’ interest. We used 48,000 items of the original 106,000 due to expiry of the original videos.
+We adopt a random split (43,581 / 4,776) and use four frames plus the title and
+description, with no audio. On this dataset, We report Spearman Rank Correlation Coefficient (SRCC), Pearson Linear Correlation Coefficient (PLCC) and Root Mean Square Error (RMSE) following the paper  ( Li et al., 2024 ) .
+ Baselines and model variants
+ We experiment 3 conditions: without using objective content understanding ( baseline ),
+ adaptation (a trained neural network head on the frozen
+embedding) with 2 levels ( shallow where we use linear regressor and deep where we use 3-layer neural networks) , and end-to-end (LoRA fine-tuning of the underlying foundation models, jointly with the heads).
+The baseline level uses no
+content: a population mean, and a gradient-boosted tree over bucketed creator
+metadata ( e.g. gender, follower count, location), which captures whatever signal is
+available from who posted the item rather than from what it contains.
+ Metrics
+ We report the coefficient of determination and Spearman rank correlation
+ on LER-Prod, and SRCC, PLCC, and RMSE on SnapUGC to match its published
+protocol. All rate metrics are computed in the original space, with predictions clipped to
+ .
+ 4.2 EIT
+ Figure 3: Model architectural diagram of Crystal Ball . See texts for details.
+ Trajectory Models
+ We design two families of content-conditioned trajectory forecaster: a causal
+transformer augmented by content embeddings, referred to as Crystal Ball and a content-conditioned time series foundation model built on TimesFM   ( Das et al., 2024 ) .
+ Crystal Ball cast forecasting as a single causal-attention pass that emits every cutoff’s prediction at once. Each observed hour is encoded as a soft token that sums a
+learned projection of its signal values , a learned positional embedding , the
+projected content embedding , and a
+ [CLS] token:
+ (10) 
+ where and are learned projections and the content-modulated [CLS] token. See Fig.  3 for the model architecture.
+ A single self-attention pass over the sequence under a causal (triangular) mask yields, at a cutoff position , a readout that has attended only to the [CLS] and hours without seeing th efuture, that is, precisely cutoff ’s observed prefix. One forward pass thus produces the readouts for all cutoffs at once. Let denote the position- readout. An MLP maps it to raw per-hour, per-signal increments , which are aggregated into a monotone trajectory. Taking the last observed value as the anchor (with ),
+ (11) 
+ Because the non-negative softplus accumulate on top of the last observation, the forecast is monotone in by construction, exactly matching the cumulative structure of the target and eliminating an entire class of physically impossible (non-monotone or below-anchor) predictions.
+ To isolate the effect of the sequence encoder from that of the content representation, we include an RNN variant that keeps the above setup unchanged and uses a one-pass GRU as the encoder.
+ We have also applied TimesFM and its variants to our time series modeling  ( Das et al., 2024 ) . TimesFM is a large time-series foundation model pretrained on a broad corpus of real-world time series and state-of-the-art for time-series forecasting. TimesFM accept only trajectories of predicted variables as inputs and does not accept content embeddings. Thus, besides applying zero-shot TimesFM and TimesFM fine-tuned on our interaction data, we also devise a hypernet TimesFM to incorporate content information.
+ Specifically, a hypernetwork turns the content embedding into a per-item low-rank (LoRA) update of the host’s self-attention projections. The embedding is first compressed to a content code and passed through a shared trunk . Every adapted projection (the query, key, value, and output maps of each decoder layer carries a learned target embedding , and two shared generators emit its rank- factors, which additively update the frozen weight :
+ (12) 
+ (13) 
+ (14) 
+ with , , , and a fixed scale . Sharing across all projections and specializing them only through keeps the hypernetwork compact, and is zero-initialized so that Hyper-TimesFM starts exactly from the pretrained host TimesFM . Only the hypernetwork ( ) is trained, while every host weight
+ stays frozen.
+ For Hyper-TimesFM to produce content-based prediction at cutoff where there is no interaction data, we attach a small MLP
+ that maps the content embedding as the context for time then apply the same hypernet-modulated host to generate the whole engagement intensity trajectory. (For all other TimesFM without content information, we use the population mean to predict the whole trajectory starting .)
+ Training objective
+ We train models with an
+absolute-error criterion, applied per cutoff over future cells only.
+Defining the per-signal, per-cutoff mean error as
+ (15) 
+ the training objective is
+ (16) 
+ where the inner average over implements equal-cutoff weighting (each averaged error at the cutoff contributes equally), and is a per-signal normalizer set to the signal’s log-target variance, which places the signals on a
+common scale so that the high-variance view count does not swamp the rest.
+ Dataset Construction
+ We collect EIT-Prod , a trajectory dataset from a proprietary
+short-video platform, recording each item’s seven engagement-signal counts
+(video views, likes, shares, comments, reports, watch-time, and skips) at hourly
+resolution from creation through the first 24 hours of consumption. It comprises
+5.20M training items, a held-out evaluation set of 315,648 items, and a 1.03M
+“online” set drawn from a later time window that we use only for the
+continue-training ablation. (Note that this dataset is different from LER-Prod .)
+ Baselines
+ We compare against models that never
+see content and predict from the observed trajectory alone. The primary content-blind reference is the aforementioned TimesFM   ( Das et al., 2024 ) , which we run both zero-shot and after full
+fine-tuning on our training set. In either case it forecasts the trajectory from
+the observed engagement prefix alone. We further include other baselines:
+a mean-trajectory prior, persistence (holding the last observed value flat), and Growth Scaling that scales the last observed value by the globally normalized trajectory shape. Concretely,
+let be the average fraction of the final count reached by hour for signal , estimated on the training set. Growth Scaling rescales the last observed value by this shared prior,
+ (17) 
+ so each item is assumed to maintain the same growth rate as the previous cutoff time, relative to the global prior. At the cold start ( )
+it reduces to the mean-trajectory prior.
+ Metrics
+ We evaluate trajectory quality with the mean absolute error (MAE), which
+pools the absolute error uniformly over every future cell across all cutoffs,
+signals, and items:
+ (18) 
+ Besides the aggregated error in predicting raw counts, we also use a metric associated with the intended use of the forecasters, which is to identify potential
+ breakout items early. An item is labeled a breakout if its final
+cumulative view count crosses a fixed threshold, flagging the rare, high-value content a platform would most want to surface. At each cutoff we rank all
+items by their predicted final view count and report the area under the
+precision–recall curve (PR-AUC) of that ranking against the true label.
+ 5 Results
+ We present main results in this section, with additional ones in the Supplemental.
+ 5.1 Predicting Lifetime Engagement Rate 
+ Table  1 summarizes our main findings from the LER task on the dataset LER-Prod . We observe that
+ • 
+ Using subjective content understanding significantly improves model predictive performance across all model sizes and training objectives, in both evaluation metrics.
+ • 
+ When using objective content understanding, probabilistic approaches tend to perform better because of their abilities in dealing with skewed data distribution.
+ The same observations hold on predicting other engagement metrics (Engagement Continuation Rate) on the public available benchmark dataset SnapUGC , see Table  2 .
+ It is not surprising that end-to-end training performs the best as it incorporates subjective content understanding knowledge much more effectively than adaptation. Nonetheless, due to the expense of end-to-end tuning for both training and serving, in real-world applications, adaptation remains as an acceptable compromise.
+ Table 1: Lifetime Engagement Rate Prediction on LER-Prod . Reporting
+averaged and Spearman coefficients (higher is better). Beta* is the better of the two Beta objectives (Beta-NLL, Beta-DSS) per row. Bold denotes the best in each row.
+ Model ( ) / training loss ( ) 
+ MSE 
+ Beta* 
+ Baseline (no content information) 
+    Population mean 
+ — 
+    Creator metadata 
+ — 
+ Use objective content understanding only (frozen embedding w/ linear regression head) 
+    Qwen3-VL 2B 
+ — 
+    Embed-RL 4B 
+ — 
+    Qwen3-VL 8B 
+ — 
+ Use objective content understanding only (frozen embedding w/ task adaptation head) 
+    Qwen3-VL 2B 
+    Embed-RL 4B 
+    Qwen3-VL 8B 
+ Use subjective content understanding (end-to-end LoRA fine-tuning) 
+    Qwen3-VL 2B 
+    Embed-RL 4B 
+    Qwen3-VL 8B 
+ Table 2: Engagement Continuation Rate Prediction on SnapUGC . Reported are Spearman coefficients ( , or SRCC) and Pearson coefficients ( , or PLCC) (both higher are better) and RMSE (lower is better). Beta* is the better of the two Beta objectives (Beta-NLL, Beta-DSS) per row.
+ Model ( ) / training loss ( ) 
+ MSE 
+ Beta* 
+ Published results from  Li et al. (2024) , for reference only due to differences in eval set and audio availability. 
+ DOVER  ( Wu et al., 2023 ) (best VQA baseline) 
+ — 
+ SnapUGC  ( Li et al., 2024 ) 
+ — 
+ Baseline (no content information) 
+ Mean predictor 
+ — 
+ Title/desc length (OLS) 
+ — 
+ Use objective content understanding only (frozen embedding w/ linear regression head) 
+ Qwen3-VL 2B 
+ — 
+ Embed-RL 4B 
+ — 
+ Qwen3-VL 8B 
+ — 
+ Use objective content understanding only (frozen embedding w/ task adaptation head) 
+ Qwen3-VL 2B 
+ Embed-RL 4B 
+ Qwen3-VL 8B 
+ Use subjective content understanding (end-to-end LoRA fine-tuning) 
+ Qwen3-VL 2B 
+ Embed-RL 4B 
+ Qwen3-VL 8B 
+ 5.2 Predicting Engagement Intensity Trajectory
+ We examine how much objective content understanding is useful. We report the main result in Fig.  4 , with additional details in Fig.  5 and Table  5 in Appendix. Our findings are:
+ • 
+ Forecast errors are dominated by those in the first few hours of contents appearing on the platform.
+ • 
+ Contrasting Crystal Ball w/ frozen Qwen and Crystal Ball w/ fine-tuned Qwen to Crystal Ball w/o content , content information helps to reduce errors in the initial start ( ). Starting , all variants perform similarly. There is a marginal benefit of using fine-tuned Qwen. The same observation holds for the TimesFM model family, contrasting the two variants of TimesFM with contents ( Hyper-TimesFM w/ frozen Qwen and Hyper-TimesFM w/ fine-tuned Qwen ) to TimesFM(fine-tuned) .
+ • 
+ The weaker forecasters ( TimesFM(zero-shot) and Growth Scaling ) needs about 15-20 hours to match stronger models, due to the lack of content information.
+ • 
+ Crystal Ball models outperform all TimesFM foundational models for temporal sequence modeling over the whole range of cutoffs. The latter needs about 5 hours view interaction data to catch up with the former. In particular Crystal Ball w/o content performs significantly better than TimesFM(zero-shot) , while neither uses contents.
+ We conclude objective content understanding has a value equivalent to 1 hour of viewer interaction data, at best . For a weaker model such as Hyper-TimesFM and TimesFM(fine-tuned) , another 4 hours of view interaction data are needed to catch up with a stronger model from Crystal Ball family which use subjective content understanding signals much better.
+ Figure 4: MAE versus observation cutoff for the task EIT.
+ 5.3 Further Analysis
+ To gain further insight, we split forecast errors according to the 4 dynamics patterns shown in Fig.  2 and report results in Table  3 .
+ During cold-start phase, content signals help very little on the dynamics category Flash, demonstrating that subjective content understanding from view interaction data is essential. This is further confirmed by the large error reduction after 1-hour observation. For other types of contents, content signals are helpful. However to reduce error more, longer observations are needed, especially for the slowest growth category.
+ Table 3: Error breakdown in four trajectory dynamics for Crystal Ball models, with 95% CIs. ;
+ .
+ Cold start ( ) 
+ Dynamics 
+ w/o 
+ w/ 
+ w/ 
+ content 
+ content 
+ Flash 
+ Fast riser 
+ Steady 
+ Slow burner 
+ 6 Related Work
+ Representing items (and users) is the core modeling challenge of recommendation systems. Classical approaches such as collaborative filtering represents each item by a learnable ID embedding trained purely from interaction data, which captures collaborative signal but generalizes poorly to unseen items. Yuan et al. challenged this long-standing paradigm and show that, with a jointly trained (end-to-end) modality encoder, content-based recommenders (MoRec) can match or surpass ID-based ones even in the warm-start regime  ( Yuan et al., 2023 ) . However, the authors also pointed out the disadvantages: high compute cost for end-to-end training and whether the modality encoders in language and vision are flexible to support two-stage training, namely, extracting universal representations then training for recommendation system tasks, without end-to-end training. Their follow-up work further strengthen the gap between end-to-end training and frozen encoders in both language and vision modality  ( Li et al., 2025b ; Cheng et al., 2024 ) , effectiveness of adapting  ( Fu et al., 2024 ) .
+ Modern content-based generative recommender systems increasingly tokenize items into semantic IDs derived from frozen multimodal embeddings. TIGER introduced generative retrieval by decoding RQ-VAE semantic IDs autoregressively  ( Rajput et al., 2023 ) , and a growing body refines the tokenizer and architecture  ( Ju et al., 2025 ) . The same reliance on objective semantic similarity underlies content cold-start, where new items are surfaced via embedding proximity to warm items.
+ A recurring finding, echoing the discrepancy between ID-based representation and modality-based representation, however, is that raw foundation-model semantics are misaligned with recommendation objectives and must be reshaped toward behavioral semantics: alignment-based multimodal recommenders  ( Liu et al., 2024 ) add explicit content–behavior alignment losses, and industrial generative recommenders such as OneRec report ablations showing that injecting co-engagement signal into the tokenizer’s encoder training materially improves the semantic IDs  ( Deng et al., 2025 ) .
+ In this work, we study short-video engagement prediction. Closest are works that predict short-video engagement directly from content. The SnapUGC benchmark  ( Li et al., 2024 ) and the VQualA 2025 challenge  ( Li et al., 2025a ) have accelerated this area, with entries built on VQA-style quality models and large multimodal backbones  ( Sun et al., 2025 ) ; a related strand argues LLMs/VLMs are strong zero-shot popularity predictors  ( Kayal et al., 2025 ) , and temporal benchmarks emphasize that early engagement dominates late prediction  ( Xu et al., 2025 ) , a similar qualitative conclusion as ours though our data is hourly and we study both objective and subjective content understanding. Crucially, nearly all of these systems operate in the frozen-embedding or adaptation regime — extracting features from an off-the-shelf encoder and training a light head — rather than end-to-end tuning the encoder on interaction data.
+ This body of literature sets the background of our work: end-to-end fine-tuning is better than adaptation which is better than frozen features. Our contribution is orthogonal and quantitative. We quantify the cost of as well as the source of the misalignment they are correcting. Instead of working on complex industry-scale systems to measure recommendation effectiveness moving parts, we focus on quantifying how large the residual gap is on noisy, multi-target engagement-rate regression at scale. Additionally, no prior short-video work characterizes the temporal value of content: our EIT task localizes the crossover at which observed behavior renders content understanding uninformative — at most one hour on our platform — a measurement absent from the popularity-prediction literature.
+ 7 Discussion and Conclusion
+ Our experiments have shown that knowledge from subjective content understanding, when incorporated in ML models, significantly improves models relying solely on objective content understanding. While it is a common practice to adapt objective content understanding with domain-specific data, we have shown that the gap between objective and subjective content understanding is deep enough for adaptation to overcome effectively – end-to-end fine-tuning is needed to maximize the quality. Moreover, in the second task of forecasting engagement trajectory, we have shown that content embeddings provides a similar value as (at most) 1-hour of real viewer interaction data. This calls for a further careful analysis of the tradeoff between deploying expensive large frontier models and collecting viewer data with online traffic.
+ While the results in Table  1 show that the gap between two types of knowledge persist despite scaling up the foundation models, we could hypothesize that an extremely large foundation model could understand all viewer preferences and thus are able to reason with subjective content understanding knowledge on its own, without extracting from viewer and content interaction data.
+ We probe this optimistic view by appealing to the stylized setup in §  2 . There, we have shown that the averaged engagement potential is determined by the alignment between the content embedding for the content and the averaged viewer embedding , cf. eq. ( 2 ). We are cautious about the hypothesis because the hypothesized foundation model would need to know how the product platform distributes contents to the viewers even if the model is cognizant of each individual viewer’s preference. We thus conjecture that when evaluating on production data, a model fine-tuned on random distribution policy will significantly under-perform a model fine-tuned on the production distribution policy.
+ Table  4 tests this conjecture. We fine-tune two encoders end-to-end on the like rate - one on random -arm traffic and the other on production -arm traffic — and evaluate each on both targets. The diagonal (train/test on the same arm) is, as expected, strongest: 0.510 ( random random ) and 0.548 ( production 
+ production ).
+ The informative quantity is the cross-model gap on a fixed evaluation target (the columns). On production test data, the production -trained model scores 0.548 while the random -trained model scores only 0.444 — a 18.9% relative drop when the model was denied exposure to the production policy. On random test data, by contrast, the random -trained model (0.510) beats the production -trained model (0.483) by only 5.3%.
+ The asymmetry is telltale. A production policy trades off exploration and exploitation; its small exploratory (near-random) component lets a production-trained model recover most of the random-arm signal, hence the mild 5.3% gap. The reverse does not hold: a random-trained model never sees the exploitation-shaped structure of production traffic, and pays 18.9%. As discussed in §  2 , the harder direction is the one requiring knowledge of 
+that a policy-agnostic (frozen, ”objective”) model cannot supply. This supports our intuition that how the objective–subjective gap widens: the more specialized the policy, the less an off-the-shelf model’s objective understanding suffices . We leave examining more engagement types and other experimental conditions to future work.
+ Table 4: Evaluation ( ) of models trained on subjective content understanding from source on target data. Cell subscripts are 95% bootstrap CI half-widths.
+ target 
+ random 
+ production 
+ cross-target 
+ source 
+ arm 
+ arm 
+ random arm 
+ production arm 
+ - 
+ 8 Acknowledgments
+ FS thanks Junlin Zhang and Hui Zhang for discussions on the project.
+ References
+ Bai et al. (2025) 
+ S. Bai, Y. Cai, R. Chen, K. Chen, X. Chen, Z. Cheng, L. Deng, W. Ding, C. Gao, C. Ge, W. Ge, Z. Guo, Q. Huang, J. Huang, F. Huang, B. Hui, S. Jiang, Z. Li, M. Li, M. Li, K. Li, Z. Lin, J. Lin, X. Liu, J. Liu, C. Liu, Y. Liu, D. Liu, S. Liu, D. Lu, R. Luo, C. Lv, R. Men, L. Meng, X. Ren, X. Ren, S. Song, Y. Sun, J. Tang, J. Tu, J. Wan, P. Wang, P. Wang, Q. Wang, Y. Wang, T. Xie, Y. Xu, H. Xu, J. Xu, Z. Yang, M. Yang, J. Yang, A. Yang, B. Yu, F. Zhang, H. Zhang, X. Zhang, B. Zheng, H. Zhong, J. Zhou, F. Zhou, J. Zhou, Y. Zhu, and K. Zhu 
+ Qwen3-vl technical report .
+ External Links: 2511.21631 ,
+ Link 
+ Cited by: §4.1 .
+ Cheng et al. (2024) 
+ Y. Cheng, Y. Pan, J. Zhang, Y. T. Ni, A. Sun, and F. Yuan 
+ An image dataset for benchmarking recommender systems with raw pixels .
+ In Proceedings of the 2024 SIAM International Conference on Data Mining (SDM) ,
+ pp. 418–426 .
+ External Links: Document 
+ Cited by: §6 .
+ Covington et al. (2016) 
+ P. Covington, J. Adams, and E. Sargin 
+ Deep neural networks for youtube recommendations .
+ In Proceedings of the 10th ACM Conference on Recommender Systems ,
+ RecSys ’16 , New York, NY, USA , pp. 191–198 .
+ External Links: Document ,
+ Link 
+ Cited by: §2 .
+ Das et al. (2024) 
+ A. Das, W. Kong, R. Sen, and Y. Zhou 
+ A decoder-only foundation model for time-series forecasting .
+ In Proceedings of the 41st International Conference on Machine Learning ,
+ Proceedings of Machine Learning Research , Vol. 235 , pp. 10020–10037 .
+ External Links: Link 
+ Cited by: §4.2 ,
+ §4.2 ,
+ §4.2 .
+ Deng et al. (2025) 
+ J. Deng, S. Wang, K. Cai, L. Ren, Q. Hu, W. Ding, Q. Luo, and G. Zhou 
+ OneRec: unifying retrieve and rank with generative recommender and iterative preference alignment .
+ arXiv preprint arXiv:2502.18965 .
+ Cited by: §1 ,
+ §1 ,
+ §6 .
+ Fu et al. (2024) 
+ J. Fu, F. Yuan, Y. Song, Z. Yuan, M. Cheng, S. Cheng, J. Zhang, J. Wang, and Y. Pan 
+ Exploring adapter-based transfer learning for recommender systems: empirical studies and practical insights .
+ In Proceedings of the 17th ACM International Conference on Web Search and Data Mining (WSDM ’24) ,
+ External Links: Link 
+ Cited by: §6 .
+ Jiang et al. (2026) 
+ H. Jiang, Y. Wang, Y. Zhu, X. Lu, W. Qin, M. Wang, P. Wan, and Y. Tang 
+ Embed-rl: reinforcement learning for reasoning-driven multimodal embeddings .
+ arXiv preprint arXiv:2602.13823 .
+ Cited by: §4.1 .
+ Ju et al. (2025) 
+ C. M. Ju, L. Collins, L. Neves, B. Kumar, L. Y. Wang, T. Zhao, and N. Shah 
+ Generative recommendation with semantic ids: a practitioner’s handbook .
+ In Proceedings of the 34th ACM International Conference on Information and Knowledge Management (CIKM) ,
+ Cited by: §6 .
+ Kayal et al. (2025) 
+ P. Kayal, P. Mettes, N. Dehmamy, and M. Park 
+ Large language models are natural video popularity predictors .
+ In Findings of the Association for Computational Linguistics: ACL 2025 , W. Che, J. Nabende, E. Shutova, and M. T. Pilehvar (Eds.) ,
+ Vienna, Austria , pp. 11432–11464 .
+ External Links: Link ,
+ Document 
+ Cited by: §6 .
+ Li et al. (2024) 
+ D. Li, W. Li, B. Lu, H. Li, S. Ma, G. Krishnan, and J. Wang 
+ Delving deep into engagement prediction of short videos .
+ In European Conference on Computer Vision (ECCV) ,
+ Cited by: §4.1 ,
+ Table 2 ,
+ Table 2 ,
+ §6 .
+ Li et al. (2025a) 
+ D. Li, S. Ma, H. Hua, W. Li, J. Wang, C. W. Zhou, F. Guan, X. Li, Z. Yu, Y. Lu, R. Liao, Y. Ye, Z. Chen, W. Sun, L. Cao, Y. Cao, W. Zhang, W. Wen, K. Zhang, Z. Chen, F. Lu, X. Min, G. Zhai, E. Xiao, L. Zhang, Z. Su, H. Cheng, Y. Liu, R. Xu, L. Chen, X. Hao, Z. Zeng, J. Wu, X. Wang, Q. Yu, B. Hu, W. Wang, P. Liu, Y. Tang, L. Song, J. He, J. Wu, and H. Lyu 
+ VQualA 2025 challenge on engagement prediction for short videos: methods and results .
+ External Links: 2509.02969 ,
+ Link 
+ Cited by: §6 .
+ Li et al. (2026) 
+ M. Li, Y. Zhang, D. Long, K. Chen, S. Song, S. Bai, Z. Yang, P. Xie, A. Yang, D. Liu, J. Zhou, and J. Lin 
+ Qwen3-vl-embedding and qwen3-vl-reranker: a unified framework for state-of-the-art multimodal retrieval and ranking .
+ External Links: 2601.04720 ,
+ Link 
+ Cited by: §4.1 .
+ Li et al. (2025b) 
+ R. Li, W. Deng, Y. Cheng, Z. Yuan, J. Zhang, and F. Yuan 
+ Exploring the upper limits of text-based collaborative filtering using large language models: discoveries and insights .
+ In Proceedings of the 34th ACM International Conference on Information and Knowledge Management (CIKM ’25) ,
+ External Links: Document 
+ Cited by: §6 .
+ Liu et al. (2024) 
+ Y. Liu K. Zhang et al. 
+ AlignRec: aligning and training in multimodal recommendations .
+ In Proceedings of the 33rd ACM International Conference on Information and Knowledge Management ,
+ pp. 1504–1513 .
+ External Links: Link 
+ Cited by: §6 .
+ Rajput et al. (2023) 
+ S. Rajput, N. Mehta, A. Singh, R. H. Keshavan, T. Vu, L. Heldt, L. Hong, Y. Tay, V. Q. Tran, J. Samost, M. Kula, E. H. Chi, and M. Sathiamoorthy 
+ Recommender systems with generative retrieval .
+ In Advances in Neural Information Processing Systems (NeurIPS) ,
+ Vol. 36 .
+ Cited by: §1 ,
+ §6 .
+ Song et al. (2025) 
+ C. Song, Y. Zhang, H. Gao, B. Yao, and P. Zhang 
+ Large language models for subjective language understanding: a survey .
+ arXiv preprint arXiv:2508.07959 .
+ External Links: Link 
+ Cited by: §1 .
+ Sun et al. (2025) 
+ W. Sun, L. Cao, Y. Cao, W. Zhang, W. Wen, K. Zhang, Z. Chen, F. Lu, X. Min, and G. Zhai 
+ Engagement prediction of short videos with large multimodal models .
+ In Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV) Workshops ,
+ Cited by: §6 .
+ Wu et al. (2023) 
+ H. Wu, E. Zhang, L. Liao, C. Chen, J. Hou, A. Wang, W. Sun, Q. Yan, and W. Lin 
+ Exploring video quality assessment on user generated contents from aesthetic and technical perspectives .
+ In 2023 IEEE/CVF International Conference on Computer Vision (ICCV) ,
+ pp. 20087–20097 .
+ Cited by: Table 2 .
+ Xu et al. (2025) 
+ Y. Xu, B. Zheng, W. Zhu, H. Pan, Y. Yao, N. Xu, A. Liu, Q. Zhang, and C. Yan 
+ SMTPD: a new benchmark for temporal prediction of social media popularity .
+ External Links: 2503.04446 ,
+ Link 
+ Cited by: §6 .
+ Yuan et al. (2023) 
+ Z. Yuan, F. Yuan, Y. Song, Y. Ni, Z. Yu, Y. Liu, and J. Tan 
+ Where to go next for recommender systems? id- vs. modality-based recommender models revisited .
+ In Proceedings of the 46th International ACM SIGIR Conference on Research and Development in Information Retrieval ,
+ SIGIR ’23 , New York, NY, USA , pp. 2639–2649 .
+ External Links: ISBN 9781450394086 ,
+ Link ,
+ Document 
+ Cited by: §6 .
+ Appendix A Additional Details on Experiments
+ LER Training Details
+ The prediction head is an MLP with
+hidden sizes , trained with AdamW at a learning rate of and batch size 4096 for up to 100 epochs with early stopping (patience 20). The end-to-end runs LoRA-adapt the Qwen3-VL backbone ( ) with the visual tower held frozen. Video is decoded to four uniformly sampled frames, with per-frame pixels bounded to and patch size 16. The text stream concatenates the post body, OCR, and ASR transcripts under a fixed instruction template (“Represent the user’s input.”). All embeddings are L2-normalized. Target rates are power-transformed with exponent and inverted at evaluation. Training used 32 A100.
+ EIT Training Details
+ All trajectory models are trained with AdamW (learning rate , weight decay , gradient-norm clipping at ) over batches of 512 items ( signals per item), up to
+ steps. The causal transformer head has , 2/4/8 layers, eight heads, feed-forward multiplier four, and dropout . The readout head is an MLP . For TimesFM , we used the official TimesFM 2.0 checkpoint  1 1 
+ 1 
+ https://huggingface.co/google/timesfm-2.0-500m-pytorch . Content is injected by a hypernetwork that emits a per-item LoRA (rank , scale ) on each decoder’s projections through a
+HyperFormer factorization: the content embedding is projected to a code (dim
+ ), passed through a shared trunk (width ), and specialized per target
+by a learned embedding (dim ). 32 A100 were used for training.
+ Appendix B Additional Results on EIT
+ Table  5 reports aggregated MAE at different by various methods, complementary to Fig.  4 . Crystal Ball family models attain stronger performance in each category: without any content information, objective content understanding from frozen VLM model and subjective content understanding from fine-tuned VLM model.
+ Since all models need to make autoregressive-style predictions, they all use subjective content understanding signals from view interaction statistics. Conditioning on that, content information, either objective or subjective, is less important.
+ Fig.  5 displays the precision-recall AUC curves for various methods to detect whether a breakout is to happen at a given hour. The findings there are consistent with those in Fig.  4 and Table  5 .
+ Table 5: Results of Engagement Intensity Trajectory (EIT) on EIT-Prod :
+Reported are MAE (Mean Absolute Error, lower is better) with 95% confidence
+intervals, grouped by how content is injected.
+ Model 
+ MAE 
+ Baseline: no content embedding; 
+ subjective content knowledge from observed engagements only 
+     Mean-trajectory 
+     Persistence 
+     Growth Scaling 
+     TimesFM(zero-shot) 
+     TimesFM(fine-tuned) 
+     Crystal Ball w/o content 
+ Content from frozen VLM model; 
+ subjective content knowledge from observed engagements 
+     Hyper-TimesFM w/ frozen Qwen-2B 
+     GRU w/ frozen Qwen-2B 
+     Crystal Ball w/ frozen Qwen-2B 
+ Subjective content knowledge 
+ from fine-tuned VLM and observed engagements 
+     Hyper-TimesFM w/ fine-tuned Qwen-2B 
+     Crystal Ball w/ fine-tuned Qwen-2B 
+ Figure 5: Breakout (number of views exceeding a threshold at a given time hours) Precision-Recall AUC versus observation cutoff k. The base rate of breakout is 2.77%.
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

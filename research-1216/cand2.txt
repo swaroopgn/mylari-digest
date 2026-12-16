@@ -1,0 +1,638 @@
+2607.26579 | Fri, 11 De | ContactFlow: A video action conditioning that transfers across embodiments
+2608.08432 | Tue, 15 De | BAMU: Bitstream-Aware Marginal-Utility Allocation for Frozen Pretrained Neural Speech Codecs
+2612.13725 | Thu, 10 De | EdgeEnergyBench Technical Report: Power-Trace Alignment and Energy-Efficiency Analysis for Heterogeneous Mobile SoCs
+2612.13730 | Thu, 10 De | KTransformers-FineTune: Beyond Offload with Layout-Aware and Schedule-Optimized Heterogeneous MoE Fine-Tuning
+2612.13753 | Thu, 10 De | Exploring the Performance of Lightweight LLMs for Portfolio Optimization
+2612.13755 | Thu, 10 De | Dial2Lang: Distilling Linguistic Memory for Emergent Language and Zero-Shot Transfer with LLMs
+2612.13756 | Thu, 10 De | SeaMem: Structured Evidence Access for Long-Term Agent Memory
+2612.13761 | Thu, 10 De | Darwinian Training: History-Dependent Soft Reweighting for Learning with Noisy Labels
+2612.13786 | Thu, 10 De | SkewGuard: Lineage-Guided Localization of Silent Feature Inconsistencies in Forecasting Pipelines
+2612.13859 | Thu, 10 De | A Systematic Study of Dysarthric Speech Recognition across Etiologies and Severity Levels
+2612.13884 | Thu, 10 De | Dynamism of a Trajectory: Encoding Coarse Intent into the Source of Flow-Matching Policies
+2612.13892 | Thu, 10 De | Who Killed the Refinement Model? Revisiting the Transformer-based Architecture for Sequence Labeling
+2612.13901 | Thu, 10 De | ELIAS: Efficient LLM Inference via Adaptive Speculative Decoding in the Collaborative Edge-Cloud Continuum
+2612.13931 | Thu, 10 De | A Text-Attentive GCN for Scholarly Paper Recommendation on the AMiner Citation Network
+2612.13980 | Thu, 10 De | Who Said That? Identity and Intent in Coding-Agent Handoffs
+2612.13983 | Thu, 10 De | Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models
+2612.13992 | Thu, 10 De | ANIMACT: What Breaks When Characters Meet? A Capability Taxonomy for Multi-Reference Animated Video Generation
+2612.14003 | Thu, 10 De | RubricShift: How Observing Outputs Changes Visual Generation Evaluation
+2612.14033 | Thu, 10 De | Knowledge distillation on regression tasks for healthcare time series using neural ordinary differential equations
+2612.14076 | Thu, 10 De | Evaluating Vector Search at Fixed Retrieval Quality: A Cross-Architecture CPU Benchmark of ANN Libraries
+2612.14092 | Thu, 10 De | Instruction Distillation for Startup Pitch Ranking: LLMs as a Scalable First-Pass Filter
+2612.14101 | Thu, 10 De | CMA-MAPPO: Integrating Covariance Matrix Adaptation Evolution Strategy with Multi-Agent Proximal Policy Optimization for enhanced exploration in sparse-reward environments
+2612.14117 | Thu, 10 De | NETSTOP: Network-Aware Test-Time Scaling for LLM Reasoning at the Edge
+2612.14137 | Thu, 10 De | Algorithms and Applications of Quota-Benefit $f$-Edge Cover Problem
+2612.14144 | Thu, 10 De | What Does a Frozen Encoder Cost? A Paired, In-Domain Test of Language Adaptation on Child Head-Camera Video
+2612.14174 | Thu, 10 De | Objective vs. Subjective Content Understanding: Quantifying the Gap Between World Knowledge in Foundation Models And User Behavior For Short-Video Engagement Forecast
+2612.14176 | Thu, 10 De | NOVA: Neural Observation for Informative-Redundant View Auditing in Learning with Noisy Labels
+2612.14191 | Thu, 10 De | How Missing Labels Change Focal-Loss Comparisons in Pedestrian Attribute Recognition
+2612.14193 | Thu, 10 De | Optimizing Tutor LLMs for Pedagogy While Maintaining Student Engagement
+2612.14201 | Thu, 10 De | Metamorphic and Reference-Free Evaluation of a Hybrid LLM Causal Discovery Pipeline on Alzheimer's Cohorts
+2612.14231 | Thu, 10 De | QUASAR: Query-Adaptive Sparse Attention with Recovery for Video Generation
+2612.14246 | Thu, 10 De | BadCarrier: Exploiting GraphRAG Retrieval Interfaces for Prompt Injection
+2612.14249 | Thu, 10 De | Auditing Title-Style Exposure Shifts in LLM Recommenders with Item Title Generation
+2612.14262 | Thu, 10 De | Data-Efficient Attribute Classification for Wildlife Re-Identification with Vision Foundation Models
+2612.14268 | Thu, 10 De | Autoencoders with Learnable Activation Achieve Optimal Reconstruction on Nonlinear Manifolds
+2612.14296 | Thu, 10 De | Hierarchical Probing of Cognitive Biomarkers: Acoustic-Phonetic Signal Extraction in Speech Transformers
+2612.14316 | Thu, 10 De | IntentSep: Semantic Intent-Guided Speech Separation with Contrastive Alignment
+2612.14317 | Thu, 10 De | Easy to Reconstruct, Hard to Generate: Measuring the Writability of Speech Generation Targets
+2612.14337 | Thu, 10 De | Cross-Lingual Voice-Preservation Evaluation in Speech-to-Speech Translation
+2612.14346 | Thu, 10 De | Talking to Your Home's Data: Label-Free Question Answering over Ambient Sensor Data with HomeAsk
+2612.14354 | Thu, 10 De | DuplexWorld-Omni: Live benchmarking of full-duplex audio-visual agents on everyday tasks
+2612.14373 | Thu, 10 De | StreamST: Real-Time Streaming Space-Time Video Super-Resolution with Diffusion Models
+2612.14381 | Thu, 10 De | CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction for Memory-Constrained LLM Agent Serving
+2612.14387 | Thu, 10 De | The Implicit Bias of Normalized Momentum Mirror Descent for Separable Linear Classification
+2612.14389 | Thu, 10 De | Xing-Audio Technical Report
+2612.14410 | Thu, 10 De | Depiction Is Not Understanding: Diagnostic Evaluation of Idiom Image Generation with the IRIS Framework
+2612.14428 | Thu, 10 De | ShadowSched: Optimizing LLM Scheduling Continually with In-Production Shadow Simulation
+2612.14433 | Thu, 10 De | Same Checkpoint, Different Verdict: An Audit of How Forgetting Is Evaluated
+2612.14441 | Thu, 10 De | Decoupling Preconditioning from Prioritization: Covariance-Aligned Flow Matching for Representation Autoencoders
+2612.14442 | Thu, 10 De | CTC-Based Token-to-Frame Knowledge Distillation for End-to-End Speech Translation
+2612.14457 | Thu, 10 De | Beyond Closed Vocabularies:A Benchmark for Continual Knowledge Tracing
+2612.14477 | Thu, 10 De | HeteroGS : Heterogeneous GPU-DLA Acceleration for Real-Time 3D Gaussian Splatting on Edge Devices
+2612.14481 | Thu, 10 De | Text-to-Image Diffusion Distillation with Conditional Attraction and Marginal Repulsion
+2612.14482 | Thu, 10 De | Label-Free Consistency Correction for Weak-to-Strong Generalization
+2612.14491 | Thu, 10 De | Modeling What's Fake, Not What's Real: One-Class AI-Music Detection
+2612.14511 | Thu, 10 De | Fine-Tuning a Pretrained Actigraphy Transformer for Interpretable Mild Cognitive Impairment Classification
+2612.14537 | Thu, 10 De | Beyond Hallucinated References: A Benchmark of RAG and Agentic Approaches for Claim Verification
+2612.14539 | Thu, 10 De | AfricanHealth Lingual: A 546-Hour Parallel Scripted Maternal and Child Health Speech Corpus for Four Nigerian Languages
+2612.14563 | Thu, 10 De | LoST: Localized Sparse Fine-Tuning for Large-Scale Pre-Trained Models
+2612.14592 | Thu, 10 De | ReDefiNER: Rule-Defined Named Entity Recognition
+2612.14596 | Thu, 10 De | Geometric Signatures of Compounding Error in Sequential Recommendation
+2612.14602 | Thu, 10 De | Content-Stratified Evaluation of Adapted Neural-Codec TTS for Health Communication in Low Resource Languages
+2612.14604 | Thu, 10 De | Automated Diagnosis and Repair of Failing Tests in Continuous Integration: A Production System
+2612.14611 | Thu, 10 De | GeoHyper: A Geometry-Constrained Hypernetwork for Context-Conditioned LoRA Generation in Multimodal Jailbreak Defense
+2612.14640 | Thu, 10 De | Measured Intervention Value Depends on the Evaluation Setting: Attribution in Discriminative VLM Hallucination Benchmarks
+2612.14698 | Thu, 10 De | Zero-shot spectral unmixing of mixtures with unknown constituents by a hypernetwork autoencoder
+2612.14699 | Thu, 10 De | FARRMAC: Fast Approximate Runtime Robustness Metric with Adversarial Calibration
+2612.14710 | Thu, 10 De | Vectaix C1: Bilingual and Multimodal Chemistry Reasoning, Calibrated Verification, and Budget-Optimal Multi-Model Fusion
+2612.14740 | Thu, 10 De | Qwen-Audio-3.1-Captioner Technical Report
+2612.14756 | Thu, 10 De | Data-Driven Diagnosis Model Learning through Discretization and Dependency Extraction
+2612.14792 | Thu, 10 De | Trust-Region Guided Selective Representation Transfer for Prompt-Based Continual Learning
+2612.14821 | Thu, 10 De | LoRA Scope: Semantic Change Probing for LoRA Search and Evaluation
+2612.14835 | Thu, 10 De | Linguistic Competence as Knowledge of Paradigms: Pattern-Structured Evaluation of LLMs
+2612.14857 | Thu, 10 De | Information-Extraction Enhanced Retrieval-Augmented Generation for Input-Query Determination of Surgical Risk Calculation Tools
+2612.14867 | Thu, 10 De | Beyond the Cookie Theft: Topic Modelling for Stimulus-Agnostic CIU Derivation in Picture Description Tasks
+2612.14873 | Thu, 10 De | From Trajectories to Skills: Temporal Skill Reuse for Efficient Exploration in Cooperative MARL
+2612.14875 | Thu, 10 De | What and How: A Content-Style Dual-View Framework for Machine-Revised Text Detection
+2612.14880 | Thu, 10 De | Alfa 1: Efficient Pretraining of a Small Bilingual Spanish/English Model
+2612.14895 | Thu, 10 De | BeamMamba: Multi-Scale State Space Modeling for Efficient Wi-Fi Beamforming Feedback Classification
+2612.14905 | Thu, 10 De | Target-Conditioned Spatial Audio Reasoning in Multi-Event Scenes
+2612.14931 | Thu, 10 De | Lock the Start, Soften the Rest: Split-Position Knowledge Distillation for Input-Free Continual Learning
+2612.14941 | Thu, 10 De | From Local Scores to Local Laws: Limits and Guarantees of Temporal Locality in Video Diffusion
+2612.14958 | Thu, 10 De | Sparrow: Resource-Efficient On-Device Learning from Limited Outcome Information
+2612.14970 | Thu, 10 De | Mid-Layer Speech Alignment: From 2.4-Second Closed-Form Ridge to Local Full-Duplex Tool-Using Voice Agents
+2612.14993 | Thu, 10 De | OPSDM: On-policy self-distillation for personalized agent memory via dual-perspective supervision
+2612.15016 | Thu, 10 De | Multi-LoRA Training: Synchronization Is All Devices Don't Need
+2612.15029 | Thu, 10 De | One Point of View: Evaluative Homogenization of Pictorial Space in Vision-Language Models
+2612.15128 | Thu, 10 De | Learning-Free Attribute Hypergraphs for Relational Retrieval
+2612.15171 | Thu, 10 De | FAIRER: False-Negative Mining with Representation-based Classifiers and Raw-signal Priors for Multi-sensor Time Series Contrastive Learning
+2612.15207 | Thu, 10 De | Rank Directions Matter: Retaining, Reallocating, and Reactivating LoRA Directions for Continual Learning
+2612.15217 | Thu, 10 De | OTKnow: Measuring Closed-Book Factual Knowledge of Operational Technology Devices in LLMs
+2612.15221 | Thu, 10 De | DiZO: Sample-Heterogeneity-Aware Direction Reweighting for Zeroth-Order Fine-Tuning of Large Language Models
+2612.15222 | Thu, 10 De | When a Teacher Contradicts Its Own Rules: Rule-Constrained On-Policy Distillation
+2612.15254 | Thu, 10 De | A Benchmark for Zero-Shot Temporal Action Detection with Multimodal Large Language Models
+2612.15282 | Thu, 10 De | How blind is blind review? Evaluating techniques for deanonymizing reviews
+2612.15285 | Thu, 10 De | Each Base Learner Should Have Unique Features: Interpretable Stacked Generalization in Audio-based Developmental Health Screening
+2612.15336 | Thu, 10 De | Rethinking Calibration for Vision-Language Model Weight Pruning: Source Selection, Stream Design, and Module-Specific Sensitivity
+2612.15342 | Thu, 10 De | Tracing Shortcut Cues from Corpus to Decision in Speech Deepfake Detection: Usable Information and Interventions
+2612.15364 | Thu, 10 De | DP-RAG: Dual-Database Document Supply-Chain Poisoning in Retrieval-Augmented Generation
+2612.15391 | Thu, 10 De | Metric-Based Few-Shot Learning with Stochastic-Lyapunov Regularization
+2612.15417 | Thu, 10 De | A Spatially Structured Field-to-LLM Interface for Scientific Numerical Reasoning
+2612.15426 | Thu, 10 De | Conformal Uncertainty Calibration for 3D Gaussian Splatting
+2612.15491 | Thu, 10 De | Let's Fail Step by Step: Better Contrastive Distillation with Reliable Worse Teachers
+2612.15506 | Fri, 11 De | Right Answer, Wrong Register: Evaluating Frontier LLMs on Code-Switched Moroccan Darija
+2612.15511 | Fri, 11 De | ChronoRAG-G: Slot-Grounded Temporal Evidence Resolution With Ordered Obligations Over a Graph-Structured Context Corpus
+2612.15525 | Fri, 11 De | SwiftMem: Towards Lightweight and Efficient Memory for LLM Agents
+2612.15546 | Fri, 11 De | Sycophancy or Information Extraction? Evidence from Real-world Human-GAI Interactions
+2612.15548 | Fri, 11 De | Plausible but Not Valid: Why Negotiation Evaluation Needs Counterparties That Respond
+2612.15551 | Fri, 11 De | GLAT-CN: Nationwide Validation of the Chinese Generative AI Literacy Assessment Test among Higher Education Students
+2612.15571 | Fri, 11 De | PerturbScope: A Teacher-Audited Multi-Agent System for Single-Cell Perturbation Prediction
+2612.15578 | Fri, 11 De | Evaluation of Safety Behavior in Large Audio-Language Models under Linguistic Framing and Acoustic Perturbations
+2612.15580 | Fri, 11 De | Sampling or Coordination? Cost-Accuracy Frontiers for Homogeneous Small-Model LLM Agent Workflows
+2612.15599 | Fri, 11 De | Are Evaluation Outcomes Artifacts of Design Choices? Lessons from Audit Studies of Generative AI Resume Screening
+2612.15625 | Fri, 11 De | ChEBI2Logic: Natural Language to Logic Translation for Chemical Classification
+2612.15628 | Fri, 11 De | Reasoning About the wrong Request: Chain-of-Thought and Harm Recognition in Low-Resource African Languages
+2612.15631 | Fri, 11 De | Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation
+2612.15723 | Fri, 11 De | Teach One Model, Read It in Another: Moving Fine-Tuned Facts Between LLMs Without Training
+2612.15725 | Fri, 11 De | CoRefact: Compute-Efficient Claim Extraction from Prose, Tables, and Everything in Between
+2612.15751 | Fri, 11 De | Multi-Level Drift Consolidation for Prompt-Based Domain-Incremental Recognition
+2612.15755 | Fri, 11 De | Inter-domain Inference for Gaussian Process Variational Autoencoders
+2612.15763 | Fri, 11 De | Clustering Analysis for Error Detection in Named Entity Recognition Datasets
+2612.15769 | Fri, 11 De | Portable Units of Knowledge for Framework-Free Scientific Agent Systems
+2612.15773 | Fri, 11 De | DecisionScore: Exploring Decision Models for Summarization Evaluation
+2612.15840 | Fri, 11 De | Preserving Classifiers Across Encoder Updates Without Labels
+2612.15876 | Fri, 11 De | RoLGaL: Robust Learning for CVR Prediction via Guardrail-Guided Labeling
+2612.15894 | Fri, 11 De | Geometric Calibration for Phase-free Sensing: Correlation on Groups, Fusion on Graphs
+2612.15929 | Fri, 11 De | From Stable Semantics to Fine-grained Signals: Hierarchical Semantic Residual Learning for Scalable, Robust and Predictable Recommendation
+2612.15943 | Fri, 11 De | Look Ahead, Speak Once: Latent Reasoning Distilled from Privileged Solver Plans for Long-Horizon Visual Puzzles
+2612.15956 | Fri, 11 De | Does Answer Correctness Mean Knowledge Mastery? LLMs-Assisted Code Annotation for Knowledge Diagnosis
+2612.15964 | Fri, 11 De | BAE: Machine Translation Evaluation Beyond Semantic Adequacy
+2612.15968 | Fri, 11 De | MEMO: Memory-Guided Error Momentum for Prompt Optimization in Long-Context Reasoning
+2612.15974 | Fri, 11 De | When Logits Lie: Attacking and Defending Federated LLM Distillation
+2612.15993 | Fri, 11 De | A Geometric Lens on Cross-Corpus Transferability for Speech Deepfake Detection
+2612.15995 | Fri, 11 De | On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
+2612.15996 | Fri, 11 De | Edge-Expert VLA: Efficient Multi-View Integration for Vision-Language-Action Models
+2612.16022 | Fri, 11 De | LongCat-AudioDiT2: Unified Post-Training for Autoregressive and Non-Autoregressive Diffusion TTS
+2612.16026 | Fri, 11 De | Stand Alone, Improve Together: Distributed Error-Aware Collaborative Inference for Edge Large Language Models
+2612.16045 | Fri, 11 De | How to Train Your Recommender: Ensuring Long-term Fairness
+2612.16076 | Fri, 11 De | Video-CER: Annotation-Free Grounded Video Understanding via Counterfactual Evidence Rewards
+2612.16112 | Fri, 11 De | BRAVER: Animating RGB References into Reusable RGBA Videos
+2612.16135 | Fri, 11 De | AudioMixdown: Specialize with Multi-Reward RL, Then Distill into One Video-to-Audio Generative Model
+2612.16148 | Fri, 11 De | Adaptive Memory-Augmented Large Multimodal Model for Unified Video Segmentation and Understanding
+2612.16182 | Fri, 11 De | SEGPrompt: Structural Entropy Guided Graph Prompt Learning for Multi-Domain Pre-Training
+2612.16213 | Fri, 11 De | Early Hallucination Detection in Small Language Models via Confidence Trajectories
+2612.16219 | Fri, 11 De | LTD3: Long-Tailed Dataset Distillation with Diverse Experts
+2612.16243 | Fri, 11 De | KVCC: Compiling KV Cache Optimizations into Production Inference Engines
+2612.16283 | Fri, 11 De | Reference Contamination in Time-Series Anomaly Detection: Lessons from a 28,700-Meter Water Utility Deployment
+2612.16296 | Fri, 11 De | RoCA: Recover-or-Calibrate Ambiguity-Aware Decoding for Hallucination Mitigation in Large Vision-Language Models
+2612.16303 | Fri, 11 De | Scale or Scrutiny? Evaluating a Conversational Fact-Checking Assistant with LLM Simulators and Professional Fact-Checkers
+2612.16329 | Fri, 11 De | Changing Only the Final Selection Rule in Prompt Search: A Descriptive Study and a Preregistered Replication
+2612.16376 | Fri, 11 De | Jamming Utilization: An Evaluation Hazard in Learned Frequency-Hopping Receivers
+2612.16400 | Fri, 11 De | B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents
+2612.16435 | Fri, 11 De | Cross-Path Sub-Hierarchy Decoding with Negative Supervision for Hierarchical Text Classification
+2612.16446 | Fri, 11 De | MT-Sidon: Speaker-Activity-Guided Joint Target Speech Extraction and Restoration
+2612.16455 | Fri, 11 De | Post-hoc refinement of multi-task jet flavour tagging with auxiliary readouts
+2612.16493 | Fri, 11 De | Label-Efficient Few-Shot Adaptation of Foundation Models
+2612.16498 | Fri, 11 De | Fill in the Blanks: Efficient Cloze-Based User Profiling for Personalized Recommendation
+2612.16518 | Fri, 11 De | One Model, Two Query Worlds: Unifying Keyword and Natural-Language Query Understanding at NetEase Cloud Music
+2612.16555 | Fri, 11 De | AgeSafer: Aligning Interests and Age-appropriate Regulation in Child-oriented Trustworthy Recommendation Systems
+2612.16559 | Fri, 11 De | Small Language Models for Verified OpenQASM State Preparation
+2612.16560 | Fri, 11 De | Context-Aware Intrinsic Reward for LLM Exploration
+2612.16566 | Fri, 11 De | PhysCoder: Monocular Video-to-Simulation via Agentic Algorithm Discovery
+2612.16568 | Fri, 11 De | Beyond Asset Recurrence: Transition-Specific Evaluation for Signed Next-Basket Recommendation
+2612.16595 | Fri, 11 De | Current Data and Evaluation Practice Fail to Show Whether Content-Based Detection of LLM-Era Bots Works
+2612.16644 | Fri, 11 De | Implicit Orthogonal Routing in LoRA Merging
+2612.16645 | Fri, 11 De | Stabilization and Acceleration of Single-Observation Gradient-Free Optimization via State-Dependent Exploration and Zig-Zag Probing
+2612.16666 | Fri, 11 De | Let the Weak Judge: Annotation-Free Process Rewards for Multimodal E-commerce Relevance
+2612.16678 | Fri, 11 De | A General Framework for Premise-Centric Evaluation of Argument Strength
+2612.16705 | Fri, 11 De | The Role of Edge Geometry in Graph Neural Networks
+2612.16722 | Fri, 11 De | Mitigating Numerical Hallucinations in LVLMs via Counting-Sensitive Visual Enhancement
+2612.16726 | Fri, 11 De | When Reasoning Overrides Seeing: Diagnosing Conflicts Between Visual Evidence and Reasoning Chains in Multimodal Judges
+2612.16742 | Fri, 11 De | When the Gain Is in the Ruler: Criteria, Sampling, and Models: Quantifying Measurement Sensitivity in Post-Training and Agent Evaluation
+2612.16746 | Fri, 11 De | From Malware Functions to MITRE ATT&CK Tactics: Evaluating the Capability of Large Language Models
+2612.16751 | Fri, 11 De | The Knowledge-Context Protocol for Chemistry
+2612.16759 | Fri, 11 De | Ask Before You Guess: Using Belief Rule Bases of Expert Knowledge to Warm Start EMO
+2612.16783 | Fri, 11 De | CARE-OPD: CAlibrated Reward Extrapolation for Multi-Teacher On-Policy Distillation of Flow-Matching Models
+2612.16786 | Fri, 11 De | CAMEO: A Black-Box Behavioral Diagnostic for Evaluation-Aware Concealment in Language Models
+2612.16817 | Fri, 11 De | Off with Their Heads: A Head-Level Study of Speech SSL Spoof Detectors
+2612.16821 | Fri, 11 De | TGSA: Topology-Guided Semantic Adaptation for Zero-Shot Node Classification on Text-Attributed Graphs with LLMs
+2612.16826 | Fri, 11 De | EvidenceQuest: A Woven, Deterministically Graded Benchmark for Reproducible Evaluations of Web Agents
+2612.16828 | Fri, 11 De | CaL-VCD: Candidate-Aware Localized Visual Contrastive Decoding for Hallucination Mitigation
+2612.16834 | Fri, 11 De | Benchmarking Causal Machine Learning for Heterogeneous Dose-Response in African Smallholder Agriculture
+2612.16836 | Fri, 11 De | Cross-Measuring the Topics and Characters of Othello via Dynamic Networks
+2612.16852 | Fri, 11 De | M-EAX: Matrix-Based Edge Assembly Crossover for Hierarchical Replenishment Routing
+2612.16864 | Fri, 11 De | Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention
+2612.16905 | Fri, 11 De | Improved Cross Tokenizer Distillation via Sequence Alignment Maximization
+2612.16916 | Fri, 11 De | Benchmarking Discriminative Fine-Tuning vs. Generative In-Context Prompting for Nepali Named Entity Recognition on the EverestNER Corpus
+2612.16923 | Fri, 11 De | Cross-Lingual Parity in Candidate-Job Matching: Twin-Rank Evaluation of Multilingual Resume Retrieval
+2612.16924 | Fri, 11 De | Investigating the Usage of Auxiliary Information for Video Frame Reconstruction with Diffusion Models
+2612.16981 | Fri, 11 De | Concordia Island: A Sandbox World for Evaluating Psychology with Generative Agents
+2612.16990 | Fri, 11 De | PersistentMem: Continual 3D Memory for Long-Horizon Video World Models
+2612.17024 | Fri, 11 De | DoS-VLA: Distilling Optimized Safety Policies into Vision-Language-Action Models
+2612.17026 | Fri, 11 De | Taxonomy-Augmented Synthetic Training Improves Dense Candidate-Job Retrieval: An ESCO Fine-Tuning Study with Multi-Judge LLM Evaluation
+2612.17052 | Fri, 11 De | Diagnose Before You Distill: Few-Step World-Action Models Without Training
+2612.17062 | Fri, 11 De | From Contrastive Embeddings to Generative Manifolds: Vocabulary-Free Output Heads for Small Language Models
+2612.17066 | Fri, 11 De | Adapting Speech Foundation Models for Target-Speaker ASR via Prefix-Based Enrollment-Mixture Attention
+2612.17067 | Fri, 11 De | Consensus-Gated Lateral Prompting for Mathematical Discovery
+2612.17109 | Fri, 11 De | Coling-UniA at GermEval 2025 Shared Task on Candy Speech Detection: Retrieval Augmented Generation for Identifying Expressions of Positive Attitudes in German YouTube Comments
+2612.17122 | Fri, 11 De | When Agent Responses Shape What Follows: Safety in a Deployed AI Teammate
+2612.17143 | Fri, 11 De | Generalizing Across Networks: Evaluating Model Transferability for Intrusion Detection
+2612.17154 | Fri, 11 De | IsoCal-TTA: Label-Free Online Calibration for Test-Time Adaptation (Student Abstract)
+2612.17177 | Fri, 11 De | Cauchy-Riemann Regularization for Extrapolation and Structured Representations
+2612.17188 | Fri, 11 De | Calibrated on Average, Biased for the Class: Peer-Informed Recalibration of Knowledge-Tracing Forecasts
+2612.17201 | Fri, 11 De | RealHDR: AIGC-Synthesized Realistic Degradations and Radical-Aware DiTs for Color Historical Document Restoration
+2612.17203 | Fri, 11 De | Iterative Value-Guided Tilting for Fine-Tuning Discrete Diffusion Models
+2612.17207 | Fri, 11 De | Algebraic Velocity Fields: Structured Neural Parameterizations for Flow Matching
+2612.17231 | Fri, 11 De | Typed Plans, Lightweight Judges: Rethinking Representation and Verification in Tool-Calling Agents
+2612.17256 | Fri, 11 De | Anytime-Valid LLM Evaluation with Cost-Aware Adaptive Generation Depth
+2612.17277 | Fri, 11 De | DocTwin: A Paired, Factorized Dataset for Generative Document Forgery Detection
+2612.17284 | Fri, 11 De | Video and World Models Should Understand the Arrow of Time, but Can Secretly Cheat with Compression Artifacts Instead
+2612.17285 | Fri, 11 De | Do Generators Think in Pixels? Locating Reasoning in Image and Video Generators
+2612.17303 | Fri, 11 De | Random Splits Overstate Knowledge Tracing
+2612.17306 | Fri, 11 De | Smoke on the AI Waters: Benevolent Intentions, Unintended Consequences. A Perspective on AI Alignment through Representational Shifts
+2612.17319 | Fri, 11 De | On-Policy Self Distillation As Automatisation: When and Why Thinking Collapses in Reasoning Models
+2612.17324 | Fri, 11 De | PhysHow: Grounding Procedural Knowledge into Physical Experience
+2612.17336 | Fri, 11 De | Agentic Video Motion Editing with Point Tracks
+2612.17343 | Fri, 11 De | SoundingBoxes: What, When, and Where Sounds Occur in Videos
+2612.17344 | Fri, 11 De | SoPhy: Physically Plausible Video Generation via Self-Distillation
+2612.17348 | Mon, 14 De | The Answer Is Always First, and That Is Where Small Models Are Weakest: Position Bias in LLM Tool Selection on MetaTool Task2
+2612.17352 | Mon, 14 De | An Empirical Study of Intersectional Fairness and Bias Mitigation in Job Recommendation Systems
+2612.17355 | Mon, 14 De | Beyond Behavioral Similarity: DecisionCentered Evaluation of Student Simulation
+2612.17374 | Mon, 14 De | Inverse Student Simulation for Validating Structured Student-State Representations
+2612.17389 | Mon, 14 De | Evaluation Choices Account for the Reported Edge of an LLM Trading Pipeline
+2612.17391 | Mon, 14 De | A Qualitative Study of Ethical Practices in Production Machine Learning Systems
+2612.17400 | Mon, 14 De | Modelling Systemic Effects of Detecting and Reclassifying Under-Triaged Patients in a Pediatric Emergency Department
+2612.17432 | Mon, 14 De | Automatic Rule Generation for Network Intent Assurance Using Decision Trees
+2612.17434 | Mon, 14 De | Deep Learning-Based Detection of Prompt Injection Attacks in Turkish Inputs
+2612.17455 | Mon, 14 De | Classifying and Explaining Treatment Access for Children with Visual Disability in India: A Machine Learning and Fairness Auditing Study
+2612.17464 | Mon, 14 De | MaLaCo: Masked Latent Completion for Efficient Generative Recommendation
+2612.17467 | Mon, 14 De | DSALT: Sparse Attention with Adaptive Windows and Content-Selected Landmarks
+2612.17474 | Mon, 14 De | Selective Tool-Context Calibration for MCP Agents
+2612.17476 | Mon, 14 De | SynthDocQA: Infinite Ground Truth for File-Grounded Enterprise LLM Evaluation
+2612.17480 | Mon, 14 De | On-Device Adaptation of Whisper to East African Accented English for an Offline Personal Assistant
+2612.17493 | Mon, 14 De | DAG-KBQA: Generating and Retrieving Logical Forms for Knowledge Base Question Answering via Directed Acyclic Graph Topology
+2612.17521 | Mon, 14 De | Reading the Bench: Forecasting Appellate Outcomes from Judges' Words and Voices with Large Language Models
+2612.17570 | Mon, 14 De | Evaluating Parallelism Strategies in LLM Inference via Performance Modeling and Benchmarking
+2612.17579 | Mon, 14 De | SMSPsych: Automated Multi-Label Mapping of Psychological Techniques and Factors in SMS Texts
+2612.17611 | Mon, 14 De | Factorizing Sequences for Generative Recommendation
+2612.17631 | Mon, 14 De | Hardware-Efficient Recurrent Neural Decoders for Surface Codes: Toward Real-Time FPGA Deployment
+2612.17648 | Mon, 14 De | How Widespread Is Accent-Language Confusion in MMS-LID? A Broad Sweep Across African Accents in AfriSpeech-200
+2612.17661 | Mon, 14 De | Label-Free Corrections for Embedding Routers and Decision Models
+2612.17675 | Mon, 14 De | From Performance to Decision: Evaluation, Not Architecture, Drives Virtual-Screening Conclusions
+2612.17685 | Mon, 14 De | Localized Uncertainty in LLM-Generated Code: Hidden-State Signals for Hallucination Detection
+2612.17722 | Mon, 14 De | The Arithmetic of LLM Post-Training: Merging and Distillation on a Moving Recipient
+2612.17751 | Mon, 14 De | IIT Patna at "ICDAR 2026 Competition on Information Extraction from Atomic Layer Deposition/Etching (ALD/E) Scientific Figures"
+2612.17774 | Mon, 14 De | Distilling Tabular Outlier Foundation Models into Efficient Logic Circuits
+2612.17787 | Mon, 14 De | Recovering Affective Signals in Baroque Opera: A Comparative Evaluation of Human and LLM Annotation
+2612.17802 | Mon, 14 De | Learning Gaussian mixtures with deep networks: a near optimal classification accuracy
+2612.17804 | Mon, 14 De | From Chatbot to Agent Fleet: A Deployment Pattern Taxonomy for Enterprise LLM Systems
+2612.17805 | Mon, 14 De | CLAMPS: Trans-Dimensional Uncertainty Calibration for Contact-Rich Tasks
+2612.17813 | Mon, 14 De | Planeswalkers: Grassmannian Learning for Parameter-Efficient Fine-Tuning
+2612.17837 | Mon, 14 De | Conditional Classification of Structured Light Propagating in Turbulent Media
+2612.17852 | Mon, 14 De | Interpretable Bangla Fake News Classification Using BERT and Traditional Machine Learning Approaches
+2612.17853 | Mon, 14 De | CaliDoc: Calibrated Field-Level Risk and Annotation Auditing for Document Information Extraction
+2612.17860 | Mon, 14 De | CHARMED: Coordinating Harnesses and Agentic Retrieval for Medication Recommendation
+2612.17871 | Tue, 15 De | Orbit Privacy for Markov Processes: Curvature, Mixing, and Adaptive Release Calibration
+2612.17884 | Mon, 14 De | NIQIA: A General Non-Intrusive Framework for Speech Quality and Intelligibility Assessment
+2612.17887 | Mon, 14 De | FedHyperM: Modality-Sensitive Federated Hypergraph Learning for Heterogeneous Multimodal Edge Intelligence
+2612.17917 | Mon, 14 De | QuantEL: Quantization-Informed Activation Editing Localization for Hallucination Mitigation in Quantized LLMs
+2612.17933 | Mon, 14 De | MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation
+2612.17952 | Mon, 14 De | TOAST: Requirement Compilation and Trusted Refinement against Prompt Injection
+2612.17976 | Mon, 14 De | On the Observability of Heterogeneous Federated LoRA under Secure Aggregation via Tangent-Space Error Feedback
+2612.17989 | Mon, 14 De | SplitFT: Device-Server Pipeline Parallelism for Heterogeneity-Aware Split Federated Fine-Tuning
+2612.18000 | Mon, 14 De | Logits Don't Lie: Simple Supervision Rapidly Calibrates Reasoning Models
+2612.18030 | Mon, 14 De | A Unified Reduction for Delayed Online Maximization of Structured Non-Concave Functions
+2612.18072 | Mon, 14 De | FinBERT-FOMC-Aspects: An Aspect-Conditioned Sentiment Model for the Central Bank's Growth-Employment-Inflation Dilemma
+2612.18101 | Mon, 14 De | CEMA: Cross-Entity Multimodal Alignment for Local-Life Note Retrieval at AMAP
+2612.18117 | Mon, 14 De | Beyond Recall: A Fine-Grained Multimodal Benchmark for Agent Memory across Images, Videos, and Documents
+2612.18140 | Mon, 14 De | Active Listening: Learning to Move for Embodied Target Speech Extraction
+2612.18153 | Mon, 14 De | Multi-Candidate Verbalization as a Reactive Measurement Instrument: Taxonomy, Reconciliation, and Bounds under Homogenization and Knowledge Collapse
+2612.18163 | Mon, 14 De | RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving
+2612.18167 | Mon, 14 De | MolParser-2-Evolving: A Self-Evolving OCSR System without Human Annotation
+2612.18177 | Mon, 14 De | Towards Few-Shot Sign Language Recognition
+2612.18193 | Mon, 14 De | "I Know My Method, but Not How to Show It": Human-AI Collaborative Progressive Intent Specification for Methodology Figure Authoring
+2612.18196 | Mon, 14 De | EvaMM: Relational Evidence Access in Multimodal Memory for Long-Video Reasoning
+2612.18198 | Mon, 14 De | SycoFarm: A Benchmark for LLM Sycophancy on Agricultural Knowledge
+2612.18206 | Mon, 14 De | Evaluating Cross-Lingual Transfer of Pretrained Speech Separation Models to Bengali Using the BanglaMix-v1 Dataset
+2612.18211 | Mon, 14 De | ObsOcc: Observation-Structured Gaussian Occupancy for Embodied Scenes
+2612.18217 | Mon, 14 De | ADMIT: Support-Gated Memory-Write Admission for Document QA Agents
+2612.18253 | Mon, 14 De | Transforming Commodity IP Cameras into Smart Biometric Vision Nodes: A Production Hybrid Edge-Cloud Architecture for Real-Time Face Recognition
+2612.18258 | Mon, 14 De | Personalising language embeddings reveals structured individual differences in how humans represent meaning
+2612.18280 | Mon, 14 De | Dynamic Edge Weight Refinement for Decentralized Optimization over Directed Graphs
+2612.18312 | Mon, 14 De | Adaptive-TIR: Mitigating Tool Overuse in Tool-Integrated Reasoning through Latent Knowledge Probing
+2612.18322 | Mon, 14 De | ProtoQPM: General, Backbone-Aligned Prototypes for Globally Interpretable Image Classification
+2612.18356 | Mon, 14 De | Beyond Outcome: Trajectory-Driven Prompt Optimization via Multi-Dimensional Rewards
+2612.18376 | Mon, 14 De | Calibrating the weight of normal and abnormal findings in radiology report evaluation
+2612.18410 | Mon, 14 De | Towards Fully Automated Peer Review? Evidence from ICLR 2026 on How LLM Use Is Reshaping the Knowledge Politics of Peer Review Processes
+2612.18421 | Mon, 14 De | ArchaeoRestore: 3D Archaeological Restoration via Text-Guided Video Generation
+2612.18432 | Mon, 14 De | LedgerSVG: Requirement-Ledger Evaluation for Broad-Coverage SVG Generation and Stateful Editing
+2612.18440 | Mon, 14 De | How Does Context Reach the Decision? A Mechanistic Analysis of LLM-based Entity Disambiguation
+2612.18447 | Mon, 14 De | Temporal Dynamics of Topical Relevance
+2612.18466 | Mon, 14 De | Active Preference Learning Under Deployment Shift and Ties
+2612.18500 | Mon, 14 De | EO-DINO: Self-Distillation with No Labels for Earth Observation
+2612.18514 | Mon, 14 De | Who Punishes LLM Alignment? User Characteristics and the Evaluation of Ethical Response Refusals
+2612.18531 | Mon, 14 De | Edge-Authored, Cloud-Advised: Sparse Candidate Guidance for Collaborative LLM Decoding
+2612.18566 | Mon, 14 De | Beyond Arithmetic Averaging: Comparator-Aware Evaluation of Adaptive Routing for Wearable Heart-Rate Estimation
+2612.18572 | Mon, 14 De | Certified Frame Pruning for CTC-Based Speech and Text Recognition
+2612.18583 | Mon, 14 De | Reading the Chat Room: Classifying Intents within an Irish Casual Football Community for Use in Automated Admin
+2612.18589 | Mon, 14 De | REGENUI-BENCH: Evaluating Elicitation and Revision in Generative Interfaces
+2612.18611 | Mon, 14 De | No Words Needed: Automated Semantic Prompt Injection via Text-Free Images
+2612.18615 | Mon, 14 De | DECODE: Decoupling Unpredictable Content from Drift in Self-Distillation for Long Autoregressive Video Generation
+2612.18618 | Mon, 14 De | AI-Augmented Human Collaboration: A Field Experiment in Meeting Intentionality
+2612.18630 | Mon, 14 De | musicspace: Interactive Visualization of Music Recommendation Embedding Spaces
+2612.18644 | Mon, 14 De | A Two-Axis Evaluation Metric for Trustworthiness in Sparse Autoencoders for Mechanistic Interpretability
+2612.18660 | Mon, 14 De | Towards reliable label-free performance estimation under distribution shift
+2612.18661 | Mon, 14 De | From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars
+2612.18687 | Mon, 14 De | FluxLoRA: Flux-Limited Dynamical Low-Rank Adaptation under Noisy Pseudo-Labels
+2612.18712 | Mon, 14 De | AAFT: Anatomy-Aware Federated Fine-Tuning for Communication-Efficient VLM Adaptation
+2612.18742 | Mon, 14 De | Evaluating LLM Translation into First-Order Logic: Surface Similarity and Prover Accuracy
+2612.18750 | Mon, 14 De | User Satisfaction with a Production-Grade Generative AI Copilot in Well Construction: Evidence from a PLS-SEM Field Study
+2612.18756 | Mon, 14 De | MechAudit: Mechanistic Auditing of Gender Bias in AI-assisted Asylum Adjudication using Sparse Autoencoders
+2612.18759 | Mon, 14 De | Hybrid AI Content Produces a Confidence Accuracy Inversion
+2612.18774 | Mon, 14 De | The Language Energy Tax: Tokenization, Prompt Language, and Inference Cost in Multilingual LLMs
+2612.18807 | Mon, 14 De | Axiomatic Bridge Worlds: A Resource for Evaluating Conceptual Bridge Formation in Large Language Models
+2612.18822 | Mon, 14 De | When Do Unlabeled States Improve Markov Prediction?
+2612.18826 | Mon, 14 De | Automated Brand Impersonation Detection through Proactive Domain Discovery and AI-Assisted Classification
+2612.18832 | Mon, 14 De | VoiceJudge: Human-Aligned Reward Models for Multidimensional Speech Evaluation and Post-Training
+2612.18837 | Mon, 14 De | Distinguishing Abstraction from Withholding in LLM Agent Privacy Evaluation
+2612.18838 | Mon, 14 De | CoreEnt: Semantic Coreset Construction for Entity Summarization in Knowledge Graphs
+2612.18876 | Mon, 14 De | Region-Graph Optimal Transport Routing for Mixture-of-Experts Whole-Slide Image Classification
+2612.18882 | Mon, 14 De | Beyond Better Algorithms: A European Perspective on AI Deployment for Distributed Energy Systems
+2612.18928 | Mon, 14 De | Agentic Intelligence at the Edge: Lifecycles, Orchestration, and System-Level Challenges
+2612.18949 | Mon, 14 De | When Should a NOVA Classifier Abstain? Benchmarking Model Uncertainty Against Expert Disagreement
+2612.18963 | Mon, 14 De | Keep the Receipts: A Justification Ledger Helps Open LLMs Approach Frontier Performance on Dialogue Revision
+2612.19017 | Mon, 14 De | Mathematica Incognita: Characterizing Open-Ended Mathematical Exploration in Language Models
+2612.19055 | Tue, 15 De | Conceptualizing the Conditions for Generative AI to Learn Implicit Knowledge -- Using the Example of Vibe Coding and Debugging
+2612.19066 | Tue, 15 De | An Integrated Text Mining Framework for Crime Intelligence Extraction from Multi-Source Online News Reports in Nigeria
+2612.19068 | Tue, 15 De | Sorting, Not Calibration: A Price-Blind Comparison of Language Models and Prediction Markets
+2612.19079 | Tue, 15 De | 1STAR: Narrative Story Structuring for Operator-Centric Interactive Video Event Retrieval System
+2612.19085 | Tue, 15 De | OneGoal: Personalized Short Video Ad Creation Aligned with Business Goals
+2612.19098 | Tue, 15 De | Superposition and Dilution of Language-Model Watermarks under Multi-Teacher Distillation
+2612.19103 | Tue, 15 De | RuqLM: What Scales in a Small Arabic Language Model? Surface Form and Lexical Diversity Saturate, Entity Persistence Scales
+2612.19130 | Tue, 15 De | Extreme Omnimodal Video Token Reduction via State-Space Scanning
+2612.19131 | Tue, 15 De | Watching More or Saying Less? Auditing a Counterfactual Reward for Video-Language RL
+2612.19143 | Tue, 15 De | ScopeGuard: Defending Vision-Language Models against Video Jailbreaks via Temporal Scoping
+2612.19163 | Tue, 15 De | JEPAGeneralist: Generalizing Action-Conditioned Latent World Models with Video Model Rewards
+2612.19168 | Tue, 15 De | Detecting Visual Prompt Injection in Vision Language Models with a Recall Guarantee
+2612.19185 | Tue, 15 De | Beyond Language Comprehension: Evaluating Linguistic and Literary Competence of Large Language Models in Punjabi Using UGC-NET Examinations
+2612.19189 | Tue, 15 De | One Detector Can Catch Them All: Unified On-device AI Audio Detection
+2612.19190 | Tue, 15 De | Promptable interactive segmentation for 3D tumour delineation: a systematic benchmark and international multi-reader study
+2612.19194 | Tue, 15 De | Where Does the Entropy Go? An Entropy Ledger for Reinforcement Learning with Verifiable Rewards
+2612.19200 | Tue, 15 De | Position: A Blueprint for the Reflect-Abstract-Integrate Architecture for Agent Self-Evolution from Production Failures
+2612.19202 | Tue, 15 De | How much ground truth does a zero-cost proxy need? A benchmark and specialization study for speech architectures
+2612.19209 | Tue, 15 De | Mitigating Overfitting in Recursive Self-Improvement via Information-Theoretic and Calibrated Semantic Verification
+2612.19212 | Tue, 15 De | Quantifying Identity Leakage in Repeated-Measurement Machine Learning
+2612.19215 | Tue, 15 De | Development and Empirical Evaluation of an LLM-Based Review Support System for University Mathematics Entrance Examinations
+2612.19230 | Tue, 15 De | cohere-transcribe-2.0: Robust speech recognition with timestamps
+2612.19275 | Tue, 15 De | Measuring Rare Events with LLM Judges: Challenges and Practical Mitigations
+2612.19281 | Tue, 15 De | SoK: Evaluation of Jailbreak Attacks on LLMs is Flawed (and How to Fix It)
+2612.19328 | Tue, 15 De | Simulating Non-Linear Epidemic Dynamics: An Agent-Based Evaluation of Intervention Strategies and Metapopulation Interactions
+2612.19362 | Tue, 15 De | Sand-shale Lithofacies Characterization with Machine Learning Using Well-logs and Seismic Post-Stack Attributes: Application to an underground thermal energy system in Utrecht
+2612.19407 | Tue, 15 De | When Do Redundancy Diagnostics for Frozen Representations Agree? A Preregistered, Cross-Domain Evaluation and a Shared Failure Mode
+2612.19448 | Tue, 15 De | Disagreement in, Disagreement Out? Uneven Downstream Effects of Harm Classifier Differences
+2612.19471 | Tue, 15 De | The Commitment Tail: Do In-Flight LLM Requests Need Rescue When an Edge Digital Twin Goes Stale?
+2612.19516 | Tue, 15 De | Martelo-1: A Small Decision Model for Brazilian Portuguese
+2612.19552 | Tue, 15 De | Towards Empathetic AI: MITI-Guided Evaluation of Large Language Models for Motivational Interviewing
+2612.19560 | Tue, 15 De | SAFIB: Spectral Adaptive Fusion with Information Bottleneck for Incomplete Multimodal Recommendation
+2612.19570 | Tue, 15 De | Evidence-Gated Lifecycle Decision Framework for LoRA Adapter Ecosystems
+2612.19580 | Tue, 15 De | A Constraint-Aware Decision Framework for Resource-Efficient SLM Fine-Tuning
+2612.19604 | Tue, 15 De | MovingListenerBench: Spatial Audio Reasoning When the Source, the Listener, or Both Move
+2612.19637 | Tue, 15 De | Identity Lives in the Task Outputs: Measuring Re-identification Risk in Multitask Face and Body Embeddings
+2612.19665 | Tue, 15 De | Delay-Aware Online Distillation Scheduling for Continual Adaptation of Edge LLMs
+2612.19667 | Tue, 15 De | Narratives as Guidance Paths: Interest Elicitation for Proactive Recommendation
+2612.19669 | Tue, 15 De | Not All Labels Need the Same Semantics: Label-Aware Semantic Anchoring for Heterogeneous Graph Multi-Label Classification
+2612.19719 | Tue, 15 De | Validation-Selected Post-Hoc Calibration of Joint Crash Risk in Multi-Asset Scenario Generators
+2612.19725 | Tue, 15 De | Dynamic Model Placement for Edge LLM Inference: Benefits and Operating Limits
+2612.19728 | Tue, 15 De | Collaborative Token Reduction with Reconstruction Distillation for Vision Transformer
+2612.19731 | Tue, 15 De | A Calibrated Canary: Per-Input Verification for Sub-8-Bit KV Compression in On-Device Agents
+2612.19753 | Tue, 15 De | TutorStress: Stress-Testing LLM Teachers' Instructional Competence, Emotional Support, and Professional Boundaries with Dynamic At-Risk Students
+2612.19762 | Tue, 15 De | Whose Rule Is It Anyway? Shared Labels Mix and Names Separate Source-Specific Rules in In-Context Learning
+2612.19764 | Tue, 15 De | Kerf: Paired Evaluation of Early Stopping and Trajectory-Specific Timing in Reasoning Models
+2612.19766 | Tue, 15 De | FacetRec: Composing Preference Facets for Sequential Recommendation
+2612.19824 | Tue, 15 De | Tracking Evolving Needs: Discovering and Naming Dynamic Intents in Customer Service Dialogues
+2612.19841 | Tue, 15 De | Lim-PO: Replacing Reinforcement Learning with Fine-Tuning for Generative Recommendation
+2612.19853 | Tue, 15 De | APEX: Adaptively Balancing Off-Policy Guidance and On-Policy Exploration for LLM Reasoning
+2612.19919 | Tue, 15 De | LatentCycle: Multi-Step Correspondence Guidance for Coherent Video Generation
+2612.19921 | Tue, 15 De | Predictive Sparse Autoencoders: A JEPA Objective for Mechanistic Interpretability of Time-Series Foundation Models
+2612.19987 | Tue, 15 De | DocRLVR: Self-Supervised Reinforcement Learning with Verifiable Rewards for Long Document Understanding
+2612.19990 | Tue, 15 De | Can Video Generation Models Really Learn to Reason?
+2612.20018 | Tue, 15 De | Attention to Sign: Multilingual Transfer Learning for Low-Resource Khmer Sign Language Recognition
+2612.20019 | Tue, 15 De | Findings of the SIMBig 2026 Shared Task on Automatic Speech Recognition and Language Resources for Indigenous Languages of South America
+2612.20045 | Tue, 15 De | Casual Queries, Formal Documents: Register Mismatch and Query-Centred Hubs in Dense Retrieval
+2612.20095 | Tue, 15 De | PrefGUI: Evaluating Preference-Conditioned Selective Information Use in Mobile GUI Agents
+2612.20127 | Tue, 15 De | SceneVAU-Bench: Benchmarking Scene-Specific Video Anomaly Understanding
+2612.20129 | Tue, 15 De | Sindhi-English Conversational Parallel Corpus for Low-Resource Neural Machine Translation
+2612.20160 | Tue, 15 De | Pose Is Not All You Need: Task-Adaptive Perception Routing and Conformal Distillation for Animal Behavior
+2612.20173 | Tue, 15 De | Fine-Tuning Orpheus-3B for Tajik Speech Synthesis
+2612.20219 | Tue, 15 De | U-tagging: Estimating & Communicating Claim-Level Uncertainty in Language Models via Markup
+2612.20240 | Tue, 15 De | BHASHAVEDA: Benchmarking Cultural Knowledge and Contextual Understanding Across Languages
+2612.20252 | Tue, 15 De | From ICL to SFT: Rethinking Workload-Adapted Enterprise NL-to-SQL with Fine-Tuned SLMs
+2612.20324 | Tue, 15 De | Why Use Rollouts Only Once? Encore: Efficient On-Policy Distillation with Anchored Rollout Reuse
+2612.20370 | Tue, 15 De | RhetoriFact: Disentangling Rhetorical Invariance and Factual Discrimination in Evidence-Grounded LLM Judges
+2612.20371 | Tue, 15 De | Right Name, Wrong Address: VLMs Look Up Knowledge by What They See, Not What They Say
+2612.20402 | Tue, 15 De | CircuitPERTURB: certifying circuit claims in LLMs beyond their prompt set
+2612.20419 | Tue, 15 De | Conditional Benefits of Pretraining for Seismic Monitoring: A Systematic Evaluation
+2612.20437 | Tue, 15 De | InfraMaint: Can Coding Agents Maintain Low-Resource AI Infrastructure?
+2612.20439 | Tue, 15 De | Scaling Fleet-Wide Network Configuration Review with a Deployed Multi-Agent LLM Rule-Authoring System
+2612.20468 | Tue, 15 De | Towards Edit-Adapted LLMs: Learning to Use Edited Knowledge for Multi-Hop Reasoning
+2612.20515 | Tue, 15 De | Learning Spectrally Expressive Music Representations through Frequency-Dependent and Structure-Preserving Spectrogram Modeling
+2612.20518 | Tue, 15 De | Anytime-Valid Off-Policy Evaluation for Large Language Models
+2612.20549 | Tue, 15 De | ClusterEncoder: Structured Latent Representation Learning for Memory-Centric and Compute-in-Memory AI Architectures
+2612.20590 | Tue, 15 De | Learning Multi-View Structured Prediction via Graph Proxy Networks
+2612.20609 | Tue, 15 De | LISTEN: A General Listwise Speech Reward Model with Test-Time Position Debiasing
+2612.20611 | Tue, 15 De | Narrowing the Sequential Calibration Gap from Both Sides
+2612.20624 | Tue, 15 De | Sharing Random Ranks for Label-efficient Evaluation of Neural Networks
+2612.20648 | Tue, 15 De | Named Entity Recognition for Saraiki with Multilingual Transformers
+2612.20675 | Tue, 15 De | Where Pashto ASR errors come from: read versus unscripted speech, variety, orthography and script
+2612.20681 | Tue, 15 De | SSGM: A Framework and Evaluation Protocol for Governed Memory in Agentic AI Systems
+2612.20727 | Tue, 15 De | Domain-Specific Robustness Evaluation of Vision-Language Models
+2612.20728 | Tue, 15 De | Keep Defeating Defaults? An Update to a Worrying Analysis of Reproducibility and Progress in Recommender Systems
+2612.20735 | Tue, 15 De | EROW: Scrubbing-Resilient On-Device Watermarking for Classification and Language Models
+2612.20738 | Tue, 15 De | Extracting Token-Level Rules from Frozen Transformers with BP-SOM
+2612.20774 | Tue, 15 De | Swiss-Bench PII (SBP-004): HelveticPII, a Multi-Layer Benchmark for Offline Multilingual Swiss Document Redaction Beyond Flat-Text NER
+2612.20777 | Tue, 15 De | SVI-Bench: Evaluating Human-Perceived Interaction Trajectories in Streaming Video Systems
+2612.20803 | Tue, 15 De | One Model, Two Failure Modes: Near-Orthogonal Hallucination Directions in Large Vision-Language Models
+2612.20814 | Tue, 15 De | Improving Autoencoder Performance on Sparse Binary Data through Sparsity-Aware Loss Functions
+2612.20818 | Tue, 15 De | Evaluation Framework of Mathematical Reasoning in Vision and Language Models
+2612.20834 | Tue, 15 De | Retrieval-Optimal is not Knowledge-Optimal: Disentangled Agentic Search with Confidence Shaping
+2612.20858 | Tue, 15 De | Evaluating the Stability of Feature Attributions Beyond F1 Scores in Dry Bean Variety Classification
+2612.20878 | Tue, 15 De | DIGE: Granularity-Decoupled On-Policy Distillation for Reasoning Tasks
+2612.20909 | Tue, 15 De | TopoSID: Topological Pairwise Alignment for Semantic ID in Generative Recommendation
+2612.20913 | Tue, 15 De | InVEST: Steering from Internal Visual Evidence to Mitigate Hallucinations in Large Vision-Language Models
+2612.20925 | Tue, 15 De | GeoReact: Learning and Evaluating Geometry-Conditioned Physical Video Continuation
+2612.20940 | Tue, 15 De | CRAFT: Correcting Credit Misattribution through Structure-Guided Reallocation for Feature Selection in Recommender Systems
+2612.20962 | Tue, 15 De | QVăn-30B: A Unified Bidirectional Vietnamese Speech, Historical Woodblock Vision, and Chu Nôm Cultural Heritage Model
+2612.20963 | Tue, 15 De | Dust: Small Open Models That Write 3D Assets as Code
+2612.20973 | Tue, 15 De | Causal Discovery with Metadata-Informed Latent Types
+2612.20996 | Tue, 15 De | Audio Event Retrieval using Latent Sparse Terms
+2612.21021 | Tue, 15 De | State Tracking and Decision Reliability in Small Language Models: Evidence from Multi-Turn Graph Tasks
+2612.21028 | Tue, 15 De | DGTE: Depth-Aware Geometry Learning for Self-Supervised Taxonomy Expansion
+2612.21047 | Tue, 15 De | Automating Combinatorial Optimization Knowledge Transfer with LLMs
+2612.21048 | Tue, 15 De | MELP: Multi-encoder fusion with linear projections for cross-lingual and gender-constrained face-voice association
+2612.21094 | Tue, 15 De | SCALE Catalysis: A Community Framework for Evolving Knowledge
+2612.21096 | Tue, 15 De | Neural Certificate Distillation
+2612.21129 | Tue, 15 De | Evaluating AI Assistants for Scientific Computing with Archi
+2612.21166 | Tue, 15 De | MAGIA: An Open-Source Mesh-of-Tiles Platform for Edge Physical AI
+2612.21169 | Tue, 15 De | Is it "the student" or "the misconception"? Scaling feedback with large language models and examining when it helps
+2612.21192 | Tue, 15 De | Distilling Small Query Planners for Catalog Search: What Should the Training Data Contain?
+2612.21195 | Tue, 15 De | GenMarketBench: A Leakage-Safe Benchmark for Evaluating Generative Market Models under Unseen Crises
+2612.21220 | Tue, 15 De | Same-Meaning Marker Redraws and Image Transformations in Mammography Classifiers: An Exploratory Paired Audit on CBIS-DDSM
+2612.21229 | Tue, 15 De | Does Better Rationale Generation Improve Classification? Context-Aware Fusion and Dual-Head Reasoning Distillation for Small Language Models
+2612.21233 | Tue, 15 De | A Bayesian-Neural Small Area Estimation Framework for Food Crisis Forecasting with High-Frequency Household Surveys
+2612.21269 | Tue, 15 De | Beyond the Verdict: Strengthening LLM Code Judges with Specification-Driven Evidence
+2612.21285 | Tue, 15 De | Trust-Aware Recommenders in Multi-Armed Bandits
+2612.21287 | Tue, 15 De | KC-Kit: Refining Knowledge Components with Testable Natural-Language Rules
+2612.21325 | Tue, 15 De | Safe Crowd Redistribution Decisions from IoT People Counts with Integrity Monitoring and Guarded LLM Agents
+2612.21339 | Tue, 15 De | Combining Linguistic Priors and Semantic Constraints for Low-Resource Swahili Speech Recognition
+2612.21367 | Tue, 15 De | EchoSeal: Robust Message-Conditioned Generative Speech Watermarking across Frozen Neural Vocoders
+2612.21381 | Tue, 15 De | Structured Category-wise Selective On-Policy Distillation
+2612.21382 | Tue, 15 De | Preprint Open AIRun: A Production Framework for Failure-Driven MCP Tool Evolution
+2612.21383 | Tue, 15 De | One Adapter per Token: Plug-and-Play Multi-Concept LoRA Composition on Multimodal Diffusion Transformers
+2612.21394 | Tue, 15 De | Selective, Movement-Specific Karate Feedback: A Small-Data Machine-Learning Case Study
+2612.21429 | Tue, 15 De | LangState: Evaluating What Multilingual Agent Memory Keeps After a Correction
+2612.21432 | Tue, 15 De | Subtext: Condensing and Serving Knowledge for Data Agents at Tencent WeData
+2612.21442 | Tue, 15 De | Shield-Jev 1.0: A Calibrated Enterprise Risk Decision Model
+2612.21445 | Tue, 15 De | Beyond Coding Agents: Deploying LLM Agents for Production Operations at WhatsApp
+2612.21451 | Tue, 15 De | Latent Readouts for LLM-Based Recommendation
+2612.21479 | Tue, 15 De | Write Before You Evict: Constant-Memory Streaming with a Causal Path to Old Content
+2612.21490 | Tue, 15 De | A Framework for Legal-Intent-Aware Retrieval and Agentic Source Selection
+2612.21493 | Tue, 15 De | RACER: Role-Aligned Construction for Exploration Rules in LLM Agents
+2612.21511 | Tue, 15 De | Did Your Agent Tell You? Evaluating Deviation Disclosure in LLM Agents
+2612.21520 | Tue, 15 De | When Stable Explanations Disagree: Disentangling Within-Model an Cross-Model Shap Feature Ranking Stability in Tabular Classification
+2612.21529 | Tue, 15 De | SteerNavy: A Small Navigator That Learns When to Accept and How to Repair LLM Reasoning
+2612.21552 | Tue, 15 De | When Does Intrinsic Identity Bias Become Output-Level Bias? Tracing and Detecting Bias Propagation in Large Language Models
+2612.21562 | Tue, 15 De | SAEVoting: Auditable Feature-Level Cross-Lingual Safety Alignment via Sparse Autoencoders
+2612.21563 | Tue, 15 De | Enhancing Zero-Shot Intention Decoding by Focusing on the Speech Planning Phase
+2612.21571 | Tue, 15 De | SameAs Is Not Enough: Relational Role-Guided Message Passing for Entity Alignment Foundation Models
+2612.21573 | Tue, 15 De | HabitSim: Habit-Aware LLMs for User Simulation in Short-Video Recommendation
+2612.21580 | Tue, 15 De | Build on Recall: Query-reusable Just-in-Time Construction for On-Device Agent Memory
+2612.21585 | Tue, 15 De | How Many Human Approvals Can an LLM Guardrail Save? A Case Study on Production Agent Logs
+2612.21601 | Tue, 15 De | Models Seeing Red: Causal Evaluation of Model Capabilities Using Label Randomization with an Application to VLMs
+2612.21616 | Tue, 15 De | Beyond Marginal Calibration in Gaussian Inverse Problems for Slice-Wise Reconstruction
+2612.21617 | Tue, 15 De | Beyond Teacher Preference: Adapting On-Policy Distillation to Student Capability
+2612.21623 | Tue, 15 De | One Rollout Is Enough: Offline On-Policy Distillation for Vision-Language Models
+2612.21640 | Tue, 15 De | VIC-HTN: Verifiable Intent Compilation with LLMs as Untrusted Parsers
+2612.21657 | Tue, 15 De | Learning Which Geometric Freedoms to Release: Observation-Conditioned Parsimony for Few-Shot Homography and RPC Estimation
+2612.21664 | Tue, 15 De | Fish Audio Realtime1-Mini Technical Report
+2612.21668 | Tue, 15 De | Feature Space Decoupling and Calibration Re-weighting for Cold-Start Exemplar-Free Class-Incremental Learning
+2612.21696 | Tue, 15 De | Return of the Graph: Cost-Effective Large-k ANNS for Production Search and Recommendation
+2612.21785 | Tue, 15 De | Mining Sparse Intent Prototypes from Desktop Activity for Proactive Agent Intervention
+2612.21787 | Tue, 15 De | Personalized Visual Representation Alignment for Generative Multimodal Recommendation
+2612.21797 | Tue, 15 De | From Retrieval to Prompt Construction: Diagnosing Information Loss in Single-Pass Bug Fixing
+2612.21810 | Tue, 15 De | BAEmpEval: A Framework for Probing Large Audio Language Models on Multidimensional Empathetic Response Assessment
+2612.21820 | Tue, 15 De | Encoded but Not Express: Probing Subtle Speech-Conditioned Emotion in Large Audio Language Models
+2612.21835 | Tue, 15 De | ADE: A Validation-Free Method for Evaluating Generalizability in Vertical Federated Learning
+2612.21852 | Tue, 15 De | Retrieve, Read, or Reason? Dynamic Action Trajectory Optimization for Multimodal Document Understanding
+2612.21859 | Tue, 15 De | MapSearchBench: Evaluating and Enhancing LLMs for Intelligent Map Search with Real-World User Interactions
+2612.21861 | Tue, 15 De | Dual-Coordinate Temporal Evidence Calibration for Multivariate Time-Series Anomaly Detection
+2612.21865 | Tue, 15 De | Enhancing Transition Pattern Memorization and Generalization in Generative Recommendation
+2612.21877 | Tue, 15 De | Beyond Concatenation: Cross-Modal Attention with Gated Fusion and Transformer Encoders for Urdu Multimodal Hate Speech Detection
+2612.21896 | Tue, 15 De | BED: Boundary and Expansion Driven Framework for Accelerating Speech Generation
+2612.21914 | Tue, 15 De | When Seeing Overrides Hearing: Mitigating Visual Dominance and Cross-Modal Hallucination in Audio-Visual LLMs
+2612.21921 | Tue, 15 De | Fish Audio Automatic Turn Detection Technical Report
+2612.21944 | Tue, 15 De | When Does Structure Earn Its Cost? Graph Paths, Model-Guided Flat Search and the Judge in Multi-Hop Fact-Checking
+2612.21959 | Tue, 15 De | Auditing Rank-Based Evaluation with Finite Reference Banks
+2612.21995 | Tue, 15 De | From OWL to Wikibase: Remodelling, Migration and Rule-Based Validation of a Knowledge Graph for Mathematical Models
+2612.21999 | Tue, 15 De | A Second Opinion for Memory: Label-Free Error Stratification and Selective Repair for Long-Term Conversational Agents
+2612.22000 | Tue, 15 De | Rescuing Zero-Gradient Groups in Agent Reinforcement Learning through Execution-Certified Hindsight Relabeling
+2612.22026 | Tue, 15 De | The role of failure and tacit knowledge in scientific research
+2612.22028 | Tue, 15 De | No Labels, Some Problems: Continual Adaptation in Data Streams with Label Proportions
+2612.22030 | Tue, 15 De | Beyond Pooled AUC: Diagnosing Label Circularity, Background Dilution, and Low-FPR Calibration Collapse in LOTL Telemetry
+2612.22051 | Tue, 15 De | Encode to Decode: Scalable Knowledge Graph Foundation Models from Embedding Models
+2612.22057 | Tue, 15 De | Efficient Layer Selection and Downstream Architecture Comparison for Frozen SSL-Based Cross-Corpus Speech Emotion Recognition
+2612.22090 | Tue, 15 De | Evolving Structural Unfairness Diagnosis in Dynamic Recommendation Graphs via Counterfactual Learning
+2612.22130 | Tue, 15 De | Probing the DistPFN methods for mitigating label shift
+2612.22157 | Tue, 15 De | COHPB: Blocking Hallucination Propagation via Counterfactual-Guided Attention Interventions in Multimodal Large Language Models
+2612.22270 | Tue, 15 De | Automated Knowledge Graph Construction for Job Recommendation
+2612.22271 | Tue, 15 De | Plan Before You Deploy: Simulating KV-Cache Management in LLM Serving
+2612.22287 | Tue, 15 De | Task-State-Free Class-Incremental Learning via Structured Core Evolution
+2612.22311 | Tue, 15 De | Zero-Shot Logical Reasoning for Arbitrarily Structured Queries on Knowledge Graphs
+2612.22335 | Tue, 15 De | StructReveal-Bench: Evaluating Evidence-Aware Claim Adjudication with Selective Visualization in Data Agents
+2612.22364 | Tue, 15 De | Evaluation of Multilingual Competence in Multi-Turn Instruction Following for Low-Resource Languages
+2612.22376 | Tue, 15 De | HyMFU-Net: Fuzzy Uncertainty-Aware Hybrid Feature Fusion for Multispectral Classification
+2612.22409 | Tue, 15 De | No Forgetting to Recover: A Calibration Battery Dissolves the Apparent Training Dynamics of Iterating Judge-Label DPO
+2612.22468 | Tue, 15 De | CASCADE: Calibration-Aligned, Structure-Aware, Self-Consistent Refinement of Noisy Knowledge Graphs
+2612.22469 | Tue, 15 De | QuERA: LLM-Augmented Selective Noise Detection for Cost-Aware Knowledge Graph Quality Assurance
+2612.22471 | Tue, 15 De | Opposites Attract: Deep Graph Anticlustering for Fair Student Group Formation
+2612.22478 | Tue, 15 De | RxMAS: An Evidence-Driven Multi-Agent System for Traceable Medication Recommendation
+2612.22491 | Tue, 15 De | Divergence of Learning Dynamics and Compactification on Quiver Moduli
+2612.22508 | Tue, 15 De | Borrowing Another Model's Eyes: Zero-Shot Cross-Modal Transfer to Text-Only LLMs
+2612.22517 | Tue, 15 De | Latent Ring Inference Across Small-World Network Models
+2612.22527 | Tue, 15 De | Evaluating and Improving Search Relevance in Two-sided Marketplaces with Human-Aligned Multimodal LLMs
+2612.22542 | Tue, 15 De | Hierarchical LLM-as-a-Judge for Enterprise Model Governance: Risk-Aware ML Release Decisions through Context Engineering
+2612.22583 | Tue, 15 De | Social Media Analysis in the Transformers Era: Insights and Recommendations from a COVID-19 Case Study on Multilingual Sentiment Analysis
+2612.22586 | Tue, 15 De | RuleReveal: Deployment-Aware Diagnostic Benchmarks for Decision Agents
+2612.22634 | Tue, 15 De | AS1Bench: Evaluating System-One Decisions Across the Agent Lifecycle
+2612.22649 | Tue, 15 De | ALiCE: Asymmetric Encoders for Composed Image Retrieval in Locked Spaces
+2612.22655 | Tue, 15 De | FRAME: Fact-Grounded Reasoning and Arbitration for Multiple Embodied Agents on Edge Devices
+2612.22663 | Tue, 15 De | Do We Need Specialized Prompt Optimizers Anymore? A Prompt Harness for Turning Coding Agents into Prompt Scientists
+2612.22685 | Tue, 15 De | A file-level catalog of cells and test conditions for leakage-aware machine learning on public battery data
+2612.22689 | Tue, 15 De | Evaluating Recursive Self-Improvement for Agent Token Efficiency
+2612.22714 | Tue, 15 De | DEFECT: Query-Calibrated Mixed-Precision KV Cache Compression for Long-Context LLM Serving
+2612.22728 | Tue, 15 De | Adaptive Multimodal Video Retrieval under Resource Constraints for Known-Item Search
+2612.22770 | Tue, 15 De | TEMPO-P: Evidence-Aware Temporal Path Optimization for Ordered Multimodal Event Retrieval in Video
+2612.22789 | Tue, 15 De | When Linguistic Annotations Hurt Downstream MT: Causal Evidence from Interlinear Glossed Bribri
+2612.22800 | Tue, 15 De | Does PROF Fix What It Claims? A Diagnostic Evaluation of Process Consistency Filtering in RLVR
+2612.22932 | Tue, 15 De | FiGen: Fine-Grained Generation for Interaction-Enhanced Pre-Ranking in Short-Video Search
+2612.22970 | Wed, 16 De | Pushdown Is Not Free: A Small-Scale Measurement of Storage-Side PII Redaction in Text-Cleaning Pipelines
+2612.22996 | Wed, 16 De | What If Recommender Systems Were Circuits?
+2612.23005 | Wed, 16 De | Human-LLM Workflows in Knowledge Engineering: Patterns, Design Dimensions and Opportunities
+2612.23014 | Wed, 16 De | Understand Once, Retrieve Many Times: SAADI for Single-Pass Retrieval of Distributed Evidence in Long Documents
+2612.23017 | Wed, 16 De | W3alpha: A News-to-Alpha Benchmark for Utility-Driven Web3 Recommendation and Trading Backtesting
+2612.23020 | Wed, 16 De | OPTAgent: From Standalone Solvers to Deployment-Aware Solver Ecosystems
+2612.23045 | Wed, 16 De | AME and PETRA: A Method for Federated Engineering Data Orchestration and Drawing-Based Parameter Extraction
+2612.23053 | Wed, 16 De | Scraping with Jev: hybrid web extraction with structured decisions
+2612.23078 | Wed, 16 De | PreGuard: Pre-LLM Guardrails for Implicit Malicious Detection
+2612.23087 | Wed, 16 De | Asymmetric 2D Transform-Coding Autoencoders for Low-Compute LLM Weight Compression
+2612.23093 | Wed, 16 De | PreSight: Single-Pass Multimodal Pre-Encoding for Fast Multi-Rate Video Coding
+2612.23106 | Wed, 16 De | Would It Say That About Any System? Swap Tests Expose Generic Credit in LLM Threat-Model Evaluation
+2612.23108 | Wed, 16 De | A Unified Taxonomy and Systematic Analysis of Drift Detection Tools
+2612.23110 | Wed, 16 De | EDMA: An On-device Dynamic Neural Network Mapping Engine for Extreme-edge Accelerators
+2612.23168 | Wed, 16 De | Subliminal Learning Leaves Traceable Representations in MNIST Autoencoders
+2612.23206 | Wed, 16 De | Prompt Optimization for Decision Models
+2612.23208 | Wed, 16 De | Global Fidelity Hides Queue Churn: Evaluating Compressed Tree Ensembles for Retrospective Fraud Review
+2612.23219 | Wed, 16 De | CoCo-Alpha: Continual Co-Evolving Long-Horizon Agentic On-Policy Self-Distillation for Alpha Mining
+2612.23242 | Wed, 16 De | Sensitivity Is Not a Topic: A Topic-Decorrelated Arabic-English Benchmark for Prompt Data-Leakage Guardrails and the Shortcut It Still Contains
+2612.23249 | Wed, 16 De | Semantics from Structure: Unsupervised Representation Learning from Multi-View Images via Distillation with Feature Fields
+2612.23255 | Wed, 16 De | HIVE-FL: Interactive System-Level Design-Space Exploration for Federated Vision on Heterogeneous Edge Cluster
+2612.23275 | Wed, 16 De | Validate, Diagnose, Distill: Meaning-First Evaluation of LLM Text Simplification for Accessible Psychosocial Counselling
+2612.23279 | Wed, 16 De | AASIST4: A Large-Scale Study of Speech Deepfake Detection across Foundation Models, Data and Benchmarks
+2612.23378 | Wed, 16 De | Understanding LLM Failures in Cyberbullying Detection and Participant-Role Classification
+2612.23406 | Wed, 16 De | PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents
+2612.23455 | Wed, 16 De | Estimating counts and their uncertainty with generalized adjusted probabilistic classify and count
+2612.23469 | Wed, 16 De | Automated Monetary Policy Sentiment Index (MPSI): A FinBERT-Driven Framework for Interpreting Central Bank Communications in the United States
+2612.23471 | Wed, 16 De | Note to Self: Grounded Entity Memory for Conversational ASR
+2612.23512 | Wed, 16 De | MemForage: Learning to Forage in Structured Memory via Reinforcement Learning
+2612.23558 | Wed, 16 De | Bridge-Duplex: Bridging Semantic and Generative Streams for Full-Duplex Speech-to-Speech Dialogue
+2612.23581 | Wed, 16 De | Detecting errors in intent-and-slot extraction by small local language models with single-pass token scores
+2612.23599 | Wed, 16 De | DocsQA: A Benchmark for Documentation Retrieval and Answer Coverage in Developer Support
+2612.23623 | Wed, 16 De | RSI-Index: Large-Scale Evaluation Infrastructure for Recursive Self-Improvement
+2612.23642 | Wed, 16 De | RelGraph-Judge: Verifying Inter-Claim Relations for Long-Form Factuality Evaluation
+2612.23676 | Wed, 16 De | Unsupervised LSTM-Autoencoder for Credit Card Fraud Screening under a Fixed Review Budget
+2612.23686 | Wed, 16 De | PaRD-Act: Persona-as-Rationale Distillation for Activity-Chain Generation
+2612.23697 | Wed, 16 De | 35 Millimeters of Music: A configurable audiovisual toolbox for teaching cochlear tonotopy and nonlinearity
+2612.23759 | Wed, 16 De | SMF-Bench: Measuring and Closing the Knowledge Gaps of Large Language Models in Sheet Metal Forming
+2612.23790 | Wed, 16 De | Uncertainty-Aware Reward Modeling for Partial Label Disambiguation
+2612.23791 | Wed, 16 De | SAFER: Saturation-Aware Supervision Allocation for Feedback-Conditioned Self-Distillation
+2612.23811 | Wed, 16 De | Certified Wrong: How Knowledge Representation Shapes Cost and Silent Failure Under Drift
+2612.23818 | Wed, 16 De | Vector length shifts MTEB classification rankings under a fixed-penalty probe
+2612.23854 | Wed, 16 De | ReasAtlas: Shared Expositions as a Representation for Mathematical Knowledge
+2612.23878 | Wed, 16 De | Same Answer, Different Lesson: Defending On-Policy Distillation via Signal Decoupling
+2612.23880 | Wed, 16 De | Tacit: Learning to Learn from a Poor Gradient for Forward-Only Document Internalization
+2612.23888 | Wed, 16 De | INVAR: Randomization-Invariant Visual Representations for Zero-Shot Sim-to-Real
+2612.23914 | Wed, 16 De | A mathematical framework to evaluate Artificial Intelligence in science
+2612.23922 | Wed, 16 De | From LLM Simulations to Targeting Decisions:Cross-Group Calibration
+2612.23951 | Wed, 16 De | HistGroup: Decomposing Ranking Gains in Temporal Knowledge Graph Forecasting
+2612.23953 | Wed, 16 De | Randomized Spot Checks Certify Sparse Attention on Any Prompt Stream
+2612.24005 | Wed, 16 De | CAPE-MoE: Context-Adaptive Pooling of Experts for On-Device Language Models
+2612.24024 | Wed, 16 De | OFIM: An Optical Flow-Driven Frame Interpolation Model for Infrared-Visible Video Fusion
+2612.24028 | Wed, 16 De | PanoTVP: Panorama-Aware Text-Visual Prompt Collaboration for Open Panoramic Segmentation
+2612.24037 | Wed, 16 De | Beyond Usefulness: A Child-Rights and AI-Governance Audit of AIEdTech Tools for Teachers
+2612.24055 | Wed, 16 De | Extracting Task-Specific Submodels from Large Language Models at the Neuron Level
+2612.24056 | Wed, 16 De | From State Frames to Event Intervals: Anchor-Free 1D and 2D Heart Sound Localization with Partial-Span Auditing, Edge Trade-Offs, and Exploratory Systolic Murmur Probing
+2612.24061 | Wed, 16 De | TutorForge: Learning to Assist, Not to Tell---A Self-Calibrating Multi-Turn Tutor for the Assistance Dilemma
+2612.24085 | Wed, 16 De | From Label Smoothing to Label Relaxation
+2612.24087 | Wed, 16 De | Criterion-Level LLM Judging Improves Human Alignment in Enterprise Evaluation
+2612.24199 | Wed, 16 De | Velocity-Profile Rescheduling of Pretrained Flow-Matching Image Generators at Small Step Budgets
+2612.24258 | Wed, 16 De | Highly Efficient Cache-Compliant Sequence Labelling Using Parallel Decision Probes
+2612.24263 | Wed, 16 De | Bienenelfe-Mini: A Small Open-Weight Mixture-of-Experts Model
+2612.24285 | Wed, 16 De | Modular Representation Steering for Multi-Attribute LLM Alignment
+2612.24289 | Wed, 16 De | Pro3D-Editor++: Proactive View Grounding for 3D Editing by Reframing Video Priors
+2612.24307 | Wed, 16 De | SIEVE: Scalable Interpretability & EValuation Engine
+2612.24339 | Wed, 16 De | SODA: Learning from Annotation Disagreement for Reliable Automated Assistance in Sperm Morphology Assessment
+2612.24351 | Wed, 16 De | From Wasserstein Distances to Wasserstein Barycenters: Prediction-Space Ensembling in Set-Valued Knowledge Distillation
+2612.24366 | Wed, 16 De | HotSwap-VLM: Adaptive Token Reactivation via Dynamic Masking for Video-LLMs Under Extreme Compute Budgets
+2612.24385 | Wed, 16 De | SALTQ: Saliency-Allocated Low-Bit Trainability for Quantized LLM Fine-Tuning
+2612.24386 | Wed, 16 De | What Are We Measuring? Trivial Baselines and the Observability Ceiling in Video-Based Mind Wandering Detection
+2612.24405 | Wed, 16 De | SciHelix: Role-Aware Evidence Routing for Heterogeneous Knowledge Composition in Scientific Agents
+2612.24441 | Wed, 16 De | EgoAhead: Egocentric Human Motion Understanding with Joint Video-Motion Prediction
+2612.24442 | Wed, 16 De | From Squeezing to Grounding: Visual Guided DPO for Multimodal Hallucination Mitigation
+2612.24451 | Wed, 16 De | A Multi-Node Performance Evaluation of Shared Edge AI Inference
+2612.24460 | Wed, 16 De | Small Enough for One Core: Multilingual Streaming TTS with 4.6M Parameters
+2612.24476 | Wed, 16 De | Complete Causal Structure Identification with Background Knowledge is NP-hard in the Presence of Latent Variables
+2612.24493 | Wed, 16 De | Hypergraph Few-Shot Learning with Vertex-Hyperedge Incidence Diagnosis and Risk-Conditioned Propagation
+2612.24496 | Wed, 16 De | Vision-Language Instruction Tuning for Potato Blight Classification: From Label-Blind Observation to Differential Reasoning
+2612.24502 | Wed, 16 De | TileStream: A Codec-Guided Omni Model for Offline and Streaming Video Understanding
+2612.24503 | Wed, 16 De | Evaluating MLLM Self-Awareness via Sensorimotor Agency Matching
+2612.24571 | Wed, 16 De | RH-H3 Infinite: Real-Time and Long-Horizon Audiovisual Generation with a 33B Diffusion Transformer
+2612.24578 | Wed, 16 De | HistCaliper: A Scholar-Calibrated LLM Framework for Quantitative Historical Analysis via Idea Graph Induction
+2612.24580 | Wed, 16 De | A Machine Learning Approach to Meteorite Spectral Classification
+2612.24604 | Wed, 16 De | Scaling Laws for Speech-Only Language Models
+2612.24607 | Wed, 16 De | Done or Gone Wrong, at a Glance: An Online Judge for Closed-Loop Embodied Agents
+2612.24622 | Wed, 16 De | Repair or Recall? Measuring Document Faithfulness with Counterfactual PDF Perturbations
+2612.24635 | Wed, 16 De | Testable knowledge from past evaluations guides anomaly detector selection across processes
+2612.24647 | Wed, 16 De | A Framework for Skill Gap Detection and Training Recommendation Using Large Language Models and Reasoning
+2612.24710 | Wed, 16 De | LadderTox: Selective Context Acquisition for Data-Minimizing Inference in AI-Assisted Moderation
+2612.24715 | Wed, 16 De | Confidence-Routed Cascades From Encoders to Large Language Models for Fast Detection of Unsafe and Jailbreak Prompts
+2612.24781 | Wed, 16 De | Efficient Concept-Level Representation Learning with Cross-Document Context Awareness
+2612.24915 | Wed, 16 De | AMS-LayoutBench: Graded Physical Verification and Mismatch-Aware Evaluation of LLM Agents for Analog and Mixed-Signal Circuit Layout
+2612.24950 | Wed, 16 De | Decoding Face Verification Decisions: A Locally Interpretable Boosted Features Approach in Video Archive Documentation
+2612.25016 | Wed, 16 De | IDEdit: IDentity-Preserving Post-Training for Faithful Video Editing
+2612.25035 | Wed, 16 De | Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning
+2612.25049 | Wed, 16 De | Attributive Foundations: A Pre-Logical Theory of Attributed Structures and Lax Signature Squares
+2612.25066 | Wed, 16 De | From Judge Scores to Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics
+2612.25069 | Wed, 16 De | AnchorOpt: Structured Runtime Optimization in Agent Harnesses
+2612.25079 | Wed, 16 De | Multiscale Scientific Machine Learning Needs Scale-Resolved Evaluation and Design
+2612.25092 | Wed, 16 De | Tokenizer Choice and the Measured AdamW--SGD Gap in Small Language Models
+2612.25128 | Wed, 16 De | Hearing Notes, Missing Melodies: Why Frontier Audio Models Need Relational Pitch Geometry

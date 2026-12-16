@@ -1,0 +1,489 @@
+ 
+ CaliDoc: Calibrated Field-Level Risk and Annotation Auditing for Document Information Extraction 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Work 
+ 2.1 Uncertainty Quantification 
+ 2.2 Conformal Prediction for Document Information Extraction 
+ 2.3 Label-Noise Detection and Dataset Auditing 
+ 3 Method 
+ 3.1 Setup and Conformal Prediction 
+ 3.2 Token-Level Coverage and Why It Is the Wrong Unit 
+ 3.3 Span-Level Conformal Risk Control 
+ 3.4 The Boundary-Escape Test 
+ 4 Experiments 
+ 4.1 Datasets 
+ 4.2 Implementation Details 
+ 4.3 Main Results 
+ 4.4 Conformal Prediction Results 
+ 4.4.1 At the Operating Point of the Closest Prior Work 
+ 4.4.2 Per-Class Coverage as a Data Audit 
+ 4.5 Restoring Span Coverage 
+ 4.6 A Diagnostic with an Explicit Null 
+ 4.7 Is the Collapse Just Small Calibration Counts? 
+ 4.8 Comparison with Label-Error Detectors 
+ 4.9 Repairing SROIE: Closing the Loop 
+ 4.10 Calibration, Robustness and Uncertainty Baselines 
+ 5 Discussion and Limitations 
+ 5.1 What the Diagnostic Caught, and What It Cannot 
+ 5.2 Reading \alpha , and Consuming the Sets 
+ 5.3 Implications for Evaluation Practice 
+ 6 Conclusion 
+ Acknowledgment. 
+ References 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2612.17853v1 [cs.AI] 11 Dec 2026
+ CaliDoc: Calibrated Field-Level Risk and Annotation Auditing for Document Information Extraction
+ Mohammed Hamdan
+ Mohamed Cheriet
+ Affiliation:  Synchromedia Laboratory, École de Technologie Supérieure (ÉTS), Montréal, QC, Canada
+ Abstract
+ Conformal prediction for document information extraction is typically evaluated at the token or representative-token level. We show that such proxy-level guarantees can hide failures at the level of complete fields consumed by downstream applications: on SROIE, a LayoutLMv3-Large tagger achieves nominal token coverage at a 90% target, yet not a single complete field span is fully covered, because marginal calibration is dominated by the majority background class. We introduce CaliDoc, a calibration-and-audit framework that makes the complete field—not the token—the unit of reliability. Treating documents as exchangeable units, CaliDoc applies conformal risk control to max-token span scores at the complete-field level, bounding the expected fraction of missed fields per document. Without retraining the extractor, it improves full-span coverage and reduces span-level CovGap, at a prediction-set cost that varies across datasets. The same calibration doubles as an annotation audit: a boundary-escape test—with a conditional-randomization null, Holm familywise-error control, and document-blocked bootstrap corroboration—asks whether field escapes concentrate near boundaries, localizes annotation defects, and confirms their repair through independent re-alignment. Controlled corruption experiments characterize its detection behavior and its blind spot on short fields.
+ 1 Introduction
+ Document information extraction runs in workflows where a confident error can propagate into financial, medical, or administrative decisions. Conformal prediction (CP) provides finite-sample coverage control under exchangeability  [ 36 , 2 ] ; in document key information extraction (KIE), Rombach and Mehdiyev  [ 30 ] score the first token of each entity and report marginal coverage over entity instances.
+ The key issue is the unit of reliability . A practitioner consumes a complete field, not an isolated or representative token, and marginal coverage of either proxy does not guarantee that every token in the delivered BIO (Begin–Inside–Outside) span is covered. On SROIE, our tagger reaches 89.8\% token coverage at a 90\% target while none of the 420 gold field spans is fully covered: the threshold is sized for the O class ( 84\% of tokens), and 6 of 9 label classes receive 0\% coverage. This can happen whenever a high-support class dominates marginal calibration while complete fields need several coordinated token decisions.
+ We change the measured object rather than retrain the extractor: the document is the exchangeable unit, the risk is the per-document fraction of missed fields, and conformal risk control on a max-token span score bounds its expectation. The same calibrated threshold also audits whether escapes concentrate at field boundaries, where alignment and BIO annotation errors often appear.
+ We make three contributions. First , we show that token-level conformal guarantees can coexist with failures of complete-field reliability, motivating evaluation at the delivered field level (Section  4.4.2 ). Second , we instantiate conformal risk control at the complete-field level using a max-token span score, which turns complete-field reliability into a scalar risk-control problem without retraining the extractor (Sections  3.3 and  4.5 ). Third , we derive from the same calibrated threshold a boundary-escape audit combining conditional randomization, Holm multiplicity control, and document-blocked corroboration to localize annotation issues and validate repairs (Sections  3.4 and  4.9 ).
+ 2 Related Work
+ Layout-aware encoders jointly model text, position and image  [ 41 , 40 , 19 ] , with OCR-free  [ 22 , 23 ] and graph-based  [ 39 ] alternatives. We take the backbone as given: our contribution is what is measured and calibrated on top of it.
+ 2.1 Uncertainty Quantification
+ Temperature scaling  [ 17 ] and Monte-Carlo (MC) Dropout  [ 15 ] improve confidence estimates but guarantee no coverage; conformal prediction  [ 36 ] does, containing the true label with probability at least 1-\alpha given an exchangeable calibration set (see Campos et al.  [ 7 ] for a survey in natural language processing).
+ RAPS  [ 3 ] regularizes adaptive prediction sets (APS) toward smaller sets; Mondrian (class-conditional) CP  [ 36 ] thresholds each class separately so majority classes cannot dominate. It is data-hungry: Ding et al.  [ 11 ] show it becomes infeasible with many classes and few points each and propose clustered CP, while Ding et al.  [ 12 ] interpolate between marginal and class-conditional thresholds for long-tailed labels. We evaluate both (Section  4.7 ) against the feasibility bound n\geq\lceil(1-\alpha)/\alpha\rceil-1 , summarized by CovGap  [ 11 ] , the mean absolute deviation of class-conditional coverage from the target. Group-conditional CP goes further—simultaneous covariate-shift guarantees  [ 16 ] , overlapping label-dependent groups  [ 4 ] —the principled extension if field type were crossed with span length or document subtype; our field-conditional thresholds keep to disjoint groups. Conformal risk control (CRC)  [ 1 ] generalizes coverage to any monotone bounded loss; this is what lets us control field-miss risk rather than token coverage, and it enables the shift from proxy-level coverage to field-miss risk used here. Fisch et al.  [ 14 ] control the expected number of false positives in multi-label prediction sets—risk control over a different set-valued loss; neither their construction nor standard token CP yields a guarantee on complete BIO spans, which our max-token score obtains as a scalar problem. Also relevant: cross-conformal prediction  [ 37 ] , and temperature scaling weakening coverage when fit on the calibration set  [ 9 ] .
+ 2.2 Conformal Prediction for Document Information Extraction
+ The closest prior work is Rombach and Mehdiyev  [ 30 ] , who apply split conformal prediction to key information extraction on WildReceipt across four layout-aware backbones, scoring each semantic entity by the negated logit at its first token with a marginal guarantee over entity instances. Conformal prediction has thus already been brought to document KIE; what we change is the object that is guaranteed. Their guarantee is stated at the representative-token level, whereas we target the complete field as the delivered unit consumed by document extraction workflows, which lets us control the expected fraction of missed fields at the document level directly. Section  3.3 makes the complete field and document-level field-miss risk the guaranteed objects, scoring each span by its worst token so full-span coverage becomes a scalar conformal problem; their calibration uses one fixed 100-receipt split, ours is document-disjoint over three splits with K{=}5 cross-conformal validation on CORD. They flag per-field over- and under-coverage without class-conditional calibration as future work; field-conditional risk control is one answer, compared at their operating point in Section  4.4.1 .
+ Structured conformal prediction takes the opposite route, certifying a set of candidate structures : conformalized beam search returns sets of decoded sequences  [ 10 ] , conformal language modeling calibrates sampling and filtering over full generations  [ 28 ] , and Singer et al.  [ 33 ] build sets of entire sentence labelings for named entity recognition (NER). All require access to decoding or sampling. CaliDoc leaves the classifier and its argmax decoding fixed: SpanCRC enumerates no BIO sequences, and the output stays a single extraction with certified per-field miss risk—simpler to deploy, conservative on long fields through the max score (Section  3.3 ).
+ 2.3 Label-Noise Detection and Dataset Auditing
+ Confident learning  [ 25 ] estimates the joint distribution of noisy and true labels, and Northcutt et al.  [ 24 ] document pervasive test-set errors; Wang et al.  [ 38 ] extend this to token classification —the closest detector to ours, benchmarked in Section  4.8 with area-under-the-margin (AUM)  [ 27 ] and cartography  [ 35 ] . Within CP, Zhan et al.  [ 42 ] discard suspect instances by inductive-CP p -values, and Einbinder et al.  [ 13 ] and Sesia et al.  [ 32 ] characterize how contamination shifts coverage. That noise perturbs coverage is known; we add a diagnostic with an explicit null, which raw per-class rates cannot supply.
+ Zhang et al. have questioned these benchmarks directly, re-annotating FUNSD and CORD at word level  [ 43 ] and showing that FUNSD’s block-level annotation couples segment and entity labels spuriously  [ 44 ] —independent evidence that the defects we surface are real. RoDLA  [ 8 ] benchmarks layout analysis under perturbation and OHRBench  [ 45 ] traces OCR-error cascades; we report coverage, not only accuracy, under perturbation.
+ 3 Method
+ 3.1 Setup and Conformal Prediction
+ Given a document image and its OCR token stream, we predict a BIO tag per token and a prediction set \mathcal{C}(x) satisfying P(y\in\mathcal{C}(x))\geq 1-\alpha ; the backbone is LayoutLMv3-Large  [ 19 ] under a token-classification head. Given a calibration set \{(x_{i},y_{i})\}_{i=1}^{n} and a nonconformity score s(x,y) , conformal prediction constructs \mathcal{C}(x)=\{y:s(x,y)\leq\hat{q}\} with \hat{q} the (1-\alpha)(1+1/n) -quantile of calibration scores.
+ We implement two conformal methods: LAC   [ 31 ] (least-ambiguous set-valued classifier), with nonconformity score s_{\text{LAC}}(x,y)=1-p(y\mid x) , and APS   [ 29 ] , whose score s_{\text{APS}}(x,y)=\sum_{y^{\prime}:p(y^{\prime}|x)\geq p(y|x)}p(y^{\prime}|x) includes labels in decreasing probability order until the cumulative probability passes the threshold.
+ Post-hoc temperature scaling  [ 17 ] precedes score computation, with T fitted by negative log-likelihood on the early-stopping split—disjoint from calibration and evaluation, since fitting T on the calibration set weakens the guarantee  [ 9 ] ; fitted values are in Supplementary Sec. S1 .
+ 3.2 Token-Level Coverage and Why It Is the Wrong Unit
+ Applied to NER, both scores yield independent per-token prediction sets with coverage marginal over tokens. A practitioner consumes fields : a field is recovered only if every token of its span is correct, so token coverage 1-\alpha implies nothing about span coverage—the two can be 0.898 and 0.000 on the same data (Section  4.4.2 )—and token sets need not even be BIO-consistent.
+ 3.3 Span-Level Conformal Risk Control
+ Let a gold span be a maximal BIO segment s=(a,b,t) of field type t . Define its nonconformity score as the largest token score inside it,
+ S(s)=\max_{a\leq i 
+ (1) 
+ where g_{i} is the gold tag. The construction is deliberate: span s is fully covered at threshold \lambda iff S(s)\leq\lambda , so span coverage is a one-dimensional conformal problem—no sequence search, constrained decoding or retraining. The maximum is forced by this event rather than selected among alternatives: any score whose sub-level sets equal the full-coverage event at every \lambda coincides with S(s) . A mean or a within-span quantile certifies a different event—bounded average token error, or coverage of some fraction of tokens—not a tighter version of full-span coverage. The price is conservatism that grows with span length, since the maximum of L scores is stochastically nondecreasing in L ; field-conditional calibration absorbs the between-field part of that growth, length being largely field-determined.
+ Spans within a page are not exchangeable—one misaligned OCR line corrupts several—so split CP over spans is not licensed; the exchangeable unit is the document , and we control a risk  [ 1 ] . For calibration document j with span set \mathcal{S}_{j}\neq\emptyset , let
+ R_{j}(\lambda)=\frac{1}{|\mathcal{S}_{j}|}\sum_{s\in\mathcal{S}_{j}}\mathbf{1}\bigl[S(s)>\lambda\bigr] 
+ (2) 
+ be the fraction of its fields missed at \lambda . Each R_{j} is non-increasing and right-continuous in \lambda , bounded in [0,1] , with R_{j}(1)=0 . Setting \hat{R}(\lambda)=\frac{1}{n}\sum_{j}R_{j}(\lambda) and
+ \hat{\lambda}=\inf\Bigl\{\lambda:\tfrac{n\hat{R}(\lambda)+1}{n+1}\leq\alpha\Bigr\} 
+ (3) 
+ yields the finite-sample, distribution-free guarantee \mathbb{E}\bigl[R_{n+1}(\hat{\lambda})\bigr]\leq\alpha : on a fresh document containing at least one gold field, the expected fraction of gold fields missed is at most \alpha . Throughout, we reserve expected field-miss risk for this formally controlled quantity and full-span coverage for the empirical fraction of gold spans all of whose tokens are covered; the theorem bounds the former, not the latter.
+ Field-conditional thresholds. Applying Eq.  3 per field type t , over calibration documents containing a type- t span, gives \hat{\lambda}_{t} controlling the type- t risk on fresh documents containing that type. Prediction sets use a candidate-label rule: token i ’s set is \{y:1-p(y\mid x_{i})\leq\hat{\lambda}_{\mathrm{type}(y)}\} , with non-field labels on the pooled \hat{\lambda} . Under this rule a gold type- t span is fully covered iff S(s)\leq\hat{\lambda}_{t} : the calibrated and deployed rules coincide, and no threshold selection depends on test-time predictions. Field types with fewer than m_{0}=25 calibration spans fall back to the pooled \hat{\lambda} , mirroring the null-cluster device of clustered CP  [ 11 ] —without it, low-support fields get \hat{\lambda}_{t}=1 and the set degenerates to the full label space (the m_{0} sweep is descriptive only; Section  4.5 ). Two caveats: fallback types inherit only the pooled document-level bound, and aggregate full-span coverage under the mixed rule is empirical—the formal statements are the pooled bound and the per-type bounds for supported types.
+ 3.4 The Boundary-Escape Test
+ The same threshold supports a diagnostic. At reference threshold \tau=\hat{\lambda} (the pooled value from Eq.  3 , so no free parameter is introduced), the escape set of span s is E(s)=\{i\in[a,b):1-p(g_{i}\mid x_{i})>\tau\} , with k_{s}=|E(s)| and length L_{s}=b-a . A span is informative iff 0 
+ W_{t}=\sum_{s\in\mathcal{I}_{t}}\bigl|E(s)\cap\mathcal{B}_{s}\bigr|. 
+ (4) 
+ The test is a conditional randomization test, and we state its null exactly. Conditional on the observed (L_{s},k_{s}) of every informative type- t span, H_{0}^{t} asserts that each span’s escaped-position set is uniform over the \binom{L_{s}}{k_{s}} position subsets, jointly independently across spans; the edge count of one span is then \mathrm{Hypergeometric}(L_{s},|\mathcal{B}_{s}|,k_{s}) and W_{t} is their sum. We evaluate this product randomization null by B=5,000 Monte-Carlo draws, reporting p_{t}=(1+\#\{b:W_{t}^{(b)}\geq W_{t}\})/(B+1) . Nothing here is edge-specific: any position subset fixed independently of the escape locations yields the same conditional null with |\mathcal{B}_{s}| substituted; testing several masks enlarges the Holm family to every (field, mask) pair, and post-hoc masks are invalid ( Supplementary Sec. S5 ).
+ Cross-span independence is an assumption , not a consequence, and is in tension with our own exchangeability model: spans in one document can share a defect, which is why Section  3.3 takes the document as the exchangeable unit. We therefore pair every p -value with a document-blocked cluster bootstrap of the enrichment ratio, resampling whole documents so independence is assumed only across documents, and claim a finding only when the two agree.
+ Two dependence questions arise and stay separate. (A) Across field hypotheses , Holm  [ 18 ] controls familywise error under arbitrary dependence between valid p -values, so no model of how fields covary is needed; Benjamini–Hochberg (BH)  [ 5 ] and Benjamini–Yekutieli (BY)  [ 6 ] are reported alongside. (B) Validity of each raw p_{t} rests entirely on the product randomization null—cross-span assumption included—which no multiplicity procedure repairs; the document-blocked bootstrap corroborates under arbitrary within -document dependence but does not restore that validity. Raw p , adjusted values, B , seed, and bootstrap intervals are in Supplementary Sec. S5 . A field type is eligible only if it contributes an informative span; ineligible types are untested, never clean. Spans of length \leq 2 are a structural blind spot: every position is an edge, shifting W_{t} and its null identically. Both \tau and eligibility are invariant under the randomization (proofs in Supplementary Sec. S5 ).
+ The null is support-adaptive (few informative spans give a wide null and no rejection—the failure mode of comparing raw quantiles across classes with 8 and 2{,}400 calibration points) and difficulty-adaptive (a uniformly hard field escapes everywhere, enrichment 1.0 ). Each rejection reports W_{t}/\mathbb{E}[W_{t}] and the modal argmax label over escaped tokens: a directed repair hypothesis rather than an unlocalized alarm.
+ 4 Experiments
+ 4.1 Datasets
+ FUNSD   [ 21 ] : 199 scanned forms, 7 BIO labels, 134/15/50 . CORD   [ 26 ] : 1,000 receipts, 800/100/100 ; deriving the schema from the data yields 29 fields / 54 BIO labels, where the widely reused hardcoded 61-label list silently corrupts {\sim}5\% of tokens (Section  5.1 ). WildReceipt   [ 34 ] : 1,739 receipts, 1{,}167/100/472 , 49 BIO labels on OCR boxes (no string alignment needed). SROIE   [ 20 ] enters only as a case study (Section  4.9 ).
+ 4.2 Implementation Details
+ All four datasets fine-tune LayoutLMv3-Large with AdamW and best-checkpoint selection on a held-out early-stopping split; full hyperparameters, hardware, determinism settings, and split definitions are in Supplementary Sec. S1 . Headline metrics average over training seeds \{42,123,456\} ; ablations use the seed-42 checkpoint, and conformal coverage is additionally averaged over three calibration splits. Multi-seed reporting matters: single-seed CORD F1 spans 2.85 points ( 93.44/95.70/96.29 ) purely through early stopping firing at different epochs on a 50-document split, while LAC coverage at the 90\% target moves 0.85 .
+ Conformal splits are document-level and disjoint by construction: CORD calibrates on a dedicated 50-document split separate from its early-stopping split, with a runtime guard making calibration documents unreachable during training; FUNSD and WildReceipt use document-level 70/30 calibration/evaluation splits of the test set ( 35/15 and 330/142 documents)—valid split conformal, since no test document influenced training, early stopping, temperature, or model selection (calibrating on training documents would bias scores optimistically). Labels are word-level: each word is scored by its first subword with continuations masked, so the conformal unit is the word, L_{s} counts words, and subword expansion never enters Eq.  1 ( Supplementary Sec. S1 ).
+ 4.3 Main Results
+ The backbone is competent but not the contribution: over three training seeds, entity F1 is 95.15\pm 1.23 (CORD, full 54-label schema), 82.39\pm 0.65 (FUNSD), 94.38\pm 0.27 (WildReceipt) and 94.54\pm 0.33 (SROIE). Published FUNSD/CORD numbers rest on segment-level layout positions (every word of a segment shares one 2D box, leaking the boundaries the task asks for—“not directly comparable” to word-level work in LayoutLMv3’s own terms), so our word-level scores sit at or above the word-level range and we claim no gap to the segment-level state of the art (full comparison and caveats in Supplementary Sec. S2 ). FUNSD additionally pays a protocol cost: 15 of 149 training documents are held out for early stopping and temperature.
+ FUNSD’s weakest class is HEADER (F1 0.559 at 119 supporting tokens, versus 0.829 ( ANSWER ) and 0.854 ( QUESTION )), a combination of limited support and visual similarity to surrounding text; the full per-class breakdown is in Supplementary Sec. S2 .
+ 4.4 Conformal Prediction Results
+ At the 90\% target, token-level LAC coverage / average set size is 87.5/0.89 on CORD, 94.5/1.74 on FUNSD and 89.8/0.93 on WildReceipt (full LAC/APS grids in Supplementary Sec. S3 ); CORD’s gap survives K{=}5 cross-conformal validation  [ 37 ] to within 0.20 points, so it is a genuine calibration-to-test shift, not data reuse. More important for what follows, small average sizes hide empty sets: CORD’s 0.89 is below one because the LAC threshold falls under the top-1 probability for confident tokens— 9.9\% of tokens receive an empty set, of which 68.2\% would have been classified correctly.
+ 4.4.1 At the Operating Point of the Closest Prior Work
+ Rombach and Mehdiyev  [ 30 ] report WildReceipt at \alpha=0.02 : 98.3\% coverage over entity instances, set size 1.38 , 70\% singletons. The same construction on our probabilities gives 0.980\pm 0.002 coverage, size 1.16, 88.8\% singletons—stated, not ranked, since backbone, score, schema and calibration split all differ. The instructive part is what each unit certifies: full-span coverage at the same threshold is 0.979 here, while on SROIE at \alpha=0.10 the first-token unit attains 0.897 against 0.856 full-span, and token-marginal calibration gives the catastrophic version (0.000). The proxy-to-field distance is a dataset- and operating-point-dependent accident neither construction measures—why the delivered object should carry the guarantee.
+ 4.4.2 Per-Class Coverage as a Data Audit
+ Per-class coverage exposed a label-schema bug in our own CORD pipeline (Section  5.1 ) and, independently, the annotation noise in SROIE’s standard release; under the corrected CORD schema (44 classes, no background class) the O anomaly disappears by construction.
+ Table  1 shows the diagnostic firing on SROIE. Under a single marginal threshold ( \hat{q}=0.0056 ), coverage is 89.8\% overall—indistinguishable from the 90\% target—yet 6 of 9 label classes, including all four field-initial B- classes, are covered 0\% of the time; only O ( 84\% of tokens, 96.1\% ) and I-ADDRESS ( 95.9\% ) clear the target, because the threshold is sized for them. At the level a practitioner consumes, across 420 gold entity spans not one is fully covered (0.000 span against 0.898 token coverage).
+ Class-conditional (Mondrian) calibration repairs this, and cheaply: every class returns to 87.0 – 100.0\% at average set size 0.90, CovGap falling 71.1\to 3.4 percentage points (pp). The audit signal is the price Mondrian pays: per-class quantiles spanning a factor of 367 , from 0.0027 ( O ) to 0.9996 ( I-TOTAL ). Some of that spread is thin support—why a raw spread is a screening signal, not evidence, and why Section  3.4 replaces it with a statistic that has a null. Among the four equally-supported B- classes, B-ADDRESS demands the largest quantile, and an independent re-alignment of the official Task-3 strings (Section  4.9 ) implicates address as well: two unrelated instruments, one field.
+ Table 1 : SROIE, LAC at the 90% target, mean over 3 calibration splits.
+ Marg. cov : per-class coverage under the single marginal threshold.
+ Mond. : class-conditional calibration, repairing per-class coverage
+by spending quantiles spanning a factor of 367. 
+ Figure 1 : (a) Empirical full-span coverage at the 90\% target, mean \pm s.d. over calibration splits—not the formal guarantee, which bounds expected field-miss risk (Table  2 ). Under the token-marginal threshold none of SROIE’s 420 gold spans is covered despite 89.8\% token coverage; field-conditional SpanCRC (the mixed rule of Section  3.3 : per-type thresholds where supported, pooled fallback otherwise) returns it to 0.909 and leaves already-working datasets essentially unchanged. (b) Boundary-escape edge enrichment W_{t}/\mathbb{E}[W_{t}] for every rejected field and each dataset’s most enriched field ( Supplementary Sec. S5 ). At familywise level 0.10 the test rejects ADDRESS and COMPANY on SROIE and no eligible field elsewhere, repaired SROIE included. 
+ 4.5 Restoring Span Coverage
+ Table  2 and Figure  1 (a) apply Section  3.3 to the same probabilities; set sizes use the deployable candidate-label rule, and the formally controlled quantity is the first pair of columns. On SROIE the token-marginal threshold leaves realized field-miss risk 1.000— every gold field missed on every document—which field-conditional risk control brings to 0.091 against the \alpha=0.10 bound on its expectation; empirically, full-span coverage 0.000 \to 0.909 and span CovGap 90.0\to 2.1 pp at a +10\% set-size increase. WildReceipt is essentially free; FUNSD pays +23\% for a modest gain. CORD is our weakest case: most field types sit below the m_{0}=25 fallback, so we buy only 42.3\to 33.3 pp while set size inflates 3.2\times ( 0.90\to 2.92 ), rare fields’ large \hat{\lambda}_{t} admitting their labels into most tokens’ sets; its realized risk 0.108 sits just above \alpha on its single calibration split, consistent with a bound on the expectation over calibration draws. Sweeping m_{0}\in\{10,15,25,50\} (descriptive, not a tuning run) moves span coverage by at most 1.7 pp on CORD and 0.3 pp elsewhere ( Supplementary Sec. S4 ). The method helps in proportion to how badly the marginal threshold fails, and needs per-field spans to do so.
+ Length stratification confirms the mechanism ( Supplementary Sec. S4 ): length and span score correlate at Spearman 0.59 on SROIE (p90 span length 12 ) against 0.04 on WildReceipt (spans \leq 2 ). Calibrating the pooled threshold on alternative span scores lands each near its own event while abandoning the delivered one: on SROIE the mean-score rule gives 0.762 true full-span coverage and 0.238 realized document risk, against 0.114 under the max. CORD’s set-size cost has a repair that keeps a guarantee: fixing a per-field threshold shape   [ 12 ] on half the calibration documents and choosing the interpolation level by CRC on the other half retains the finite-sample pooled document-level bound (Proposition 3, Supplementary Sec. S4 ) while removing the set-size cost—realized risk 0.035 at \alpha=0.10 , span CovGap 33.3\to 18.4 pp at set size 1.12 instead of 2.92, no empty sets. Its price is conservatism where calibration documents are few (FUNSD); a field-conditional guarantee is not provided.
+ None of this is specific to the backbone scale or the calibration protocol. LayoutLMv3- Base under the identical protocol reproduces the SROIE collapse on all three training seeds—near-nominal token coverage, zero fully covered spans, risk 1.000 repaired to 0.099\pm 0.002 , the audit rejecting only ADDRESS and COMPANY every time—and matches the clean-benchmark pattern; retraining WildReceipt over three seeds with calibration carved from its training partition, official test untouched, changes neither F1 nor any conclusion ( Supplementary Sec. S2 ).
+ Table 2 : Token-marginal threshold versus field-conditional SpanCRC at the
+ 90\% target, mean over calibration splits. Field-miss risk is the
+realized per-document fraction of gold fields missed—the quantity the
+theorem bounds in expectation at \alpha=0.10 ; the remaining columns are
+empirical, and a single-split realization may exceed \alpha . SpanCRC uses the mixed rule; fallback types inherit only the pooled bound. 
+ 4.6 A Diagnostic with an Explicit Null
+ At familywise level 0.10 (Fig.  1 (b)), the test of Section  3.4 rejects two of SROIE’s 4 eligible fields— ADDRESS (enrichment 4.07, Holm-adjusted p=0.0008 ) and COMPANY (1.80, 0.0008 ), both at the Monte-Carlo floor p=1/(B{+}1)\approx 2\times 10^{-4} —and none of the 16 eligible field types on the clean datasets: 0 of 11 eligible (of 22 present) on CORD, 0/3 of 3 on FUNSD, 0/2 of 22 on WildReceipt.
+ Neither the procedure nor the family changes this. Holm controls familywise error under the stated null with no assumption on how field statistics covary, and costs nothing here: Holm, BH and BY reject exactly \{\texttt{ADDRESS},\texttt{COMPANY}\} and nothing else, per dataset or over all 20 eligible benchmark fields pooled (pooled Holm 0.0040 , BY 0.0072 ), on all three calibration splits. What Holm does not do is weaken the within-field null; for that, the document-blocked intervals corroborate under weaker assumptions— [3.37,4.91] and [1.66,1.94] , both excluding 1 while assuming independence only across documents. Eligibility matters: most WildReceipt and several CORD fields have short or no informative spans, so they are untested, not clean ( Supplementary Sec. S5 ). The rejections carry a mechanism—the modal prediction over ADDRESS escapes is B-ADDRESS at span edges, a one-token boundary offset—and the test passes its falsification: on repaired annotations enrichment falls to 0.79 (raw p=0.8666 , bootstrap interval [0.41,1.10] , spanning 1 ) and nothing is rejected under any procedure on any split. Nor is the result edge-specific by construction: adding a pre-specified interior mask and correcting over all 36 (field, mask) pairs still rejects exactly the two SROIE fields, under the edge mask only ( Supplementary Sec. S5 ).
+ Size and power under corruption. The positive validation above sits in one defective dataset, so we also validate synthetically over the same probabilities. Size : redrawing escape positions uniformly within each informative span over 200 replicates, the familywise rejection rate at level 0.10 is 0.025 (FUNSD) and 0.000/0.000 (WildReceipt, CORD) under Holm, against 0.140 uncorrected—the multiplicity control is doing visible work. Power : extending spans one token onto a following O token—the overreach the SROIE audit surfaced—then recomputing scores, threshold and test, a single corrupted FUNSD QUESTION span is detected at rate 0.53 over 30 seeds, rising to 0.73 at two spans and 0.93 at 20. Short-span fields show the announced blind spot: corrupted one-token WildReceipt spans become two-token spans that are all edge, so power never exceeds 0.00; a start-side shift also corrupts an interior token, diluting its signature (power \leq 0.20 ). One disclosure: FUNSD QUESTION carries a borderline positional signal on the clean labels (raw p=0.0362 , Holm 0.1086 —not a finding), and corrupting another field occasionally tips it over; events, dose grids, and seeds are in Supplementary Sec. S5 .
+ 4.7 Is the Collapse Just Small Calibration Counts?
+ The credible objection to reading class-conditional coverage as a label-noise signal is that class-conditional CP is unreliable at small calibration counts. Three controls. A feasibility bound : a class-conditional quantile exists only for n\geq\lceil(1-\alpha)/\alpha\rceil-1 calibration tokens ( 8 here); classes below it are marked, not scored. A matched- n control : subsampling a fixed cohort of well-populated clean CORD classes so only n varies gives coverage 0.810/0.910/0.954/0.922/0.905 at n=5/10/20/50/100 —a nine-point cost at n=5 , far from a collapse to zero. Stronger baselines : with 24 classes below the bound, clustered CP  [ 11 ] degenerates toward marginal calibration ( 45.9 vs 45.8 pp CovGap); interpolation  [ 12 ] and full class-conditional calibration help ( 32.2 , 16.4 pp), the latter at set size 0.90\to 2.49 . Conditional CP at this granularity is a trade, not a free repair—part of why we move the guarantee to spans.
+ 4.8 Comparison with Label-Error Detectors
+ Under planted CORD label noise, with corrupted tokens known by construction, we compare against Cleanlab-token  [ 38 ] , AUM  [ 27 ] , cartography  [ 35 ] , inductive-CP  [ 42 ] and max-softmax. At token-level ranking our diagnostic is weaker, and we report that directly: area under the precision–recall curve (AUPRC) 0.007–0.169 over six noise conditions against 0.047–0.951 for Cleanlab and 0.117–0.859 for AUM—scoring a class-level statistic per token is the wrong use of it. At class level, under class-targeted noise it ranks that class 6 th– 12 th of 54 against 21 st– 46 th for the baselines, but never top-3, and under uniform or BIO-shift noise it ranks 48 th and 38 th. Localization comes instead from the boundary-escape test, which conditions on position and carries a null ( Supplementary Sec. S7 ).
+ 4.9 Repairing SROIE: Closing the Loop
+ If the diagnostic localizes annotation defects, repairing what it points at should silence it. SROIE permits a direct test: the official Task-3 release ships ground-truth field strings alongside the OCR, so token labels can be re-derived from scratch. The pre-registered gate—each field string matching a contiguous OCR token run exactly, up to whitespace and case, at \geq 95\% per split—failed at 94.68% on train and 94.02% on test (pooled 94.45%), identically across three independent data lineages (public mirrors, a Kaggle re-download, the official competition site). The failure is a property of the annotations, not of a copy—why SROIE is a case study, not a benchmark. Nor is the residual irreducible OCR error: punctuation-insensitive matching recovers 2.80% more and numeric normalization of total another 0.13%, reaching 97.38% under the relaxed matchers; of the remainder, 0.10% are non-contiguous (the multi-line address signature) and 2.52% admit no token subsequence at all (gold 81750 against OCR B1750 ). Failures concentrate on address (85.6% exact on test, against 95.1–99.1% elsewhere), whose multi-line strings are punctuated inconsistently against the OCR. We rebuilt the bundle under the relaxed matchers and re-ran the protocol as a separate lineage; the gate decision stands (per-field alignment rates and the repaired-lineage protocol are in Supplementary Sec. S6 ).
+ The outcome is worth reporting because it is mixed. Measured as the earlier literature would, the repair looks like a refutation: B-ADDRESS rises 0.000\to 0.444 but I-ADDRESS falls 0.959\to 0.261 , and marginal CovGap improves only 71.1\to 52.7 pp. Measured on the objects this paper argues for, it is a clean confirmation: span coverage rises 0.257\to 0.894 (Table  2 ), and the test that rejected ADDRESS at the Monte-Carlo floor now rejects nothing ( p=0.8666 , enrichment 0.79). A repair that redistributes token-level errors while removing the positional signature is what an alignment fix should look like; per-class token coverage cannot see the difference.
+ 4.10 Calibration, Robustness and Uncertainty Baselines
+ Three supporting analyses are in Supplementary Sec. S8 and Supplementary Sec. S9 . Calibration : temperature-scaled expected calibration error (ECE) over three training seeds is 1.27\pm 0.22\% (CORD), 1.81\pm 0.08\% (WildReceipt), 6.37\pm 0.76\% (FUNSD); maximum calibration error (MCE) is an order of magnitude larger, driven by low-population bins  [ 17 ] . Robustness : under 9 image perturbations at 3 severities with thresholds held at clean values, mean F1 drop is 0.56 pp on FUNSD and mean coverage drop below 0.15 pp everywhere (worst cell 1.53 pp); gold OCR is preserved  [ 45 ] , and coverage here is empirical since perturbation breaks exchangeability. Baselines : RAPS finds little room to shrink CORD’s concentrated sets; MC Dropout  [ 15 ] hurts (seed-42 CORD ECE 1.57\to 2.77\% , coverage 87.9\to 78.6\% ) at 20\times inference cost.
+ 5 Discussion and Limitations
+ 5.1 What the Diagnostic Caught, and What It Cannot
+ A schema bug that aggregate metrics hid. The span-level view arrived
+by way of a bug in our own pipeline. An early CORD pipeline mapped gold
+annotations onto a hardcoded BIO list spelling sub-menu fields with
+underscores ( MENU.SUB_NM ) where CORD v2 uses dots, silently
+relabeling 5.04\% of tokens ( 1{,}204/23{,}909 ) as background. Nothing in
+the standard loop exposed it (the model reached a competitive,
+now-invalidated micro-F1 of 95.92 ); per-class conformal analysis did:
+ O sat near 79\% coverage against the 90\% every other class met,
+and should not exist in CORD at all.
+ What generalizes, and what does not. A per-class coverage violation
+under a clean protocol does not imply a labeling problem: on corrected 
+CORD, 19 of 44 classes still show 0\% marginal
+coverage, and the dose-response records the same CovGap at zero injected noise
+(Section  4.7 )—a raw deficit is a screening
+signal, not evidence. What generalizes is pairing a span-level guarantee with
+a diagnostic that has a null: with 40 corrupted tokens in
+ 19,367 cutting the affected class’s coverage
+ 96.4\to 73.9\% while test F1 rises , the
+defensible claim is not “conformal prediction detects label noise” but that
+token-level marginal coverage is blind to defects that span-level,
+position-conditioned diagnostics expose.
+ 5.2 Reading \alpha , and Consuming the Sets
+ \alpha=0.10 bounds the expected per-document fraction of missed gold fields: an average over documents, not a promise that each misses at most 10\% of its fields or that each field type is covered at 90\% . Concretely, SROIE receipts carry 4 required fields each, so the bound reads “at most 0.4 expected missed fields per receipt”—guaranteed for no receipt individually. Choosing \alpha is then a costing exercise (expected review burden \approx\alpha\times fields per document \times volume, against the cost of a miss); per-field or adaptive \alpha would need a guarantee we do not have.
+ What a set-size increase means also depends on its shape, which averages hide ( Supplementary Sec. S8 ). CORD’s 3.2\times inflation is a uniform tax— 100.0\% of tokens carry multi-label sets (p90 size 3)—so essentially every field arrives with alternatives and consumption is triage—rank candidates, apply format rules, or route to review; CaliDoc decodes no BIO-consistent alternatives. SROIE and WildReceipt sets stay near-singleton ( 99.0\% , 92.9\% ); there the practical cost is empty sets ( 6.3\% of WildReceipt tokens), forced abstentions a pipeline must route somewhere.
+ 5.3 Implications for Evaluation Practice
+ Three reporting practices follow. First, the coverage unit should match the
+delivered object: for field-span output, token-marginal or first-token
+coverage is a proxy to be accompanied by field-miss risk or full-span
+coverage. Second, formal and
+empirical quantities should be separated: the CRC statement concerns expected
+per-document field-miss risk, while full-span coverage and CovGap summarize
+the realized split. Third, audit claims should carry their testability
+conditions—eligible field types, informative-span counts, multiplicity
+correction, and the assumption behind each raw p -value ( Supplementary Sec. S5 ).
+ The same discipline applies upstream: derive label schemas from the data
+rather than through permissive fallbacks, isolate calibration documents from
+training and temperature fitting, and evaluate repairs as a separate lineage
+rather than using them to rewrite a failed quality gate ( Supplementary Sec. S1 ).
+ 6 Conclusion
+ Token-level marginal coverage can be nominal while the complete fields an extractor delivers remain unreliable. CaliDoc makes the complete field the evaluation unit: conformal risk control bounds expected per-document field-miss risk, and the same calibrated threshold drives a position-conditioned boundary-escape audit. On SROIE this repairs the proxy failure without retraining and localizes the annotation defect behind it—which an independent re-alignment confirms and a repair silences. Report reliability for the object actually delivered, and audit the annotations when proxy-level coverage and field-level behavior disagree.
+ Limitations: First , the guarantee is a risk, not a coverage: SpanCRC bounds the expected missed-field fraction per document, not the probability a given span is covered, so one split’s realized risk may exceed \alpha . Second , field-conditional calibration is support-limited: fields with fewer than m_{0}=25 calibration spans fall back to the pooled threshold, as most CORD fields do, so span CovGap improves only 42.3\to 33.3 pp at 3.2\times the set size; level-calibrated interpolation removes that cost under the pooled bound only (Section  4.5 ). Third , the audit needs multi-token spans: two tokens or fewer carry no positional information, leaving short-span schemas such as WildReceipt largely untestable. Fourth , real-data validation rests on one positive: ADDRESS and COMPANY share the same SROIE receipts, and cross-span independence is the strongest null assumption. Fifth , scope is four English receipt and form corpora and one backbone family; multilingual and long-document settings are untested.
+ A field-conditional guarantee for the level-calibrated interpolated estimator, plausibly via group-conditional constructions  [ 16 , 4 ] , would carry the method to schemas like CORD and yield the per-field \alpha Section  5.2 leaves open; the short-span blind spot belongs to the position family rather than the test, so another pre-specified mask may recover power on two-token fields; and evidence resting on one defective corpus would be strengthened by more corpora with independently verifiable annotations.
+ Acknowledgment.
+ This work was supported by the Natural Sciences and Engineering Research Council of Canada (NSERC) through the Discovery Grant Program under Grant RGPIN-2025-05449 .
+ References
+ [1] 
+ A. N. Angelopoulos, S. Bates, A. Fisch, L. Lei, and T. Schuster (2024) 
+ Conformal risk control .
+ In International Conference on Learning Representations (ICLR) ,
+ Cited by: §2.1 ,
+ §3.3 .
+ [2] 
+ A. N. Angelopoulos and S. Bates (2023) 
+ Conformal prediction: a gentle introduction .
+ Foundations and Trends in Machine Learning 16 ( 4 ), pp. 494–591 .
+ Cited by: §1 .
+ [3] 
+ A. N. Angelopoulos, S. Bates, M. I. Jordan, and J. Malik (2021) 
+ Uncertainty sets for image classifiers using conformal prediction .
+ In International Conference on Learning Representations (ICLR) ,
+ Cited by: §2.1 .
+ [4] 
+ K. Bairaktari, J. Wu, and Z. S. Wu (2025) 
+ Kandinsky conformal prediction: beyond class- and covariate-conditional coverage .
+ In Proceedings of the 42nd International Conference on Machine Learning ,
+ pp. 2581–2602 .
+ Cited by: §2.1 ,
+ §6 .
+ [5] 
+ Y. Benjamini and Y. Hochberg (1995) 
+ Controlling the false discovery rate: a practical and powerful approach to multiple testing .
+ Journal of the Royal Statistical Society: Series B (Methodological) 57 ( 1 ), pp. 289–300 .
+ Cited by: §3.4 .
+ [6] 
+ Y. Benjamini and D. Yekutieli (2001) 
+ The control of the false discovery rate in multiple testing under dependency .
+ The Annals of Statistics 29 ( 4 ), pp. 1165–1188 .
+ Cited by: §3.4 .
+ [7] 
+ M. M. Campos, A. Farinhas, C. Zerva, M. A. T. Figueiredo, and A. F. T. Martins (2024) 
+ Conformal prediction for natural language processing: a survey .
+ Transactions of the Association for Computational Linguistics 12 , pp. 1497–1516 .
+ Cited by: §2.1 .
+ [8] 
+ Y. Chen, J. Zhang, K. Peng, J. Zheng, R. Liu, P. Torr, and R. Stiefelhagen (2024) 
+ RoDLA: benchmarking the robustness of document layout analysis models .
+ In IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) ,
+ pp. 15556–15566 .
+ Cited by: §2.3 .
+ [9] 
+ L. Dabah and T. Tirer (2025) 
+ On temperature scaling and conformal prediction of deep classifiers .
+ In Proceedings of the 42nd International Conference on Machine Learning ,
+ pp. 11813–11845 .
+ Cited by: §2.1 ,
+ §3.1 .
+ [10] 
+ N. Deutschmann, M. Alberts, and M. R. Martínez (2024) 
+ Conformal autoregressive generation: beam search with coverage guarantees .
+ In Proceedings of the AAAI Conference on Artificial Intelligence ,
+ pp. 11775–11783 .
+ Cited by: §2.2 .
+ [11] 
+ T. Ding, A. N. Angelopoulos, S. Bates, M. I. Jordan, and R. J. Tibshirani (2023) 
+ Class-conditional conformal prediction with many classes .
+ In Advances in Neural Information Processing Systems (NeurIPS) ,
+ Cited by: §2.1 ,
+ §3.3 ,
+ §4.7 .
+ [12] 
+ T. Ding, J. Fermanian, and J. Salmon (2026) 
+ Conformal prediction for long-tailed classification .
+ In International Conference on Learning Representations (ICLR) ,
+ Cited by: §2.1 ,
+ §4.5 ,
+ §4.7 .
+ [13] 
+ B. Einbinder, S. Feldman, S. Bates, A. N. Angelopoulos, A. Gendler, and Y. Romano (2024) 
+ Label noise robustness of conformal prediction .
+ Journal of Machine Learning Research 25 ( 328 ), pp. 1–66 .
+ Cited by: §2.3 .
+ [14] 
+ A. Fisch, T. Schuster, T. Jaakkola, and R. Barzilay (2022) 
+ Conformal prediction sets with limited false positives .
+ In International Conference on Machine Learning (ICML) ,
+ pp. 6514–6532 .
+ Cited by: §2.1 .
+ [15] 
+ Y. Gal and Z. Ghahramani (2016) 
+ Dropout as a Bayesian approximation: representing model uncertainty in deep learning .
+ In International Conference on Machine Learning (ICML) ,
+ pp. 1050–1059 .
+ Cited by: §2.1 ,
+ §4.10 .
+ [16] 
+ I. Gibbs, J. J. Cherian, and E. J. Candès (2025) 
+ Conformal prediction with conditional guarantees .
+ Journal of the Royal Statistical Society: Series B (Statistical Methodology) 87 ( 4 ), pp. 1100–1126 .
+ Cited by: §2.1 ,
+ §6 .
+ [17] 
+ C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger (2017) 
+ On calibration of modern neural networks .
+ In International Conference on Machine Learning (ICML) ,
+ pp. 1321–1330 .
+ Cited by: §2.1 ,
+ §3.1 ,
+ §4.10 .
+ [18] 
+ S. Holm (1979) 
+ A simple sequentially rejective multiple test procedure .
+ Scandinavian Journal of Statistics 6 ( 2 ), pp. 65–70 .
+ Cited by: §3.4 .
+ [19] 
+ Y. Huang, T. Lv, L. Cui, Y. Lu, and F. Wei (2022) 
+ LayoutLMv3: pre-training for document AI with unified text and image masking .
+ In Proceedings of the 30th ACM International Conference on Multimedia ,
+ pp. 4083–4091 .
+ Cited by: §2 ,
+ §3.1 .
+ [20] 
+ Z. Huang, K. Chen, J. He, X. Bai, D. Karatzas, S. Lu, and C. V. Jawahar (2019) 
+ ICDAR2019 competition on scanned receipt OCR and information extraction .
+ In International Conference on Document Analysis and Recognition (ICDAR) ,
+ pp. 1516–1520 .
+ Cited by: §4.1 .
+ [21] 
+ G. Jaume, H. K. Ekenel, and J. Thiran (2019) 
+ FUNSD: a dataset for form understanding in noisy scanned documents .
+ In 2019 International Conference on Document Analysis and Recognition Workshops (ICDARW) ,
+ pp. 1–6 .
+ Cited by: §4.1 .
+ [22] 
+ G. Kim, T. Hong, M. Yim, J. Nam, J. Park, J. Yim, W. Hwang, S. Yun, D. Han, and S. Park (2022) 
+ OCR-free document understanding transformer .
+ In European Conference on Computer Vision (ECCV) ,
+ pp. 498–517 .
+ Cited by: §2 .
+ [23] 
+ K. Lee, M. Joshi, I. R. Turc, H. Hu, F. Liu, J. M. Eisenschlos, U. Khandelwal, P. Shaw, M. Chang, and K. Toutanova (2023) 
+ Pix2Struct: screenshot parsing as pretraining for visual language understanding .
+ In International Conference on Machine Learning (ICML) ,
+ pp. 18893–18912 .
+ Cited by: §2 .
+ [24] 
+ C. G. Northcutt, A. Athalye, and J. Mueller (2021) 
+ Pervasive label errors in test sets destabilize machine learning benchmarks .
+ In NeurIPS Datasets and Benchmarks Track ,
+ Cited by: §2.3 .
+ [25] 
+ C. G. Northcutt, L. Jiang, and I. L. Chuang (2021) 
+ Confident learning: estimating uncertainty in dataset labels .
+ Journal of Artificial Intelligence Research 70 , pp. 1373–1411 .
+ Cited by: §2.3 .
+ [26] 
+ S. Park, S. Shin, B. Lee, J. Lee, J. Surh, M. Seo, and H. Lee (2019) 
+ CORD: a consolidated receipt dataset for post-OCR parsing .
+ In Workshop on Document Intelligence at NeurIPS ,
+ Cited by: §4.1 .
+ [27] 
+ G. Pleiss, T. Zhang, E. Elenberg, and K. Q. Weinberger (2020) 
+ Identifying mislabeled data using the area under the margin ranking .
+ In Advances in Neural Information Processing Systems (NeurIPS) ,
+ Cited by: §2.3 ,
+ §4.8 .
+ [28] 
+ V. Quach, A. Fisch, T. Schuster, A. Yala, J. H. Sohn, T. S. Jaakkola, and R. Barzilay (2024) 
+ Conformal language modeling .
+ In International Conference on Learning Representations (ICLR) ,
+ Cited by: §2.2 .
+ [29] 
+ Y. Romano, M. Sesia, and E. J. Candès (2020) 
+ Classification with valid and adaptive coverage .
+ In Advances in Neural Information Processing Systems (NeurIPS) ,
+ Cited by: §3.1 .
+ [30] 
+ A. Rombach and N. Mehdiyev (2026) 
+ Beyond accuracy: understanding model confidence in key information extraction with conformal prediction .
+ International Journal on Document Analysis and Recognition (IJDAR) 29 , pp. 551–563 .
+ Cited by: §1 ,
+ §2.2 ,
+ §4.4.1 .
+ [31] 
+ M. Sadinle, J. Lei, and L. Wasserman (2019) 
+ Least ambiguous set-valued classifiers with bounded error levels .
+ Journal of the American Statistical Association 114 ( 525 ), pp. 223–234 .
+ Cited by: §3.1 .
+ [32] 
+ M. Sesia, Y. X. R. Wang, and X. Tong (2025) 
+ Adaptive conformal classification with noisy labels .
+ Journal of the Royal Statistical Society Series B: Statistical Methodology 87 ( 3 ), pp. 796–815 .
+ Cited by: §2.3 .
+ [33] 
+ M. Singer, S. Sengupta, and K. Pazdernik (2026) 
+ Uncertainty quantification for named entity recognition via full-sequence and subsequence conformal prediction .
+ arXiv preprint arXiv:2601.16999 .
+ Cited by: §2.2 .
+ [34] 
+ H. Sun, Z. Kuang, X. Yue, C. Lin, and W. Zhang (2021) 
+ Spatial dual-modality graph reasoning for key information extraction .
+ arXiv preprint arXiv:2103.14470 .
+ Cited by: §4.1 .
+ [35] 
+ S. Swayamdipta, R. Schwartz, N. Lourie, Y. Wang, H. Hajishirzi, N. A. Smith, and Y. Choi (2020) 
+ Dataset cartography: mapping and diagnosing datasets with training dynamics .
+ In Empirical Methods in Natural Language Processing (EMNLP) ,
+ pp. 9275–9293 .
+ Cited by: §2.3 ,
+ §4.8 .
+ [36] 
+ V. Vovk, A. Gammerman, and G. Shafer (2005) 
+ Algorithmic learning in a random world .
+ Springer .
+ Cited by: §1 ,
+ §2.1 ,
+ §2.1 .
+ [37] 
+ V. Vovk (2015) 
+ Cross-conformal predictors .
+ Annals of Mathematics and Artificial Intelligence 74 ( 1–2 ), pp. 9–28 .
+ Cited by: §2.1 ,
+ §4.4 .
+ [38] 
+ W. Wang and J. Mueller (2022) 
+ Detecting label errors in token classification data .
+ arXiv preprint arXiv:2210.03920 .
+ Cited by: §2.3 ,
+ §4.8 .
+ [39] 
+ Z. Wang, Y. Ma, Z. Niu, Y. Guo, and X. Shen (2023) 
+ DocGraphLM: documental graph language model for information extraction .
+ In Proceedings of the 46th International ACM SIGIR Conference on Research and Development in Information Retrieval ,
+ pp. 1944–1948 .
+ Cited by: §2 .
+ [40] 
+ Y. Xu, Y. Xu, T. Lv, L. Cui, F. Wei, G. Wang, Y. Lu, D. Florencio, C. Zhang, W. Che, M. Zhang, and L. Zhou (2021) 
+ LayoutLMv2: multi-modal pre-training for visually-rich document understanding .
+ In Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics (ACL) ,
+ pp. 2579–2591 .
+ Cited by: §2 .
+ [41] 
+ Y. Xu, M. Li, L. Cui, S. Huang, F. Wei, and M. Zhou (2020) 
+ LayoutLM: pre-training of text and layout for document image understanding .
+ In ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD) ,
+ pp. 1192–1200 .
+ Cited by: §2 .
+ [42] 
+ X. Zhan, Q. Xu, Y. Zheng, G. Lu, and O. Gevaert (2025) 
+ Reliability-enhanced data cleaning in biomedical machine learning using inductive conformal prediction .
+ PLOS Computational Biology 21 ( 2 ), pp. e1012803 .
+ Cited by: §2.3 ,
+ §4.8 .
+ [43] 
+ C. Zhang, Y. Guo, Y. Tu, H. Chen, J. Tang, H. Zhu, Q. Zhang, and T. Gui (2023) 
+ Reading order matters: information extraction from visually-rich documents by token path prediction .
+ In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing ,
+ pp. 13716–13730 .
+ Cited by: §2.3 .
+ [44] 
+ C. Zhang, Y. Zhao, Y. Xie, C. Yuan, Y. Tu, Y. Guo, M. Chai, Z. Shen, Y. Zhang, and Q. Zhang (2026) 
+ Unveiling the deficiencies of pre-trained text-and-layout models in real-world visually-rich document information extraction .
+ In Findings of the Association for Computational Linguistics: EACL 2026 ,
+ pp. 1–16 .
+ Cited by: §2.3 .
+ [45] 
+ J. Zhang, Q. Zhang, B. Wang, L. Ouyang, Z. Wen, Y. Li, K. Chow, C. He, and W. Zhang (2025) 
+ OCR hinders RAG: evaluating the cascading impact of OCR on retrieval-augmented generation .
+ In IEEE/CVF International Conference on Computer Vision (ICCV) ,
+ pp. 17443–17453 .
+ Cited by: §2.3 ,
+ §4.10 .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

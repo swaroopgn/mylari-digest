@@ -1,0 +1,742 @@
+ 
+ A Constraint-Aware Decision Framework for Resource-Efficient SLM Fine-Tuning 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Work 
+ Adaptation methods. 
+ Retrieval or fine-tuning. 
+ Selecting a model to fine-tune. 
+ Hyperparameter and configuration search. 
+ Memory estimation and reduction. 
+ Knowledge-based decision support. 
+ Evaluation. 
+ 3 Problem Statement 
+ Inputs. 
+ Output. 
+ Formulation. 
+ 4 Solution Approach 
+ 4.1 Stage 1: Need Analysis (Fine-Tune or Not) 
+ 4.2 Stage 2: Adaptation Method 
+ 4.3 Stage 3: Base Model 
+ Step 1: catalogue preparation. 
+ Step 2: hard constraints. 
+ Step 3: which capabilities matter. 
+ Step 4: fitness score. 
+ 4.4 Stage 4: Hyperparameters and Fitment Check 
+ Fitment check. 
+ Quality-ordered repair. 
+ 5 Experiments and Results 
+ 5.1 Experimental Setup 
+ Data. 
+ Metrics. 
+ Model catalogue and oracle ranking. 
+ Baselines. 
+ 5.2 Base-Model Recommendation 
+ 5.3 Robustness of the Ranking 
+ 5.4 Memory Fitment 
+ 6 Conclusion 
+ Limitations and future work. 
+ Disclosure of Interests. 
+ References 
+ 0.A Robustness of the Base-Model Ranking 
+ 0.B Training Recipe and Memory Fitment Details 
+ Training recipe. 
+ Memory fitment. 
+ License: CC BY 4.0
+arXiv:2612.19580v1 [cs.AI] 12 Dec 2026
+ A Constraint-Aware Decision Framework for Resource-Efficient SLM Fine-Tuning Thanks:  Accepted at ICDMAI 2027 (Springer LNCS). Preprint version. 
+ Arpita Kundu
+ Joyita Chakraborty
+ Ashutosh Kumar
+ Sudhir Kakumanu
+ E-mail  joyita.ckra@gmail.com 
+ E-mail  ashutoshkumar1801@gmail.com 
+ E-mail  kakumanu.sudhir@gmail.com 
+ Affiliation:  LTM Ltd., India
+ , ,
+ , 
+ E-mail  kunduarpita2012@gmail.com 
+ Abstract
+ Organisations increasingly specialise small language models (SLMs) for domain tasks, but before any training they must decide whether to fine-tune at all, which adaptation method to use, which base model to adapt and which hyperparameters to train with. Existing work answers these questions separately, often needs to train or evaluate every candidate, and checks GPU memory only after the choices are made, so infeasible recommendations surface as out-of-memory failures. We formulate SLM specialisation as one constrained decision and solve it with a knowledge-based procedure in four stages that follow the order of the decisions. A need analysis derives a task profile from the task description and the data and decides whether fine-tuning is warranted; ordered rules over the label signal, data volume, number of tasks and infrastructure choose the method; a recommender over an automatically built model catalogue removes infeasible bases with hard constraints and a method-conditioned memory check, and ranks the rest with an interpretable fitness score; and a memory-aware procedure checks a rule-based configuration against a per-term memory model and repairs it in order of increasing effect on learning, backtracking when nothing fits. The procedure trains no candidate and runs on a CPU in seconds. On an enterprise question-answering task with a 38-model catalogue and a 10 GB GPU, our base-model ranking reaches a Spearman correlation of 0.929 and an NDCG@7 of 0.976 with an oracle obtained by fine-tuning, ahead of a public leaderboard index, model size and pre-fine-tuning loss, and its first choice is within 0.5% of the best model.
+ Keywords: 
+Small language models Parameter-efficient fine-tuning Base-model selection Adaptation-method selection GPU memory estimation Knowledge-based decision support.
+ 1 Introduction
+ Organisations increasingly specialise small language models (SLMs) instead of calling large general-purpose models  [ 1 , 2 ] . A specialised SLM is faster and cheaper, can run on premises where the data must stay, and can be taught behaviour that prompting does not make reliable, such as fixed formats, citations and abstention. A domain team, for example an enterprise team with a policy corpus, a few thousand question–answer pairs and one GPU, must make four decisions before any training run: whether to fine-tune at all or rely on prompting and retrieval; which adaptation method fits its labels, data volume, tasks and infrastructure; which of dozens of open base models to adapt; and which hyperparameters reach the quality bar without exceeding device memory. Each mistake is expensive and is usually found only after training. Unnecessary fine-tuning wastes compute, an unsuitable method or base caps quality or cannot run at all, and a configuration that exceeds GPU memory fails with an out-of-memory (OOM) error after waiting in the queue, while an over-cautious one silently gives up quality.
+ Prior work addresses these questions one at a time. Comparisons of retrieval and fine-tuning  [ 17 , 42 ] do not yield a per-project decision; studies of adaptation methods  [ 4 , 54 ] report outcomes but do not choose a method under constraints; model-selection methods  [ 35 , 53 ] need forward passes or fine-tuning runs for every candidate and assume that each can be trained on the available hardware; configuration search  [ 58 ] trains many configurations; and memory estimators  [ 15 , 27 ] apply only once the method, base and configuration are fixed. Production advisors inherit this fragmentation. In the platform studied here, the base is filtered by its weight size whatever the method, the method is ranked without regard to memory or executability, the batch size is set without seeing the GPU, and memory is checked last: for Llama-3.2-3B on a 24 GB GPU, the recommended configuration needs an estimated 25.4 GB, mostly for logits, and is rejected by the platform’s own check.
+ The problem is hard for four reasons. Measuring the quality of one combination takes a full training run. The decisions are coupled through memory: a 9B model cannot be fully fine-tuned on a 24 GB GPU but can be trained with LoRA on a 4-bit base  [ 11 , 22 ] . Peak memory is uncertain, and its errors are asymmetric. And the remedies for memory pressure differ in their effect on learning: smaller micro-batches leave the updates unchanged, whereas truncation removes the citations and abstentions that a behaviour-shaping run must teach.
+ We treat the four questions as one constrained decision and solve it with a knowledge-based, symbolic procedure in four stages that follow the order of the decisions and pass feasibility forward. The method is chosen before the base, because it decides how much memory a base needs; the base is ranked by an interpretable fitness score over a model catalogue that the system builds itself; and the configuration is repaired in quality order until it fits, with backtracking when nothing is feasible. No candidate is trained to reach the decision. On an enterprise question-answering task with a 38-model catalogue and a 10 GB GPU, our base-model ranking agrees with a fine-tuned oracle with a Spearman correlation of 0.929, against 0.852 for a public leaderboard index and for the loss before fine-tuning, at no GPU cost.
+ Our contributions are:
+ • 
+ A formulation of SLM specialisation as one constrained decision over fine-tuning, method, base model and configuration, solved by a method-first staged procedure that backtracks instead of failing.
+ • 
+ A symbolic need analysis and method selector that derive the task profile, label signals and context length from the task description and the data.
+ • 
+ A knowledge-based base-model recommender with an automatically built model catalogue, method-conditioned feasibility and an interpretable fitness score.
+ • 
+ A memory-aware hyperparameter procedure with a per-term fitment check and quality-ordered repair, and an evaluation, with ablation and sensitivity analyses, showing that the recommender outperforms leaderboard, size and pre-fine-tuning-loss baselines.
+ 2 Related Work
+ Our work draws on six lines of research: methods for adapting language models, the choice between retrieval and fine-tuning, the selection of a model to fine-tune, hyperparameter and configuration search, memory estimation and reduction for training, and knowledge-based decision support. Small language models have themselves become a practical target for specialisation, with capable open models below ten billion parameters  [ 1 , 18 , 52 ] and arguments that they suit many deployed agentic workloads better than large models  [ 2 ] .
+ Adaptation methods.
+ Full supervised fine-tuning updates every weight. Parameter-efficient methods train a small number of added parameters instead: adapters  [ 21 ] , prefix and prompt tuning  [ 30 , 33 ] , low-rank adaptation (LoRA)  [ 22 ] and its weight-decomposed variant DoRA  [ 36 ] , and QLoRA, which trains LoRA adapters on a 4-bit base  [ 11 ] . Many adapters can share one base at serving time  [ 48 ] . Beyond demonstrations, reinforcement learning from human feedback with PPO  [ 41 , 46 ] learns from a reward model, DPO learns directly from preference pairs  [ 43 ] , GRPO replaces the value model with group-relative advantages over sampled answers  [ 47 ] , and distillation transfers a teacher’s behaviour to a smaller student  [ 19 ] . Comparative studies show that the best method depends on the task, the data volume and the model  [ 54 ] , and that LoRA learns less but forgets less than full fine-tuning  [ 4 ] . These works describe the methods and their trade-offs, but none prescribes which one to use for a given task, label signal and hardware.
+ Retrieval or fine-tuning.
+ Retrieval-augmented generation supplies external knowledge at inference time  [ 31 ] . For knowledge injection, retrieval generally outperforms unsupervised fine-tuning  [ 42 ] , and fine-tuning on new facts can increase hallucination  [ 17 ] ; RAFT instead fine-tunes a model to answer from retrieved documents  [ 55 ] . These are comparative studies. Our need analysis turns their findings into rules that decide, for a given task and dataset, whether fine-tuning is warranted at all.
+ Selecting a model to fine-tune.
+ Transferability estimators score pre-trained models from their features or predictions on the target data, for example NCE  [ 50 ] , LEEP  [ 39 ] and LogME  [ 53 ] . They were developed mainly for classification and need a forward pass over the data for every candidate. Scaling laws relate loss to model and data size  [ 20 , 25 ] , and the rectified scaling law selects a model to fine-tune by extrapolating fine-tuning runs on data subsets  [ 35 ] , at the cost of training every candidate. Benchmarks and leaderboards such as MMLU-Pro  [ 51 ] , GPQA  [ 45 ] , LiveCodeBench  [ 23 ] , HELM  [ 34 ] and Chatbot Arena  [ 9 ] measure general capability, but not suitability for a particular domain, task and memory budget. Model routing chooses among deployed models for each query to trade cost against quality  [ 7 , 40 ] , which is a different problem from choosing a base to adapt. All of these assume that every candidate can be trained on the available hardware. Our recommender instead uses benchmark results as evidence inside a fitness score that is conditioned on the domain and the task, after a memory check specific to the chosen method.
+ Hyperparameter and configuration search.
+ Random search  [ 3 ] , Bayesian optimisation  [ 49 ] and bandit-based methods such as Hyperband  [ 32 ] and BOHB  [ 13 ] search hyperparameters by training and evaluating configurations. Constrained Bayesian optimisation learns unknown feasibility constraints from evaluations  [ 16 ] , and AutoPEFT searches parameter-efficient configurations with multi-objective Bayesian optimisation  [ 58 ] . Every evaluation is a training run, so an infeasible configuration is discovered by running out of memory. We instead start from a rule-based prior and check feasibility before launch.
+ Memory estimation and reduction.
+ Training memory is reduced by mixed precision  [ 37 ] , activation checkpointing  [ 8 ] and selective recomputation  [ 28 ] , sharding of optimiser state, gradients and weights  [ 44 , 56 ] , 8-bit optimisers  [ 10 ] and quantised bases  [ 11 ] ; at serving time, paged key–value caches raise throughput  [ 29 ] . DNNMem  [ 15 ] and LLMem  [ 27 ] estimate peak training memory accurately. These works provide the mechanisms and the arithmetic on which our fitment check builds, but they take the method, base and configuration as given and treat memory reductions as interchangeable, whereas we order them by their effect on what the model learns.
+ Knowledge-based decision support.
+ Rule-based expert systems encode domain expertise as explicit rules and explain their conclusions  [ 5 ] . Knowledge-based and constraint-based recommenders match items to requirements through explicit domain knowledge and hard constraints rather than usage data  [ 6 , 14 ] , and multi-attribute utility theory combines several criteria into one score through explicit weights  [ 26 ] . Our solver applies these ideas to model specialisation: hard constraints eliminate infeasible options with a stated reason, and a weighted multi-attribute fitness score ranks the rest.
+ Evaluation.
+ We score answers with RAGAS  [ 12 ] , FActScore  [ 38 ] and an LLM judge  [ 57 ] , and rankings with standard information-retrieval measures such as NDCG  [ 24 ] . Unlike all of the work above, our approach connects the four decisions and makes them before any candidate is trained.
+ 3 Problem Statement
+ We formalise the four decisions as a single constrained optimisation problem.
+ Inputs.
+ The problem takes the four inputs in Table  1 and a tolerated OOM rate .
+ Table 1: Inputs to the specialisation problem.
+ Symbol 
+ Description 
+ Use case: task description, domain, task priorities, latency class, modality and language needs, safety level, licence and provenance constraints. 
+ Data: number of training examples , available label signals , number of tasks, noise level, and the token-length distribution, from which the required context length is computed. 
+ Hardware: per-device training memory , device count , precision support, interconnect, and serving memory . 
+ Acceptance: held-out set, task metric and quality bar . 
+ Output.
+ A specialisation decision :
+ • 
+ : whether the weights change; fine-tuning also fixes the data layout (closed-book or context-grounded).
+ • 
+ : the method family (LoRA, multi-LoRA, full SFT, DPO, GRPO, PPO). QLoRA is LoRA with a 4-bit base, so base precision belongs to .
+ • 
+ : the base model, from a model catalogue that the solver builds itself (Stage 3).
+ • 
+ : the training configuration: adapter rank, target modules, micro-batch and gradient accumulation, sequence length, base precision, optimiser, device placement and learning-rate schedule.
+ Formulation.
+ Choose the decision with the best held-out quality for its cost:
+ (1) 
+ Quality is measured on the held-out set of , Cost counts training GPU-hours and serving, and sets the trade-off between them. The decision must satisfy three constraints:
+ C1. 
+ Use case: the base model meets the hard requirements of (modality, context length, language, licence, provenance), and the adapted model fits the serving memory .
+ C2. 
+ Method: the training platform can run the method, and contains the label signal it needs: demonstrations for SFT, preference pairs for DPO, a verifier for GRPO.
+ C3. 
+ Memory: the training run exceeds device memory with probability at most :
+ (2) 
+ So, given , the task is to find , decided in the order fine-tune or not, method, base model, hyperparameters, that maximises ( 1 ) subject to C1–C3. As quality can be measured only by training, the procedure must decide mostly from cheap evidence.
+ 4 Solution Approach
+ We solve the problem with a knowledge-based decision procedure in four stages that follow the order of the decisions: whether to fine-tune, which method, which base model, and which hyperparameters (Figure  1 ). Each stage is symbolic: it applies explicit rules to a curated knowledge base (the model catalogue, domain priors, method requirements and the memory arithmetic of training) instead of searching over trained candidates. Each stage returns its choice, an ordered list of fallbacks and the reason every other option was eliminated.
+ \Description 
+ Flowchart of the four-stage decision framework showing Inputs flowing through Stage 1 (Need analysis), Stage 2 (Adaptation method), Stage 3 (Base model), and Stage 4 (Hyperparameters) to the final Output, with side annotations for eliminated options and left-hand dashed backtracking arrows from Stage 4 to Stage 3 and Stage 3 to Stage 2.
+ Figure 1: The four-stage decision. Solid arrows pass each decision forward; each stage also reports the options it eliminated, with reasons. Dashed arrows on the left backtrack when no configuration fits a base or no base fits a method. Stages 2–4 share one memory model.
+ 4.1 Stage 1: Need Analysis (Fine-Tune or Not)
+ Stage 1 decides from the task and the data alone, without evaluating any base model. It first converts the inputs into two structured profiles that all later stages reuse:
+ • 
+ Task profile. Rule-based parsing of the task description against keyword lexicons yields the domain (one of 13, such as legal, finance or customer support), the application class (retrieval-augmented QA, chatbot, agent, batch processing or voice), a priority level (none, low, medium or high) for each of eight capabilities (language, instruction following, reasoning, mathematics, coding, agentic use, vision, multilingual), the safety level, and requirement flags for behaviour (fixed format, citations, abstention, tone), reasoning and multiple tasks. The user can override any field.
+ • 
+ Dataset profile. The number of examples, the label signals present, the noise ratio, the number of tasks and the token-length distribution. The required context length is computed from the data, not asked for: it is the length of the longest example after tokenisation with the chat template, including any retrieved passages, so that no training or serving input has to be cut.
+ The label signal is the kind of supervision the data provides, and it decides which methods can learn from it in Stage 2:
+ – 
+ Demonstrations: a prompt with one reference response, for example “How many days a week can I work remotely?” “Up to three days, under the Flexible Work Policy, section 2 [POL-12].” They support supervised fine-tuning (full SFT, LoRA, QLoRA).
+ – 
+ Preference pairs: a prompt with a preferred and a rejected answer, for example the cited answer above preferred over “Probably two or three days.” They support DPO.
+ – 
+ Verifier: a program that scores any answer without a reference, for example a JSON-schema check for an extraction task, exact match of a numeric result, or a check that every cited policy ID exists in the corpus. A verifier supports GRPO and PPO.
+ The need rules in Table  2 then fix the adaptation decision .
+ Table 2: Need rules of Stage 1 and the evidence behind each.
+ Rule 
+ Condition 
+ Decision 
+ Basis 
+ N1 
+ Only knowledge requirements: answers come from documents that change, with no fixed output behaviour or skill gap 
+ No fine-tuning; serve with prompting and retrieval 
+ Retrieval beats fine-tuning for new facts  [ 17 , 42 ] 
+ N2 
+ Behaviour requirement: fixed format or schema, citations, abstention or tone 
+ Fine-tune; context-grounded layout if retrieval stays at serving time 
+ Grounding learned from demonstrations  [ 55 ] 
+ N3 
+ Skill requirement: reasoning, mathematics, coding or tool use beyond what prompting achieves 
+ Fine-tune 
+ [ 54 ] 
+ Fine-tuning is chosen when N2 or N3 holds. The decision is cheap and conservative: a team is never sent to train for a requirement that retrieval alone satisfies, and when the data lack the examples or the label signal that a requirement needs, the advice is to improve the data first (Figure  1 ).
+ 4.2 Stage 2: Adaptation Method
+ Stage 2 selects the method family with ordered rules over six features: the data volume , the label signal, the number of tasks, the requirement type from the task profile (knowledge, behaviour or reasoning), the availability of a teacher model, and an infrastructure class. The infrastructure class comes from the memory model, not from a GPU name: it is high when full SFT of a base in the size range of interest fits the GPU, medium when only LoRA on a bf16 base fits, and low when only a 4-bit base fits.
+ Table 3: Method rules of Stage 2, in priority order, and the basis of each rule.
+ Rule 
+ Condition 
+ Method 
+ Basis 
+ M1 
+ Two or more tasks, served as separate adapters 
+ Multi-LoRA (one adapter per task, shared base) 
+ Shared base  [ 48 ] 
+ M2 
+ Strong teacher model available and a complex task 
+ Distillation into the small model 
+ Distillation  [ 19 ] 
+ M3 
+ Reasoning or behaviour need; verifier covers of items; examples; low or medium infrastructure 
+ GRPO: reward from the verifier, no value model 
+ [ 47 ] ; 30%, 1,000: practice 
+ M4 
+ Behaviour requirement and 500+ preference pairs (chosen and rejected answers) 
+ DPO: offline, no reward model 
+ [ 43 ] ; 500: practice 
+ M5 
+ Reasoning or behaviour requirement, a trained reward model, high infrastructure 
+ PPO: policy, reference, reward and value models 
+ [ 41 , 46 ] 
+ M6 
+ 30,000+ demonstrations, high infrastructure, forgetting tolerated 
+ Full SFT 
+ [ 4 , 54 ] ; 30,000: practice 
+ M7 
+ Demonstrations, medium infrastructure 
+ LoRA 
+ [ 22 ] 
+ M8 
+ Demonstrations, low infrastructure 
+ QLoRA (LoRA on a 4-bit base) 
+ [ 11 ] 
+ The rules encode the cost structure of the methods. Full SFT needs both much data and the memory for gradients and optimiser state of every parameter. Among the reinforcement-learning methods, GRPO is the lightest: it compares groups of sampled answers scored by a verifier and needs no separate value model, whereas PPO trains a value model alongside the policy and keeps a reward model in memory, which requires large infrastructure. DPO learns directly from preference pairs. Reinforcement-learning and preference methods are applied to a model that has first been fine-tuned on demonstrations. Every matching rule yields a candidate; the first is chosen and the rest are kept, in order, for backtracking. Finally, each candidate must be executable by the training platform and have its label signal in the data (constraint C2); a candidate that fails is reported with the reason and the next one is taken.
+ The numeric thresholds of Tables  3 and  5 are practitioner defaults, not fitted values; the Basis columns separate them from findings in the literature. For the task of Section  5 (2,414 demonstrations for one task, with no preference pairs, verifier or teacher), Stage 2 selects LoRA for any value of the thresholds of Table  3 between half and double the stated one; the closest threshold is the 2,000-example batch rule of Table  5 .
+ 4.3 Stage 3: Base Model
+ Stage 3 is a symbolic selection over a model catalogue that the solver builds itself. It proceeds in four steps: build the catalogue, remove the bases that violate a hard constraint, decide which capabilities matter for the task, and rank the remaining bases by a fitness score.
+ Step 1: catalogue preparation.
+ Candidate models are collected from the Hugging Face Hub (open-weight text-generation models in the size range of interest) and from the releases of frontier-model vendors. For each model, the facts in Table  4 are gathered. Architecture facts are read directly from the model’s configuration file. Benchmark results are extracted from model cards and technical reports by a frontier LLM, which maps each reported benchmark to one of eight capability dimensions and records the source and the precision it was measured in. A capability with no reported benchmark is stored as unmeasured , never as zero. Every record is validated against a fixed schema before it enters the catalogue, and the catalogue is refreshed as new models are released.
+ Table 4: Information recorded for each model in the catalogue.
+ Group 
+ Fields 
+ Identity 
+ Name, provider, country of origin, licence, recommendation notes 
+ Architecture 
+ Total and active parameters; dense, mixture-of-experts or hybrid; layers, hidden size, attention and key–value heads, vocabulary, context length, weight precision 
+ Capabilities 
+ Vision, audio, multilingual, thinking mode and its default, tool calling 
+ Benchmark performance (0–100) 
+ Language (e.g. MMLU-Pro), reasoning (GPQA-Diamond), coding (LiveCodeBench), mathematics (AIME, PolyMath), instruction following (IFBench), agentic use (BFCL), vision, multilingual (MMMLU); each with its source and precision (BF16 or FP8) 
+ Serving 
+ Memory size in bf16 and FP8, tool-call and reasoning parsers, required kernels 
+ Step 2: hard constraints.
+ A base is eliminated, with the violated rule as its reason, if it lacks a required modality or language coverage, has a context window shorter than the length computed from the dataset, or violates the country, provider or licence constraints (C1). A quick memory check then removes the bases on which the chosen method clearly cannot run: it prices the bf16 weights at 2 bytes per parameter plus the trainable state (about 0.16 bytes per parameter for LoRA, 14 for full SFT), adds 12% for fragmentation and 3 GiB for activations, logits and the CUDA context, and keeps the base if of the GPU’s memory stays free, more than the 5% of Stage 4 because the configuration is not yet known.
+ Step 3: which capabilities matter.
+ Two sources of knowledge are combined for each of six task dimensions (language, coding, mathematics, agentic use, vision, multilingual); the other two capabilities of the task profile, instruction following and reasoning, are scored as separate components in Step 4. The domain prior states how much a dimension usually matters in the domain; for the domain of our evaluation task it rates language 9, multilingual 6, agentic use 5, mathematics 3, coding 2 and vision 2. The requirement states how much the task asks for it, with the priorities none, low, medium and high from the task profile counted as 0, 1, 2 and 3. A dimension matters to the extent that both agree, so its weight is their product, normalised to sum to one:
+ (3) 
+ A dimension the task does not ask for gets no weight, and the prior shifts weight toward the dimensions the domain relies on. The enterprise question-answering assistant of our evaluation asks for language (high) and agentic use (low), so language receives a weight of 0.84 and agentic use 0.16.
+ Step 4: fitness score.
+ The fitness of a base is a weighted average of five component scores:
+ (4) 
+ Here is the 0–100 score of base on component , derived from the catalogue, and is the raw weight set by the use case, normalised so that the weights sum to one; every base is therefore judged with the same weights. Each component answers one question about the base:
+ • 
+ Task performance: is the base good at the capabilities this task needs? It is the base’s benchmark scores averaged with the weights of Step 3, over the dimensions the catalogue has measured. A high value means strong measured ability exactly where the task needs it; strength in capabilities the task does not use adds nothing. It has a fixed raw weight of 3, so it always remains a major part of the score.
+ • 
+ Instruction following: will the base do what the prompt asks? Its weight grows with how much the domain relies on instruction following and how highly the task rates it (raw weight 0–5), so it dominates in policy, support and compliance assistants.
+ • 
+ Reasoning: can the base work through multi-step problems? Its weight follows the same logic, from the domain’s reliance on reasoning and the task’s reasoning priority (raw weight 0–5). It is small for look-up style question answering and large for analysis, finance or diagnostic tasks.
+ • 
+ Latency: is the base fast enough for the application? Its weight depends on the application class: 1 for offline batch processing, 3 for retrieval-augmented QA and agents, 5 for chatbots and voice assistants. The catalogue does not yet record measured latency, so every base currently scores 85, which cannot change the ranking.
+ • 
+ Provenance: is the base’s origin acceptable for this use case? It scores the country of origin of the model’s publisher, and its weight grows with the safety level of the use case (raw weight 0–5), so origin matters more for regulated and sensitive deployments.
+ For the enterprise question-answering assistant, instruction following carries the largest weight (0.33), because both its domain and the task rate it highly, followed by provenance (0.22), task performance and latency (0.20 each) and reasoning (0.07). Algorithm  1 summarises Steps 2 to 4; if no base is feasible, the solver returns to the next method of Stage 2.
+ Algorithm 1 Fitness-based ranking of base models in Stage 3.
+ 1: 
+ task profile (domain , priorities , application class, safety), method , catalogue , GPU memory 
+ 2: 
+ feasible bases ranked by fitness; eliminated bases with their reasons
+ 3: 
+ ; over the six task dimensions 
+ 4: 
+ Step 3: which capabilities matter 
+ 5: 
+ ; 
+ 6: 
+ 7: 
+ for each base in do 
+ 8: 
+     if violates a hard constraint or then eliminate ; continue Step 2 
+ 9: 
+     task dimensions with a reported score 
+ 10: 
+     ; 
+ 11: 
+     Step 4 
+ 12: 
+ return feasible bases sorted by (descending), the smaller base first on ties
+ 4.4 Stage 4: Hyperparameters and Fitment Check
+ Stage 4 turns the chosen method and base into a configuration that can be launched. It starts from a rule prior (Table  5 ), checks its fitment on the GPU, and, if necessary, repairs it in quality order (Table  6 ).
+ Table 5: Rule prior of Stage 4, the dimensions that drive it and the basis of each rule. A task is complex when it needs reasoning, mathematics or coding.
+ Hyperparameter 
+ Rule 
+ Driven by 
+ Basis 
+ LoRA rank and scale 
+ 16 (32 if complex) up to 20B, else 4 (8); scale = rank. Behaviour shaping at 20B and above: 16 (32), scale 
+ Size, task flags 
+ [ 22 ] ; behaviour shaping: practice 
+ Target modules 
+ All attention and MLP projections up to 30B; attention only above 
+ Model size 
+ All linear layers  [ 11 ] 
+ Micro / effective batch 
+ 1/1 below 2,000 examples; else 4/16 up to 8B, 2/8 up to 20B, 2/4 above 
+ Data, model size 
+ Practice 
+ Gradient accumulation 
+ Effective batch / (micro-batch GPUs) 
+ GPU count 
+ Arithmetic 
+ Sequence length 
+ 95th percentile of tokenised lengths (85th above 30B); full length for behaviour shaping 
+ Data, task flags 
+ Figure  2 (a) 
+ Schedule 
+ Learning rate , cosine, warm-up 5% (8% if complex), weight decay 0.1, 2 epochs, 8-bit AdamW 
+ Task flags 
+ [ 10 , 11 ] ; schedule: practice 
+ Fitment check.
+ The peak memory per GPU is estimated term by term from the model’s architecture (layers, hidden size, key–value width, feed-forward width, vocabulary) and the configuration:
+ (5) 
+ is the base weights: 2 bytes per parameter in bf16 or, with a 4-bit base, about half a byte per parameter for the body while the embeddings and output head stay in bf16. is the state of the trainable parameters: 16 bytes each for a 32-bit copy, its gradient and two Adam moments (10 with 8-bit moments); for LoRA the adapter is counted per layer type, with attention projections only on softmax-attention layers and MLP projections on every layer. is the logits and loss, 10 bytes per token and vocabulary entry, which checkpointing does not reduce. is the activations under gradient checkpointing: the hidden states at every layer boundary plus one layer recomputed in full with its attention scores  [ 28 ] . estimates the allocated peak; is the ratio of reserved to allocated memory of the allocator and  GiB the CUDA context, which neither counter includes. Sharding across GPUs divides and but not or . The sequence length is measured by tokenising the training data with the base’s chat template, rather than assumed. Because fused or chunked loss kernels change the transient terms, and are scaled so that the estimate reproduces the allocated peak of one measured run on the same training stack, which also supplies (10% otherwise). A configuration fits when its peak leaves 5% of the GPU’s memory free.
+ Quality-ordered repair.
+ If does not fit, the changes in Table  6 are applied cumulatively, in order of increasing effect on what the model learns. After each change, the largest micro-batch that fits is selected, halving from the prior value, and gradient accumulation restores the effective batch, so throughput is maximised without altering the updates. A change that does not reduce the peak is skipped. Sequence shortening is never applied under behaviour shaping, because it removes the citations and abstentions that close an answer, which is exactly what such a run must learn.
+ Table 6: Repair changes in the order Stage 4 applies them. Class 0 leaves the updates unchanged, class 1 adds a small numeric error, class 2 changes what is learned.
+ Class 
+ Change 
+ Term reduced 
+ Effect on training 
+ 0 
+ Smaller micro-batch, more gradient accumulation 
+ Same updates; slower 
+ 0 
+ Sharding across GPUs (FSDP) 
+ Same updates; communication 
+ 1 
+ 8-bit optimiser states 
+ Rounded optimiser moments 
+ 1 
+ 8-bit base weights (LoRA, unsharded) 
+ Rounded base weights 
+ 2 
+ 4-bit base weights (LoRA becomes QLoRA) 
+ Known quality trade-off 
+ 2 
+ Sequence percentile 71, then 50 
+ Long answers lose their endings 
+ 2 
+ Halve the LoRA rank, down to 4 
+ Less adapter capacity 
+ The first configuration that fits is returned with its change log, each change labelled by class. If the list is exhausted, the solver backtracks to the next base of Stage 3 and then to the next method of Stage 2; when every option is exhausted, it reports the smallest standard GPU size on which fits unchanged.
+ 5 Experiments and Results
+ 5.1 Experimental Setup
+ We evaluate the base-model recommendation of Stage 3 on the enterprise question-answering assistant used throughout the paper. For this task, Stage 1 selects fine-tuning, because answers must cite their sources and abstain when the policy is silent (rule N2). Stage 2 selects LoRA (rule M7): the data hold 2,414 demonstrations for a single task, with no preference pairs, verifier or teacher, and on the 10 GB GPU LoRA on a bf16 base fits while full SFT does not (medium infrastructure).
+ Data.
+ The dataset is an enterprise question-answering set built from an organisation’s internal policy and FAQ articles; it is proprietary, so we report aggregate statistics only. Each example is a chat with a system instruction, a user turn that holds the question together with retrieved evidence passages and their source metadata, and a reference answer that closes with a References block (92% of training answers) or states that the information is not available (1%). The data is split into a training set of 2,414 examples, a validation set of 25 examples used to select the checkpoint, and a test set of 160 examples. As Figure  2 (a) shows, an example averages 706 tokens, of which the answer is only about 107 (15%); the rest is instruction and retrieved evidence.
+ Metrics.
+ Two groups of metrics are used:
+ • 
+ Ranking metrics compare a selection rule’s ranking of the candidate models with the oracle ranking defined below. Recall@ is the share of the oracle’s top models found in the rule’s top ; MAP@ is the average precision of the rule’s top ; NDCG@ also rewards placing better models higher, with a graded relevance that decreases with the oracle rank; and Spearman’s correlates the two rankings. Ties are broken uniformly at random and reported as expectations. We also report the GPU time each rule needs to produce its ranking.
+ • 
+ Task-specific metrics measure the quality of a fine-tuned model’s answers with an LLM judge (GPT-4o on Azure OpenAI, temperature 0): RAGAS  [ 12 ] answer correctness against the reference answer (judged factual overlap and text-embedding-3-large similarity, weighted 0.75/0.25), faithfulness of the answer to the supplied context, and FactScore  [ 38 ] , the share of atomic claims supported by the context. Each lies in , and the overall score is their mean. They use a fixed subset of 50 test examples (about six judge calls per answer); losses use all 160. No human ratings were collected; answer correctness has a Spearman correlation of 0.72 with token-level F1 against the reference (350 judged answers).
+ Model catalogue and oracle ranking.
+ The candidates are the 38 models of the catalogue built in Stage 3, from 13 providers and ranging from 0.6B to 35B parameters, with dense, mixture-of-experts and hybrid architectures (Figure  2 (b)). The hardware is one NVIDIA A10 GPU with 10 GB available for training (declared to the solver as 10 GiB). Every candidate that fits this GPU under LoRA is fine-tuned on the same data with one seed and one shared recipe (Appendix  0.B ), so that only the base differs. The checkpoint with the lowest validation loss is scored with the task-specific metrics, and the oracle ranking orders the candidates by overall score.
+ \Description 
+ Two-panel figure: panel (a) shows token-length histograms of the 2,414 training examples for full examples (95th percentile 1,039, maximum 2,444) versus answers only; panel (b) plots catalogue models by parameter count on a log scale against language benchmark score by provider, with a shaded region marking models where LoRA fits a 10 GB GPU.
+ Figure 2: (a) Token lengths of the 2,414 training examples with the chat template applied (Llama-3.2 tokenizer): the full example and the reference answer alone. (b) Catalogue models with a reported language benchmark score, by parameter count and provider; the shaded region marks the models on which LoRA fits a 10 GB GPU under the rule of thumb of Stage 3.
+ Baselines.
+ Each baseline is another way of ranking the candidates before training. Largest that fits puts the biggest models whose weights fit the GPU first, the common practitioner default. Pre-fine-tuning loss ranks models by their per-token loss on the 160 test examples before training, which measures them on the project’s own data at the cost of a forward pass per candidate. The AA Intelligence Index ranks models by the Artificial Analysis Intelligence Index, a public leaderboard of general benchmarks that covers only part of the catalogue; models without a score share the last rank. Our recommender is the fitness ranking of Stage 3.
+ 5.2 Base-Model Recommendation
+ Table  7 compares the selection rules against the oracle ranking, and Table  8 lists the five candidates our recommender ranks highest.
+ Table 7: Agreement of each selection rule with the oracle ranking of the 38 candidate models. Best value per column in bold. GPU time is the time to produce the ranking; the pre-fine-tuning loss was measured on one A10 10 GB.
+ Selection rule 
+ GPU 
+ time (s) 
+ R@1 
+ R@3 
+ R@5 
+ MAP@5 
+ MAP@7 
+ NDCG@7 
+ Spearman 
+ Largest that fits 
+ 0 
+ 0.000 
+ 0.500 
+ 0.600 
+ 0.337 
+ 0.630 
+ 0.688 
+ 0.468 
+ Pre-fine-tuning loss 
+ 61.5 
+ 1.000 
+ 0.333 
+ 0.600 
+ 0.520 
+ 1.000 
+ 0.919 
+ AA Intelligence Index 
+ 0 
+ 0.000 
+ 1.000 
+ 0.806 
+ 0.806 
+ 0.605 
+ 0.847 
+ 0.852 
+ Our recommender 
+ 0 
+ 0.000 
+ 1.000 
+ 1.000 
+ 1.000 
+ 1.000 
+ 0.976 
+ 0.929 
+ Our recommender agrees most closely with the oracle on every rank-sensitive metric. Its Spearman correlation is 0.929 and its NDCG@7 0.976, against 0.852 and 0.847 for the AA Intelligence Index, the strongest baseline, and 0.468 and 0.688 for choosing the largest model. Its top three and top five contain exactly the oracle’s top three and top five ( ). It misses only Recall@1: it ranks MiniCPM5-2B first, while its second choice, Qwen3.5-2B, scores marginally higher after fine-tuning (0.813 against 0.809), a regret of 0.004 in overall score, or 0.5%, which is within the uncertainty of the evaluation (Section  5.3 ). It needs no GPU time, because it reads benchmark scores from the catalogue instead of running the candidates.
+ The pre-fine-tuning loss happens to find the best model ( ), but its ordering of the others is unrelated to the outcome ( ): a model’s loss before training says little about how much it gains from training, and it costs GPU time for every candidate. The leaderboard index ranks well where it has data but cannot order the rest of the catalogue, and size alone is the weakest guide. A symbolic fitness score that combines domain priors, the task’s requirements and measured benchmarks therefore ranks models for fine-tuning better than a cheap measurement on the project’s data or a general-purpose leaderboard, at no GPU cost.
+ Table 8: The five highest-ranked candidates after LoRA fine-tuning on the enterprise data. Losses are per token on the 160 test examples; task scores are on the 50 judged test examples.
+ Base 
+ Our 
+ rank 
+ Fitness 
+ Loss 
+ pre-FT 
+ Loss 
+ post-FT 
+ Correct- 
+ ness 
+ Faithful- 
+ ness 
+ Fact- 
+ Score 
+ Overall 
+ Oracle 
+ rank 
+ MiniCPM5-2B 
+ 1 
+ 60.91 
+ 4.052 
+ 1.513 
+ 0.459 
+ 0.985 
+ 0.981 
+ 0.809 
+ 2 
+ Qwen3.5-2B 
+ 2 
+ 50.05 
+ 2.733 
+ 1.322 
+ 0.467 
+ 0.974 
+ 0.998 
+ 0.813 
+ 1 
+ MiniCPM5-1B 
+ 3 
+ 46.75 
+ 3.779 
+ 1.718 
+ 0.446 
+ 0.974 
+ 0.989 
+ 0.803 
+ 3 
+ Llama-3.2-1B-Instruct 
+ 4 
+ 37.54 
+ 3.366 
+ 1.507 
+ 0.394 
+ 0.979 
+ 0.988 
+ 0.787 
+ 5 
+ Qwen3.5-0.8B 
+ 5 
+ 36.43 
+ 2.802 
+ 1.455 
+ 0.453 
+ 0.976 
+ 0.977 
+ 0.802 
+ 4 
+ Fine-tuning lowers the held-out loss of every model, by 48–63%. In bits per byte of the reference answers, comparable across tokenisers, it lowers the loss of all seven bases by 37–49% (95% intervals exclude zero): with prompting and retrieval alone, the bases find the cited answers far less likely, which supports the Stage 1 decision (N2). All five remain faithful to the context (at least 0.97), so the overall scores differ mainly in answer correctness. Our ranking differs from the oracle only by two swaps of neighbouring models.
+ \Description 
+ Line plot of per-token training loss over 300 steps for the five highest-ranked candidates (MiniCPM5-2B, Qwen3.5-2B, MiniCPM5-1B, Llama-3.2-1B-Instruct, and Qwen3.5-0.8B) with a dotted vertical line at step 151 marking the start of epoch 2.
+ Figure 3: Training loss of the five highest-ranked candidates during LoRA fine-tuning on the enterprise data (per-token loss over the full sequence, logged every 10 steps; the legend gives the final loss). The dotted line marks the start of the second epoch.
+ Figure  3 shows that all five candidates train stably under the same recipe: the loss falls steeply in the first 40 steps, then slowly, with a further drop after the second epoch begins at step 151. MiniCPM5-2B and Qwen3.5-2B reach the lowest final losses (0.654 and 0.686) and MiniCPM5-1B the highest (0.970). Because the models use different tokenisers, these curves confirm convergence rather than rank the models.
+ 5.3 Robustness of the Ranking
+ Using only the outputs of the runs above, we tested the result against the fitness weights and the oracle (Appendix  0.A ). Removing task performance lowers from 0.929 to 0.643; removing instruction following, reasoning or latency leaves the ranking unchanged. Scaling each raw weight by a random factor between and always keeps the oracle’s top three (median 0.929).
+ 5.4 Memory Fitment
+ We compared the Stage 4 estimate with the peak memory measured while fine-tuning the five highest-ranked candidates with LoRA on the 10 GB GPU (Appendix  0.B ). All five configurations were called correctly: each was predicted to fit, and none ran out of memory. On the four bases not used for calibration, the estimate is within to of the measured allocated peak (mean absolute error 8.4%) and to of the reserved peak (8.7%); the largest under-estimate, 0.20 GiB, is far inside the 2.8 GiB margin to the 9.5 GiB limit.
+ 6 Conclusion
+ We framed the specialisation of a small language model as one constrained decision over whether to fine-tune, the adaptation method, the base model and the training configuration, and solved it with a knowledge-based procedure in four stages that needs only the task description, the dataset and the hardware inventory. Deciding the need first avoids training when prompting and retrieval suffice, and choosing the method before the base judges feasibility for the run that will actually execute. Ranking bases with a fitness score that combines domain priors, task requirements and benchmarks matched the fine-tuned oracle (Spearman 0.929, NDCG@7 0.976) more closely than a leaderboard, model size or the loss before fine-tuning, at no GPU cost. Checking memory term by term and repairing in quality order keeps runs feasible without giving up what they learn; the check called every fit decision correctly, with a mean absolute error of 8.4% on the allocated peak.
+ Limitations and future work.
+ The evaluation covers one enterprise task on one GPU budget with LoRA, one seed and 50 judged answers per base; Stages 1 and 2 were checked only on this task, and the LLM judge against reference overlap rather than human ratings. Extending it to more domains, hardware tiers and seeds, to human ratings and prompting-only answers, and to preference and reinforcement-learning methods is the next step. The fitness score inherits the coverage of public benchmarks, its latency component awaits measured latencies and its numeric thresholds come from practice; all can be refined as outcomes of completed runs are recorded. The memory model needs one measured run per training stack for calibration, a one-off cost that shared calibrations could reduce.
+ Disclosure of Interests.
+ The authors have no competing interests to declare that are relevant to the content of this article.
+ References
+ [1] 
+Abdin, M., Jacobs, S.A., Awan, A.A., et al.: Phi-3 technical report: A highly capable language model locally on your phone. arXiv preprint arXiv:2404.14219 (2024)
+ [2] 
+Belcak, P., Heinrich, G., Diao, S., et al.: Small language models are the future of agentic AI. arXiv preprint arXiv:2506.02153 (2025)
+ [3] 
+Bergstra, J., Bengio, Y.: Random search for hyper-parameter optimization. Journal of Machine Learning Research 13 , 281–305 (2012)
+ [4] 
+Biderman, D., Portes, J., Gonzalez Ortiz, J.J., et al.: LoRA learns less and forgets less. Transactions on Machine Learning Research (2024)
+ [5] 
+Buchanan, B.G., Shortliffe, E.H.: Rule-Based Expert Systems: The MYCIN Experiments of the Stanford Heuristic Programming Project. Addison-Wesley, Reading, MA (1984)
+ [6] 
+Burke, R.: Knowledge-based recommender systems. In: Encyclopedia of Library and Information Systems, vol.  69 (Suppl. 32), pp. 175–186. Marcel Dekker, New York (2000)
+ [7] 
+Chen, L., Zaharia, M., Zou, J.: FrugalGPT: How to use large language models while reducing cost and improving performance. arXiv preprint arXiv:2305.05176 (2023)
+ [8] 
+Chen, T., Xu, B., Zhang, C., Guestrin, C.: Training deep nets with sublinear memory cost. arXiv preprint arXiv:1604.06174 (2016)
+ [9] 
+Chiang, W.-L., Zheng, L., Sheng, Y., et al.: Chatbot Arena: An open platform for evaluating LLMs by human preference. In: Proceedings of the 41st International Conference on Machine Learning (ICML), PMLR 235 , pp. 8359–8388 (2024)
+ [10] 
+Dettmers, T., Lewis, M., Shleifer, S., Zettlemoyer, L.: 8-bit optimizers via block-wise quantization. In: Proceedings of the 10th International Conference on Learning Representations (ICLR) (2022)
+ [11] 
+Dettmers, T., Pagnoni, A., Holtzman, A., Zettlemoyer, L.: QLoRA: Efficient finetuning of quantized LLMs. In: Advances in Neural Information Processing Systems (NeurIPS) 36 , pp. 10088–10115 (2023)
+ [12] 
+Es, S., James, J., Espinosa-Anke, L., Schockaert, S.: RAGAS: Automated evaluation of retrieval augmented generation. In: Proceedings of the 18th Conference of the European Chapter of the Association for Computational Linguistics (EACL): System Demonstrations, pp. 150–158 (2024)
+ [13] 
+Falkner, S., Klein, A., Hutter, F.: BOHB: Robust and efficient hyperparameter optimization at scale. In: Proceedings of the 35th International Conference on Machine Learning (ICML), PMLR 80 , pp. 1437–1446 (2018)
+ [14] 
+Felfernig, A., Burke, R.: Constraint-based recommender systems: Technologies and research issues. In: Proceedings of the 10th International Conference on Electronic Commerce (ICEC), Article 3, pp. 1–10 (2008)
+ [15] 
+Gao, Y., Liu, Y., Zhang, H., Li, Z., Zhu, Y., Lin, H., Yang, M.: Estimating GPU memory consumption of deep learning models. In: Proceedings of the 28th ACM Joint European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE), pp. 1342–1352 (2020)
+ [16] 
+Gardner, J.R., Kusner, M.J., Xu, Z., Weinberger, K.Q., Cunningham, J.P.: Bayesian optimization with inequality constraints. In: Proceedings of the 31st International Conference on Machine Learning (ICML), PMLR 32 (2), pp. 937–945 (2014)
+ [17] 
+Gekhman, Z., Yona, G., Aharoni, R., et al.: Does fine-tuning LLMs on new knowledge encourage hallucinations? In: Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 7765–7784 (2024)
+ [18] 
+Grattafiori, A., Dubey, A., Jauhri, A., et al.: The Llama 3 herd of models. arXiv preprint arXiv:2407.21783 (2024)
+ [19] 
+Hinton, G., Vinyals, O., Dean, J.: Distilling the knowledge in a neural network. arXiv preprint arXiv:1503.02531 (2015)
+ [20] 
+Hoffmann, J., Borgeaud, S., Mensch, A., et al.: Training compute-optimal large language models. In: Advances in Neural Information Processing Systems (NeurIPS) 35 , pp. 30016–30030 (2022)
+ [21] 
+Houlsby, N., Giurgiu, A., Jastrzebski, S., et al.: Parameter-efficient transfer learning for NLP. In: Proceedings of the 36th International Conference on Machine Learning (ICML), PMLR 97 , pp. 2790–2799 (2019)
+ [22] 
+Hu, E.J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., Chen, W.: LoRA: Low-rank adaptation of large language models. In: Proceedings of the 10th International Conference on Learning Representations (ICLR) (2022)
+ [23] 
+Jain, N., Han, K., Gu, A., et al.: LiveCodeBench: Holistic and contamination free evaluation of large language models for code. In: Proceedings of the 13th International Conference on Learning Representations (ICLR) (2025)
+ [24] 
+Järvelin, K., Kekäläinen, J.: Cumulated gain-based evaluation of IR techniques. ACM Transactions on Information Systems 20 (4), 422–446 (2002)
+ [25] 
+Kaplan, J., McCandlish, S., Henighan, T., et al.: Scaling laws for neural language models. arXiv preprint arXiv:2001.08361 (2020)
+ [26] 
+Keeney, R.L., Raiffa, H.: Decisions with Multiple Objectives: Preferences and Value Tradeoffs. Wiley, New York (1976)
+ [27] 
+Kim, T., Wang, Y., Chaturvedi, V., Gupta, L., Kim, S., Kwon, Y., Ha, S.: LLMem: Estimating GPU memory usage for fine-tuning pre-trained LLMs. In: Proceedings of the 33rd International Joint Conference on Artificial Intelligence (IJCAI), pp. 6324–6332 (2024)
+ [28] 
+Korthikanti, V.A., Casper, J., Lym, S., et al.: Reducing activation recomputation in large transformer models. In: Proceedings of Machine Learning and Systems (MLSys) 5 , pp. 341–353 (2023)
+ [29] 
+Kwon, W., Li, Z., Zhuang, S., et al.: Efficient memory management for large language model serving with PagedAttention. In: Proceedings of the 29th ACM Symposium on Operating Systems Principles (SOSP), pp. 611–626 (2023)
+ [30] 
+Lester, B., Al-Rfou, R., Constant, N.: The power of scale for parameter-efficient prompt tuning. In: Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 3045–3059 (2021)
+ [31] 
+Lewis, P., Perez, E., Piktus, A., et al.: Retrieval-augmented generation for knowledge-intensive NLP tasks. In: Advances in Neural Information Processing Systems (NeurIPS) 33 , pp. 9459–9474 (2020)
+ [32] 
+Li, L., Jamieson, K., DeSalvo, G., Rostamizadeh, A., Talwalkar, A.: Hyperband: A novel bandit-based approach to hyperparameter optimization. Journal of Machine Learning Research 18 (185), 1–52 (2018)
+ [33] 
+Li, X.L., Liang, P.: Prefix-tuning: Optimizing continuous prompts for generation. In: Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics (ACL), pp. 4582–4597 (2021)
+ [34] 
+Liang, P., Bommasani, R., Lee, T., et al.: Holistic evaluation of language models. Transactions on Machine Learning Research (2023)
+ [35] 
+Lin, H., Huang, B., Ye, H., Chen, Q., Wang, Z., Li, S., Ma, J., Wan, X., Zou, J., et al.: Selecting large language model to fine-tune via rectified scaling law. In: Proceedings of the 41st International Conference on Machine Learning (ICML), PMLR 235 , pp. 30080–30107 (2024)
+ [36] 
+Liu, S.-Y., Wang, C.-Y., Yin, H., et al.: DoRA: Weight-decomposed low-rank adaptation. In: Proceedings of the 41st International Conference on Machine Learning (ICML), PMLR 235 , pp. 32100–32121 (2024)
+ [37] 
+Micikevicius, P., Narang, S., Alben, J., et al.: Mixed precision training. In: Proceedings of the 6th International Conference on Learning Representations (ICLR) (2018)
+ [38] 
+Min, S., Krishna, K., Lyu, X., et al.: FActScore: Fine-grained atomic evaluation of factual precision in long form text generation. In: Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 12076–12100 (2023)
+ [39] 
+Nguyen, C.V., Hassner, T., Seeger, M., Archambeau, C.: LEEP: A new measure to evaluate transferability of learned representations. In: Proceedings of the 37th International Conference on Machine Learning (ICML), PMLR 119 , pp. 7294–7305 (2020)
+ [40] 
+Ong, I., Almahairi, A., Wu, V., et al.: RouteLLM: Learning to route LLMs with preference data. arXiv preprint arXiv:2406.18665 (2024)
+ [41] 
+Ouyang, L., Wu, J., Jiang, X., et al.: Training language models to follow instructions with human feedback. In: Advances in Neural Information Processing Systems (NeurIPS) 35 , pp. 27730–27744 (2022)
+ [42] 
+Ovadia, O., Brief, M., Mishaeli, M., Elisha, O.: Fine-tuning or retrieval? Comparing knowledge injection in LLMs. In: Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 237–250 (2024)
+ [43] 
+Rafailov, R., Sharma, A., Mitchell, E., Ermon, S., Manning, C.D., Finn, C.: Direct preference optimization: Your language model is secretly a reward model. In: Advances in Neural Information Processing Systems (NeurIPS) 36 , pp. 53728–53741 (2023)
+ [44] 
+Rajbhandari, S., Rasley, J., Ruwase, O., He, Y.: ZeRO: Memory optimizations toward training trillion parameter models. In: Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC20), pp. 1–16 (2020)
+ [45] 
+Rein, D., Hou, B.L., Stickland, A.C., et al.: GPQA: A graduate-level Google-proof Q&A benchmark. In: Proceedings of the 1st Conference on Language Modeling (COLM) (2024)
+ [46] 
+Schulman, J., Wolski, F., Dhariwal, P., Radford, A., Klimov, O.: Proximal policy optimization algorithms. arXiv preprint arXiv:1707.06347 (2017)
+ [47] 
+Shao, Z., Wang, P., Zhu, Q., et al.: DeepSeekMath: Pushing the limits of mathematical reasoning in open language models. arXiv preprint arXiv:2402.03300 (2024)
+ [48] 
+Sheng, Y., Cao, S., Li, D., et al.: S-LoRA: Serving thousands of concurrent LoRA adapters. In: Proceedings of Machine Learning and Systems (MLSys) 6 , pp. 296–311 (2024)
+ [49] 
+Snoek, J., Larochelle, H., Adams, R.P.: Practical Bayesian optimization of machine learning algorithms. In: Advances in Neural Information Processing Systems (NeurIPS) 25 , pp. 2951–2959 (2012)
+ [50] 
+Tran, A.T., Nguyen, C.V., Hassner, T.: Transferability and hardness of supervised classification tasks. In: Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), pp. 1395–1405 (2019)
+ [51] 
+Wang, Y., Ma, X., Zhang, G., et al.: MMLU-Pro: A more robust and challenging multi-task language understanding benchmark. In: Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track 37 , pp. 95266–95290 (2024)
+ [52] 
+Yang, A., Li, A., Yang, B., et al.: Qwen3 technical report. arXiv preprint arXiv:2505.09388 (2025)
+ [53] 
+You, K., Liu, Y., Wang, J., Long, M.: LogME: Practical assessment of pre-trained models for transfer learning. In: Proceedings of the 38th International Conference on Machine Learning (ICML), PMLR 139 , pp. 12133–12143 (2021)
+ [54] 
+Zhang, B., Liu, Z., Cherry, C., Firat, O.: When scaling meets LLM finetuning: The effect of data, model and finetuning method. In: Proceedings of the 12th International Conference on Learning Representations (ICLR) (2024)
+ [55] 
+Zhang, T., Patil, S.G., Jain, N., Shen, S., Zaharia, M., Stoica, I., Gonzalez, J.E.: RAFT: Adapting language model to domain specific RAG. arXiv preprint arXiv:2403.10131 (2024)
+ [56] 
+Zhao, Y., Gu, A., Varma, R., et al.: PyTorch FSDP: Experiences on scaling fully sharded data parallel. Proceedings of the VLDB Endowment 16 (12), 3848–3860 (2023)
+ [57] 
+Zheng, L., Chiang, W.-L., Sheng, Y., et al.: Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. In: Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track 36 , pp. 46595–46623 (2023)
+ [58] 
+Zhou, H., Wan, X., Vulić, I., Korhonen, A.: AutoPEFT: Automatic configuration search for parameter-efficient fine-tuning. Transactions of the Association for Computational Linguistics 12 , 525–542 (2024)
+ Appendix 0.A Robustness of the Base-Model Ranking
+ The fitness weights and the oracle are both uncertain, so we tested how much the result depends on them, using only the outputs of the runs of Section  5 and no further training. Table  0.A1 removes each fitness component in turn and renormalises the others. Task performance, the benchmark evidence weighted by the task’s needs, carries the ranking: without it, Spearman’s falls from 0.929 to 0.643 and Recall@5 from 1 to 0.8. Instruction following and reasoning do not change the order of the seven fine-tuned bases, because their benchmark scores order them much as task performance does, and latency cannot change it, because every base has the same latency score. Provenance affects only Recall@5. Equal weights lower to 0.857. A uniform domain prior leaves the ranking unchanged, because the task’s own requirements already put most of the weight on language.
+ Table 0.A1: Ablation of the fitness score on the seven fine-tuned bases. Removed components have their weight set to zero and the remaining weights renormalised.
+ Fitness variant 
+ R@5 
+ MAP@5 
+ NDCG@7 
+ Spearman 
+ Full fitness score 
+ 1.000 
+ 1.000 
+ 0.976 
+ 0.929 
+ Without instruction following, reasoning or latency (each) 
+ 1.000 
+ 1.000 
+ 0.976 
+ 0.929 
+ Uniform domain prior 
+ 1.000 
+ 1.000 
+ 0.976 
+ 0.929 
+ Without provenance 
+ 0.800 
+ 0.800 
+ 0.977 
+ 0.929 
+ Equal weights 
+ 0.800 
+ 0.800 
+ 0.972 
+ 0.857 
+ Without task performance 
+ 0.800 
+ 0.800 
+ 0.951 
+ 0.643 
+ Appendix 0.B Training Recipe and Memory Fitment Details
+ Training recipe.
+ All candidates share one recipe: LoRA rank 16 and scale 16 on all attention and MLP projections, micro-batch 1 with gradient accumulation 16 (the effective batch of , a class-0 change of its micro-batch), the full sequence length, 2 epochs, learning rate with a cosine schedule and 5% warm-up, weight decay 0.01 and 8-bit AdamW. It differs from only in learning rate and weight decay, which were held fixed so that the comparison isolates the base.
+ Memory fitment.
+ Table  0.B1 compares the Stage 4 estimate with the memory measured while fine-tuning the five highest-ranked candidates with LoRA on the 10 GB GPU (micro-batch 1, full sequence length under each base’s own tokeniser). estimates the allocated peak, the reserved peak adds , and the predicted device peak adds the CUDA context and is compared with the 9.5 GiB limit. The Llama-3.2-1B-Instruct run calibrated the transient terms, so it is left out of the error summary of Section  5.4 . Without calibration, the per-term constants would over-estimate the activation and logit terms about 7 times on this training stack (4.12 against 0.60 GiB for the calibration run).
+ Table 0.B1: Predicted and measured peak training memory per GPU (GiB) for LoRA at micro-batch 1. Peak pred. adds the 0.6 GiB CUDA context to the reserved estimate. † Calibration run.
+ Base 
+ Seq. 
+ length 
+ Alloc. 
+ pred. 
+ Alloc. 
+ meas. 
+ Error 
+ (%) 
+ Resv. 
+ pred. 
+ Resv. 
+ meas. 
+ Error 
+ (%) 
+ Peak 
+ pred. 
+ MiniCPM5-2B 
+ 2,509 
+ 5.52 
+ 5.71 
+ 6.12 
+ 6.22 
+ 6.72 
+ Qwen3.5-2B 
+ 2,594 
+ 5.31 
+ 4.66 
+ 5.89 
+ 5.00 
+ 6.49 
+ MiniCPM5-1B 
+ 2,505 
+ 2.67 
+ 2.63 
+ 2.97 
+ 3.12 
+ 3.57 
+ Llama-3.2-1B-Instruct † 
+ 2,445 
+ 3.01 
+ 3.01 
+ 0.0 
+ 3.34 
+ 3.34 
+ 0.0 
+ 3.94 
+ Qwen3.5-0.8B 
+ 2,594 
+ 2.62 
+ 2.29 
+ 2.91 
+ 2.64 
+ 3.51 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

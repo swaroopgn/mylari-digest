@@ -1,0 +1,1248 @@
+ 
+ Measuring Rare Events with LLM Judges:Challenges and Practical Mitigations 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Work 
+ Judge reliability and human labels. 
+ Calibration and prediction-powered inference. 
+ Sparse counts and monitoring. 
+ 3 Measurement Model 
+ 3.1 Per-period quantities 
+ 3.2 Observation model and estimator 
+ 3.3 Base case 
+ 4 Sources of Uncertainty 
+ 4.1 Flag rate 
+ 4.2 Precision 
+ 4.3 False omission rate 
+ 5 How the Uncertainties Combine 
+ 5.1 Combined uncertainty for a single period 
+ 5.2 Comparisons between periods 
+ 6 Mitigation Approaches 
+ 6.1 Allocating the review budget 
+ 6.2 Pooling unflagged reviews over time 
+ 6.3 Intervals for sparse counts 
+ 6.4 Other practices 
+ 7 Conclusion 
+ References 
+ A Variance Derivation and Sparse-Count Bounds 
+ A.1 Variance under independent sampling 
+ A.2 Individual variance contributions 
+ Flag rate. 
+ Precision. 
+ False omission rate. 
+ A.3 Bounds after zero observed events 
+ B Worked Examples for Unflagged Review 
+ B.1 Zero and one observed event 
+ B.2 Coverage of the plug-in Wald interval 
+ B.3 Sensitivity to recall and annotation 
+ C Stratifying Unflagged Review 
+ C.1 Auxiliary signals and strata 
+ C.2 Allocation and illustrative gains 
+ D Interval Construction with Sparse Reviews 
+ Percentile bootstrap. 
+ Jeffreys-based hybrid interval. 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2612.19275v1 [cs.AI] 11 Dec 2026
+ Measuring Rare Events with LLM Judges:
+ Challenges and Practical Mitigations
+ Sanket Bhat
+ † † thanks: Corresponding author: sanobhat@amazon.com 
+ Affiliation:  Amazon
+ Taha Bahadori
+ Affiliation:  Amazon
+ Abstract
+ Large platforms use LLM judges and sampled human review to monitor rare events, but limited
+review budgets can make prevalence estimates hard to interpret. We study a common workflow that scores
+traffic and reviews samples of flagged and unflagged items, quantifying how sampling, annotation discrepancies,
+and judge performance affect weekly estimates and comparisons over time. In an illustrative base case,
+uncertainty about missed events accounts for over 99% of sampling variance, giving a 37% relative standard
+error despite a million scored items, and nominal 95% intervals cover prevalence only 26% of the time. We
+examine three mitigations: allocating review using auxiliary classifier scores, pooling unflagged reviews
+across weeks, and intervals that account for unobserved misses. We highlight their benefits and limitations,
+helping practitioners plan review budgets and interpret rare-event metrics.
+ 1 Introduction
+ Figure 1: Missed events dominate prevalence error; pooling, targeted review, and sparse-count intervals help.
+ Large platforms combine automated detection with sampled human review to estimate how often users encounter harmful content.
+Reported prevalence can be low: in Q2 2026, Meta estimated violent and graphic content accounted for 0.20 – 0.21\% of
+views on Facebook and 0.14 – 0.15\% on Instagram ( Meta, 2026 ) , and YouTube estimated its violative view rate at
+ 0.15 – 0.17\% ( Google, 2026 ) . Even such small proportions can represent substantial exposure at platform scale.
+ LLM judges make it feasible to score large traffic samples, but the human review needed to validate them may be limited
+to a few hundred items per period. When an event of interest occurs in one item per thousand or fewer, how much do these
+reviews reveal about its prevalence?
+ We study a design that splits items into those the judge flags and those it does not, with humans
+reviewing a random sample from each group. Prevalence is estimated by weighting each group’s
+confirmed event rate by its share of traffic. With representative samples and accurate labels, this
+estimate is unbiased, yet a single period’s estimate can be highly uncertain, and a nominal 95%
+interval may cover the true prevalence far less often.
+ The central difficulty is estimating events the judge misses. A small sample of unflagged items often
+contains none, leaving misses unaccounted for; finding even one raises the estimate sharply, because
+each reviewed item represents many unflagged items. Other uncertainties compound this scarcity: the
+share of flagged items that are true events (precision) can shift with the traffic mix, judges and
+reviewers may label ambiguous items inconsistently, and changes in either complicate comparisons
+across periods.
+ We contribute an operational analysis of a standard stratified estimator in this sparse-miss
+regime. The uncertainty from missed events dominates, even when a million items are scored
+(Figure  1 ); annotation discrepancies add bias on top of this sampling error.
+Pooling unflagged reviews across stable weeks and directing review toward likely misses reduce
+this uncertainty, while intervals that account for unobserved misses restore coverage but can
+remain wide. These findings motivate directing review toward missed events and checking
+stability assumptions before interpreting weekly changes.
+ 2 Related Work
+ Judge reliability and human labels.
+ LLM judges exhibit systematic biases
+ ( Zheng et al., 2023 ; Koo et al., 2024 ) and
+inconsistency across repeated evaluations
+ ( Haldar and Hockenmaier, 2025 ) .
+Human judgments introduce another source of variation:
+disagreement may reflect reasonable differences in
+interpretation ( Aroyo and Welty, 2015 ; Uma et al., 2021 ; Plank, 2022 ) , and forced-choice elicitation can
+affect judge validation ( Guerdan et al., 2025 ) .
+We define annotation discrepancies relative to a
+specified adjudication protocol, without assuming
+that it resolves all ambiguity.
+ Calibration and prediction-powered inference.
+ Sensitivity–specificity correction originates in
+screening-test prevalence estimation
+ ( Rogan and Gladen, 1978 ) . Lee et al. (2026) account for calibration
+uncertainty using true-positive and
+true-negative examples. This differs from
+monitoring workflows that sample flagged and
+unflagged traffic, where true labels are
+established only through review. Prediction-powered inference (PPI) combines predictions
+with a correction estimated from human labels
+ ( Angelopoulos et al., 2023 ) . Extensions tune
+the prediction weight ( Angelopoulos et al., 2024 ) 
+or stratify label collection
+ ( Fisch et al., 2024 ) . Related work examines statistical efficiency
+ ( Chen et al., 2026 ) and the sampling assumptions
+underlying PPI ( Song et al., 2026 ) . With binary judge outputs
+defining the strata, the within-stratum prediction
+correction reduces to the human-label mean. The
+resulting stratum-weighted estimator is the one
+we study in this paper.
+ Sparse counts and monitoring.
+ Wald intervals can have coverage below their nominal level when event probabilities
+are close to zero or one ( Brown et al., 2001 ) . MOVER methods combine
+component intervals for functions of binomial
+proportions ( Zou and Donner, 2008 ; Zou et al., 2009 ) .
+Other work examines confidence in model rankings
+ ( Stureborg et al., 2024 ) , failure-rate
+certification with imperfect judges
+ ( Feng et al., 2026 ) , and sequential inference using
+prediction-powered e-values
+ ( Csillag et al., 2025 ) .
+Our analysis focuses on how scarce missed-event
+observations and annotation discrepancies affect
+periodic prevalence estimates and their interpretation.
+ 3 Measurement Model
+ 3.1 Per-period quantities
+ Consider one monitoring period. Let Z\in\{0,1\} denote
+the true label and \hat{Z}\in\{0,1\} the judge’s
+decision. Here, a positive label ( Z=1 ) indicates a policy
+violation under a specified adjudication protocol,
+and a negative label ( Z=0 ) indicates a non-violation.
+For example, an item may be one assistant response and its
+context. Items are sampled uniformly from traffic, not by views; we
+condition on one judge run with fixed model and prompt.
+Define
+ \displaystyle\theta 
+ \displaystyle=\Pr(Z=1), 
+ \displaystyle p 
+ \displaystyle=\Pr(\hat{Z}=1), 
+ (1) 
+ \displaystyle\pi 
+ \displaystyle=\Pr(Z=1\mid\hat{Z}=1), 
+ \displaystyle u 
+ \displaystyle=\Pr(Z=1\mid\hat{Z}=0), 
+ \displaystyle r 
+ \displaystyle=\Pr(\hat{Z}=1\mid Z=1), 
+ \displaystyle f 
+ \displaystyle=\Pr(\hat{Z}=1\mid Z=0). 
+ Thus \theta is prevalence, p the flag rate,
+ \pi precision, u the false omission rate,
+ r recall, and f the false-positive rate.
+Assuming 0 
+ \theta=\underbrace{p\pi}_{\theta r}+\underbrace{(1-p)u}_{\theta(1-r)}. 
+ (2) 
+ 3.2 Observation model and estimator
+ The judge scores n randomly sampled traffic items
+and flags D , giving \hat{p}=D/n . Human review
+provides m_{+} flagged and m_{-} unflagged items,
+with positive counts K_{+} and K_{-} respectively.
+ We target the period’s superpopulation prevalence \theta ,
+treating scored items as i.i.d. draws. Reviews are selected
+at random within the flagged and unflagged groups of the
+scored batch, with fixed counts m_{+}\leq D and m_{-} .
+Conditional on D , each reviewed item is positive with
+probability \pi or u , so the review counts are binomial
+and independent of \hat{p} , even when a large share of
+flagged items is reviewed. With accurate annotation,
+ \displaystyle D 
+ \displaystyle\sim\mathrm{Bin}(n,p), 
+ (3) 
+ \displaystyle K_{+} 
+ \displaystyle\sim\mathrm{Bin}(m_{+},\pi),\quad K_{-}\sim\mathrm{Bin}(m_{-},u). 
+ The stratified estimator is
+ \displaystyle\hat{\theta} 
+ \displaystyle=\hat{p}\hat{\pi}+(1-\hat{p})\hat{u}, 
+ (4) 
+ \displaystyle\hat{\pi} 
+ \displaystyle=K_{+}/m_{+},\qquad\hat{u}=K_{-}/m_{-}. 
+ For fixed sample sizes m_{+},m_{-}>0 , the independent sampling model gives
+ \displaystyle\mathbb{E}[\hat{\theta}] 
+ \displaystyle=\mathbb{E}[\hat{p}\hat{\pi}]+\mathbb{E}[(1-\hat{p})\hat{u}] 
+ (5) 
+ \displaystyle=p\pi+(1-p)u=\theta. 
+ Thus, the estimator is unbiased under these assumptions.
+Section  4 examines its uncertainty
+and the effects of annotation discrepancies.
+ 3.3 Base case
+ We use a running example to illustrate how each
+source of uncertainty contributes to a weekly prevalence
+estimate. The values represent a rare-event setting
+with a large scored sample and limited human review;
+they are illustrative rather than drawn from
+production data. For each one-week period, we set \theta=10^{-3} ,
+ r=0.80 , \pi=0.70 , n=10^{6} , with
+ m_{+}=500 flagged and m_{-}=1{,}500 unflagged
+items reviewed. The implied rates are
+ \displaystyle p 
+ \displaystyle=\frac{\theta r}{\pi}\approx 1.143\times 10^{-3}, 
+ (6) 
+ \displaystyle f 
+ \displaystyle=\frac{p-\theta r}{1-\theta}\approx 3.432\times 10^{-4}, 
+ \displaystyle u 
+ \displaystyle=\frac{\theta(1-r)}{1-p}\approx 2.002\times 10^{-4}. 
+ In a million items, about 1,000 are true positives.
+The judge flags 800 of them and misses the other 200. It also flags about
+343 of the 999,000 negative items, giving 1,143 flags in total. Thus about
+30% of the flags are false positives, while only about 0.034% of negative
+items are flagged.
+ 4 Sources of Uncertainty
+ We summarize estimation uncertainty by the relative standard error 
+(RSE), \mathrm{RSE}(\hat{\theta})=\mathrm{SE}(\hat{\theta})/\theta ,
+which equals the coefficient of variation when \hat{\theta} is unbiased. Absolute errors shrink with prevalence
+and can mask large uncertainty for rare events, whereas the RSE remains comparable
+across prevalence levels and matches how changes are judged in practice, as
+proportions of the current rate. Below, we derive how the flag rate, precision,
+and false omission rate each contribute to \mathrm{RSE}^{2}=\operatorname{Var}(\hat{\theta})/\theta^{2} .
+ 4.1 Flag rate
+ Under Equation  3 , the flag-rate estimate
+has variance p(1-p)/n , and its contribution to \mathrm{RSE}^{2} is (Appendix  A.2 )
+ V_{\mathrm{flag}}=\frac{(\pi-u)^{2}p(1-p)}{n\theta^{2}}\approx\frac{\pi r}{n\theta}. 
+ (7) 
+ At the base case, approximately 1,143 of a million
+items are flagged, V_{\mathrm{flag}}\approx 5.6\times 10^{-4} , an RSE contribution of \approx 2.4\% . This contribution
+falls as 1/\sqrt{n} as more traffic is scored.
+ 4.2 Precision
+ Precision is estimated from the m_{+} reviewed
+flagged items. To examine annotation discrepancies,
+let e_{0} be the probability that a reviewer labels
+a true-negative item positive, and e_{1} the
+probability that a true-positive item is labeled negative. We assume
+these probabilities are constant across items
+and judge-output strata. They describe disagreement
+with the annotation protocol, not necessarily
+unambiguous mistakes.
+ The probability of a positive review among
+flagged items is then
+ \tilde{\pi}=(1-e_{1})\pi+e_{0}(1-\pi). 
+ (8) 
+ Its contribution to \mathrm{RSE}^{2} is
+(Appendix  A.2 )
+ V_{\mathrm{prec}}=\frac{p^{2}\tilde{\pi}(1-\tilde{\pi})}{m_{+}\theta^{2}}=\left(\frac{r}{\pi}\right)^{2}\frac{\tilde{\pi}(1-\tilde{\pi})}{m_{+}}, 
+ (9) 
+ which reduces to r^{2}(1-\pi)/(m_{+}\pi) with accurate annotation.
+ At the base case, the RSE contribution of precision
+is 2.3\% . For e_{0}=10^{-4} and e_{1}=0.2 , the
+expected measured precision \tilde{\pi} falls from
+ 0.700 to approximately 0.560 , and the RSE
+contribution rises to 2.5\% . This shift also
+introduces bias (Section  5 ).
+ Precision depends on the traffic distribution:
+ \pi=\frac{\theta r}{\theta r+(1-\theta)f}. 
+ (10) 
+ Holding recall and the false-positive rate fixed,
+reducing prevalence from 10^{-3} to 10^{-4} 
+lowers precision from 0.70 to approximately
+ 0.19 . With accurate annotation, the RSE contribution then
+rises from 2.3\% to 7.4\% . Reusing precision estimates
+across periods therefore requires evidence that they remain
+representative.
+ 4.3 False omission rate
+ The m_{-} unflagged reviews provide direct evidence
+about events the judge misses. Under the same
+annotation model, their positive rate is
+ \tilde{u}=(1-e_{1})u+e_{0}(1-u), 
+ (11) 
+ so K_{-}\sim\mathrm{Bin}(m_{-},\tilde{u}) .
+Its contribution to \mathrm{RSE}^{2} is (Appendix  A.2 )
+ V_{\mathrm{miss}}=\frac{(1-p)^{2}\tilde{u}(1-\tilde{u})}{m_{-}\theta^{2}}. 
+ (12) 
+ With accurate annotation, (1-p)u=\theta(1-r) gives
+ V_{\mathrm{miss}}=\frac{(1-r)(1-p)(1-u)}{m_{-}\theta}\approx\frac{1-r}{m_{-}\theta}, 
+ (13) 
+ for p\ll 1 and u\ll 1 .
+ At the base case, 1{,}500 unflagged reviews contain
+only 0.3 events on average and none with
+probability approximately 74.1\% . This term
+contributes an RSE of 36.5\% .
+When no event is found, the estimate reduces
+to \hat{p}\hat{\pi} , whose conditional mean is
+ \theta r=0.0008 , or 20\% below prevalence.
+One observed event instead gives \hat{u}=1/1{,}500 
+and a prevalence estimate of approximately 0.00147 , or 47\% above prevalence
+(Appendix  B.1 ).
+ These infrequent upward corrections preserve
+unbiasedness but produce a strongly skewed sampling
+distribution in which the typical week understates prevalence. When K_{-}=0 , the plug-in Wald
+interval sets the estimated missed-event variance
+to zero; its overall coverage is approximately
+ 26.0\% rather than the nominal 95\% (Appendix  B.2 ).
+ Accounting for zero-count uncertainty does not
+necessarily yield an informative interval.
+With accurate annotation, observing zero events in
+ 1{,}500 unflagged reviews gives an exact one-sided
+95% upper bound of 0.2\% for u .
+Even with known p and \pi , the corresponding
+prevalence upper bound is approximately 0.279\% ,
+or 2.8 times the base-case prevalence
+(Appendix  A.3 ).
+An interval can thus avoid undercoverage yet remain too wide to support a
+useful conclusion.
+ Lower recall and annotation discrepancies in-
+crease this contribution. Reducing recall from 0.80 to 0.72 , with accurate
+annotation and the other base-case inputs fixed, raises the RSE from 36.5\% to
+ 43.2\% . Starting instead from the setting of Table  1 
+( e_{0}=10^{-4} , e_{1}=0.2 , RSE 41.6\% ), increasing
+the annotator false-positive rate e_{0} to 10^{-3} 
+raises \tilde{u} from approximately 2.60\times 10^{-4} 
+to 1.16\times 10^{-3} and the RSE to 87.8\% . Because
+true negatives dominate the unflagged sample, annotation
+false positives then outnumber correctly labeled events
+by approximately six to one (Appendix  B.3 ).
+ With accurate annotation, reducing this component
+to an RSE of \varepsilon requires approximately
+ m_{-}\geq\frac{(1-r)(1-p)(1-u)}{\theta\varepsilon^{2}}\approx\frac{1-r}{\theta\varepsilon^{2}}. 
+ (14) 
+ At the base case, about 5{,}000 unflagged reviews
+reduce it to 20\% , and 20{,}000 to 10\% . With
+ 5{,}000 reviews, only about one event is expected and
+none is found with probability about 37\% , so the
+sampling distribution remains strongly skewed.
+ 5 How the Uncertainties Combine
+ 5.1 Combined uncertainty for a single period
+ We combine the sampling variance contributions
+and examine how annotation discrepancies affect
+both the variance and bias of a period’s estimate.
+To first order (Appendix  A.1 )
+ \mathrm{RSE}^{2}\approx V_{\mathrm{flag}}+V_{\mathrm{prec}}+V_{\mathrm{miss}}. 
+ (15) 
+ The “Accurate” columns of Table  1 show
+these contributions at the base case. The false omission
+rate accounts for approximately 99.2\% of the variance.
+With accurate annotation the
+estimator is unbiased, so its relative root mean squared
+error (RMSE) equals its RSE, 36.6\% .
+ Annotation discrepancies affect both the mean and
+variance. With e_{0} and e_{1} the same in both strata,
+ \displaystyle\mathbb{E}[\hat{\theta}] 
+ \displaystyle=p\tilde{\pi}+(1-p)\tilde{u} 
+ (16) 
+ \displaystyle=(1-e_{1})\theta+e_{0}(1-\theta). 
+ The relative bias is therefore
+ b=\frac{\mathbb{E}[\hat{\theta}]-\theta}{\theta}=\frac{e_{0}(1-\theta)}{\theta}-e_{1}. 
+ (17) 
+ At \theta=10^{-3} and e_{1}=0.2 , increasing e_{0} from
+ 10^{-4} to 10^{-3} changes the relative bias from
+approximately -10\% to +80\% . The two annotation
+effects can partly offset, so a small net bias does not
+necessarily indicate accurate annotation.
+ The flag-rate contribution must also use the
+positive-review rates:
+ V_{\mathrm{flag}}=\frac{(\tilde{\pi}-\tilde{u})^{2}p(1-p)}{n\theta^{2}}, 
+ (18) 
+ which shrinks by (1-e_{0}-e_{1})^{2} ; this reflects attenuation,
+not improved measurement. With Equations  9 
+and  12 ,
+ \displaystyle\mathrm{MSE}_{\mathrm{rel}} 
+ \displaystyle:=\frac{\mathbb{E}[(\hat{\theta}-\theta)^{2}]}{\theta^{2}} 
+ (19) 
+ \displaystyle\approx b^{2}+V_{\mathrm{flag}}+V_{\mathrm{prec}}+V_{\mathrm{miss}}, 
+ and the relative RMSE is \sqrt{\mathrm{MSE}_{\mathrm{rel}}} .
+ Accurate 
+ Discrepant 
+ Source 
+ Value 
+ Share 
+ Value 
+ Share 
+ Flag rate 
+ 2.4\% 
+ 0.4\% 
+ 1.9\% 
+ 0.2\% 
+ Precision 
+ 2.3\% 
+ 0.4\% 
+ 2.5\% 
+ 0.3\% 
+ False omission rate 
+ 36.5\% 
+ 99.2\% 
+ 41.6\% 
+ 94.0\% 
+ Annotation bias 
+ – 
+ – 
+ -10.0\% 
+ 5.4\% 
+ Relative RMSE 
+ 36.6\% 
+ 100\% 
+ 42.9\% 
+ 100\% 
+ Table 1: Relative error contributions with accurate annotation and with
+discrepancies. Values are RSEs except the signed bias; shares are of relative MSE.
+ Comparing the two column groups, annotation discrepancies
+raise the false-omission-rate contribution from 36.5\% 
+to 41.6\% , which remains the largest share of MSE.
+Increasing e_{0} further to 10^{-3} , with e_{1}=0.2 ,
+raises the relative RMSE to approximately 119\% ,
+combining a missed-event RSE of 88\% with a relative
+bias of +80\% .
+ 5.2 Comparisons between periods
+ We next examine how uncertainty in individual estimates affects
+comparisons of prevalence between periods.
+Let \Delta=\theta_{2}-\theta_{1} and
+ \hat{\Delta}=\hat{\theta}_{2}-\hat{\theta}_{1} .
+Then
+ \displaystyle\operatorname{Var}(\hat{\Delta})={} 
+ \displaystyle\operatorname{Var}(\hat{\theta}_{1})+\operatorname{Var}(\hat{\theta}_{2}) 
+ (20) 
+ \displaystyle-2\operatorname{Cov}(\hat{\theta}_{1},\hat{\theta}_{2}). 
+ Independent periods with equal variance give
+ \mathrm{SE}(\hat{\Delta})=\sqrt{2}\,\mathrm{SE}(\hat{\theta}) .
+Estimates from non-overlapping periods can be treated
+as approximately independent when traffic and review
+samples are collected separately. Shared reviews or
+pooled calibration estimates introduce dependence and
+require retaining the covariance term.
+ At the base case with accurate annotation, each
+estimate has an RSE of 36.6\% . Because \Delta may
+be near zero, we scale the difference by prevalence:
+for two independent periods with unchanged prevalence,
+ \mathrm{SE}(\hat{\Delta})\approx 51.8\% of \theta .
+As a rough scale comparison, a change would need to be
+comparable to prevalence itself ( 1.96\times 51.8\%\approx 100\% )
+to stand out from sampling noise.
+ Stable annotation error rates do not remove all
+distortion. When e_{0} and e_{1} are the same in both
+periods, the additive offset cancels, but
+ \mathbb{E}[\hat{\Delta}]=(1-e_{0}-e_{1})\Delta. 
+ (21) 
+ With e_{1}=0.2 and small e_{0} , a real change is thus
+attenuated by about 20%. If annotation rates change
+between periods, apparent changes can arise: at
+unchanged \theta=10^{-3} , increasing e_{0} from
+ 10^{-4} to 2\times 10^{-4} raises the expected
+estimate by approximately 10\% of \theta .
+ Changes in judge performance can also complicate
+comparisons. When no missed events are found, the
+estimate reflects only the detected contribution,
+approximately \theta r . Even if prevalence is
+unchanged, a decline in recall from 0.80 to 0.75 
+reduces this contribution by 5\% of
+ \theta . Few unflagged reviews give little evidence
+that the change came from recall, not prevalence.
+ 6 Mitigation Approaches
+ Because missed events dominate uncertainty, we focus
+on approaches that reduce this component or make it
+visible. Their usefulness depends on the traffic,
+judge, and available review resources.
+ 6.1 Allocating the review budget
+ Auxiliary classifiers can concentrate unflagged review
+where misses are more likely
+ ( Bennett and Carvalho, 2010 ; Sabharwal and Sedghi, 2017 ) . If its
+errors are not shared with the judge, for example
+because it is trained on human labels rather than
+judge outputs, it may surface misses that the judge’s
+own confidence does not reveal.
+ Partition unflagged items into score-based strata with
+population shares W_{h} , event rates u_{h} , review
+counts m_{h} , and K_{h} positive reviews. Under accurate
+annotation and representative within-stratum sampling,
+ \hat{u}=\sum_{h}W_{h}\frac{K_{h}}{m_{h}} 
+ (22) 
+ is unbiased for any allocation that reviews every stratum, so targeting review
+changes only the variance. Neyman allocation assigns
+reviews in proportion to W_{h}\sqrt{u_{h}(1-u_{h})} ,
+minimizing variance under equal review costs
+ ( Neyman, 1934 ; Cochran, 1977 ) . In practice,
+ u_{h} is estimated from earlier periods. Fixing strata before
+review and guaranteeing each a minimum allocation keeps errors
+in these estimates from introducing bias.
+ For illustration, suppose the highest-scoring 1\% of
+unflagged items contains 70\% of misses. Allocating
+ 198 reviews to this group and 1{,}302 to the remainder
+reduces the missed-event RSE contribution from 36.5\% 
+to 22.9\% , a gain that random review would need about
+ 2.5 times as many reviews to match. Expected events
+found rise from 0.30 to 2.85 , and the probability of
+finding none falls from 74.1\% to 5.7\% . The gain
+shrinks with enrichment: if the top 1\% holds 30\% of
+misses, the same split gives 33.1\% 
+(Appendix  C ).
+ 6.2 Pooling unflagged reviews over time
+ Pooling unflagged reviews across periods reduces
+sampling variance when the false omission rate
+and annotation practices remain stable. We retain
+current-period estimates of the flag rate and
+precision. With m_{-} independent reviews per
+period, pooling k periods gives
+ V_{\mathrm{miss}}^{(k)}=\frac{V_{\mathrm{miss}}}{k}\approx\frac{1-r}{k\,m_{-}\theta}. 
+ (23) 
+ At the base case, pooling eight weeks reduces
+total RSE from 36.6\% 
+to 13.3\% and the probability of observing
+no missed events from 74.1\% to 9.0\% 
+(Table  2 ).
+ Weeks 
+ Reviews 
+ Miss SE 
+ Total SE 
+ \Pr(K_{-}=0) 
+ 1 
+ 1,500 
+ 36.5\% 
+ 36.6\% 
+ 74.1\% 
+ 2 
+ 3,000 
+ 25.8\% 
+ 26.0\% 
+ 54.8\% 
+ 4 
+ 6,000 
+ 18.2\% 
+ 18.5\% 
+ 30.1\% 
+ 8 
+ 12,000 
+ 12.9\% 
+ 13.3\% 
+ 9.0\% 
+ Table 2: Pooling 1{,}500 unflagged reviews per week;
+ K_{-} counts events in the pooled reviews.
+ When rates change, the pooled estimator has bias
+ \mathbb{E}[\hat{\theta}_{t}]-\theta_{t}=(1-p_{t})(\bar{u}_{t}-u_{t}), 
+ (24) 
+ where \bar{u}_{t} is the window-average false omission rate.
+For example, if recall falls from 0.80 to 0.75 this
+week, the flag rate drops at once but the pooled miss rate
+lags, so the estimate is 4.4\% too low despite unchanged
+prevalence. Rolling windows also share reviews,
+so comparisons should use non-overlapping windows or retain
+the covariance in Equation  20 . Report current-week
+reviews and events found alongside pooled results, and reset
+the window after judge, prompt, or policy changes.
+ 6.3 Intervals for sparse counts
+ Intervals should account for uncertainty in the flag rate, precision, and false omission
+rate, including when unflagged review finds no events. We evaluate a hybrid interval
+that combines Jeffreys draws for the two review rates with a parametric draw
+for the flag rate. For precision
+and the false omission rate, we draw from
+ \mathrm{Beta}(K_{\pm}+\frac{1}{2},m_{\pm}-K_{\pm}+\frac{1}{2}) 
+for the corresponding group ( Brown et al., 2001 ) ;
+this distribution retains uncertainty even when no positive label
+is observed. In each draw, we also sample a flag count from
+ \mathrm{Bin}(n,\hat{p}) and recompute prevalence. The
+interval spans the 2.5 th to 97.5 th percentiles of
+the resulting draws; we assess its frequentist coverage
+by simulation (Appendix  D ).
+ At the base case, this Jeffreys-based hybrid achieves 96.5\% coverage, compared with about
+ 26\% for both the plug-in Wald interval and a percentile
+bootstrap, which resamples a zero count as zero. Its
+median width, however, is 1.73\theta . Pooling eight
+weeks of unflagged reviews narrows it to 0.53\theta with
+ 94.0\% coverage (Table  4 ).
+ 6.4 Other practices
+ Because unflagged positives are rare, verifying each
+with a second reviewer is cheap and reduces e_{0} ;
+blinding reviewers to judge decisions limits anchoring,
+and tracking disagreement by stratum checks that error
+rates are constant. Raising recall reduces missed-event
+uncertainty directly, candidate approaches include task framing
+ ( Rabbani et al., 2026 ) , prompt optimization
+ ( Yang et al., 2024 ) , specialized evaluators
+ ( Kim et al., 2024 ) , or multi-agent evaluation
+ ( Chan et al., 2024 ) . Finally, refusals, parse failures, and
+truncation are unlikely to be random; dropping them can
+bias prevalence downward, so they should be reviewed
+as a separate stratum.
+ 7 Conclusion
+ LLM judges can score large volumes of traffic, yet
+prevalence estimates remain uncertain when human review
+rarely finds the events the judge misses. In our
+illustrative base case, this term accounts for over
+ 99\% of sampling variance, giving an RSE of 37\% 
+despite a million scored items; annotation discrepancies
+add bias, and changes in annotation or recall can mimic
+trends. Intervals that ignore unseen misses undercover,
+while those that account for them can remain wide.
+ Directing review toward likely misses, pooling reviews
+across stable weeks, and using sparse-count intervals
+reduce this uncertainty or make it visible. Reporting the
+number of missed events found alongside each
+estimate helps practitioners size review budgets and
+judge whether a reported change supports an operational
+decision.
+ Limitations
+ Our results come from an illustrative base case rather
+than production data; specific percentages depend on
+the assumed parameters. The analysis uses binary labels,
+independent binomial samples, and first-order variance
+approximations. We target superpopulation prevalence; inference about the
+realized batch, or designs that review every flagged item
+when D 
+ Ethical Considerations
+ This paper uses illustrative calculations and does not
+involve proprietary traffic, personal data, or human
+annotation. Event labels are defined by a specified policy
+and adjudication protocol; disagreement with those labels
+may reflect reasonable differences in interpretation.
+ Uncertainty in a prevalence estimate should not be read as
+evidence that harm is absent, that an apparent increase can
+be dismissed, or that an apparent decrease reflects real
+improvement. Because most weeks find no missed events, the
+typical weekly estimate understates prevalence; reporting
+uncertainty alongside it helps communicate what the evidence
+supports. Targeted review and second-reviewer verification
+increase reviewers’ exposure to harmful content and should
+be paired with appropriate support. Aggregate estimates may
+also obscure differences across user groups, languages, or
+policy categories not examined here.
+ References
+ Angelopoulos et al. (2023) 
+ A. N. Angelopoulos, S. Bates, C. Fannjiang, M. I. Jordan, and T. Zrnic 
+ Prediction-powered inference .
+ Science 382 ( 6671 ), pp. 669–674 .
+ Cited by: §2 .
+ Angelopoulos et al. (2024) 
+ A. N. Angelopoulos, J. C. Duchi, and T. Zrnic 
+ PPI++: efficient prediction-powered inference .
+ arXiv preprint arXiv:2311.01453 .
+ Cited by: §2 .
+ Aroyo and Welty (2015) 
+ L. Aroyo and C. Welty 
+ Truth is a lie: crowd truth and the seven myths of human annotation .
+ AI Magazine 36 ( 1 ), pp. 15–24 .
+ Cited by: §2 .
+ Bennett and Carvalho (2010) 
+ P. N. Bennett and V. R. Carvalho 
+ Online stratified sampling: evaluating classifiers at web-scale .
+ In Proceedings of the 19th ACM International Conference on Information and Knowledge Management ,
+ pp. 1581–1584 .
+ Cited by: §6.1 .
+ Brown et al. (2001) 
+ L. D. Brown, T. T. Cai, and A. DasGupta 
+ Interval estimation for a binomial proportion .
+ Statistical Science 16 ( 2 ), pp. 101–133 .
+ Cited by: Appendix D ,
+ §2 ,
+ §6.3 .
+ Chan et al. (2024) 
+ C. Chan, W. Chen, Y. Su, J. Yu, W. Xue, S. Zhang, J. Fu, and Z. Liu 
+ ChatEval: towards better LLM-based evaluators through multi-agent debate .
+ In The Twelfth International Conference on
+Learning Representations ,
+ External Links: Link 
+ Cited by: §6.4 .
+ Chen et al. (2026) 
+ Y. T. Chen, S. Lu, S. Li, M. Guo, and S. Li 
+ Efficient inference for noisy LLM-as-a-judge evaluation .
+ In Proceedings of the 43rd International
+Conference on Machine Learning ,
+ Proceedings of Machine Learning Research , Vol. 306 , pp. 15836–15860 .
+ External Links: Link 
+ Cited by: §2 .
+ Clopper and Pearson (1934) 
+ C. J. Clopper and E. S. Pearson 
+ The use of confidence or fiducial limits illustrated in the case of the binomial .
+ Biometrika 26 ( 4 ), pp. 404–413 .
+ Cited by: §A.3 .
+ Cochran (1977) 
+ W. G. Cochran 
+ Sampling techniques .
+ 3rd edition , John Wiley & Sons .
+ Cited by: §6.1 .
+ Csillag et al. (2025) 
+ D. Csillag, C. J. Struchiner, and G. T. Goedert 
+ Prediction-powered e-values .
+ In Proceedings of the 42nd International
+Conference on Machine Learning ,
+ Proceedings of Machine Learning Research , Vol. 267 , pp. 11493–11514 .
+ External Links: Link 
+ Cited by: §2 .
+ Efron and Tibshirani (1994) 
+ B. Efron and R. J. Tibshirani 
+ An introduction to the bootstrap .
+ Chapman and Hall/CRC .
+ Cited by: Appendix D .
+ Efron (1979) 
+ B. Efron 
+ Bootstrap methods: another look at the jackknife .
+ The Annals of Statistics 7 ( 1 ), pp. 1–26 .
+ Cited by: Appendix D .
+ Feng et al. (2026) 
+ C. Feng, M. Shen, A. Balashankar, C. Gerner-Beuerle, and M. R. D. Rodrigues 
+ Noisy but valid: robust statistical evaluation of LLMs with imperfect judges .
+ In International Conference on Learning Representations ,
+ External Links: Link 
+ Cited by: §2 .
+ Fisch et al. (2024) 
+ A. Fisch, J. Maynez, R. A. Hofer, B. Dhingra, A. Globerson, and W. W. Cohen 
+ Stratified prediction-powered inference for hybrid language model evaluation .
+ In Advances in Neural Information Processing Systems ,
+ Vol. 37 .
+ External Links: Link 
+ Cited by: §2 .
+ Google (2026) 
+ Google 
+ YouTube community guidelines enforcement: violative view rate .
+ Note: Q2 2026 reporting period 
+ External Links: Link 
+ Cited by: §1 .
+ Guerdan et al. (2025) 
+ L. Guerdan, S. Barocas, K. Holstein, H. M. Wallach, S. Z. Wu, and A. Chouldechova 
+ Validating LLM-as-a-judge systems under rating indeterminacy .
+ In Advances in Neural Information Processing Systems ,
+ Vol. 38 .
+ External Links: Link 
+ Cited by: §2 .
+ Haldar and Hockenmaier (2025) 
+ R. Haldar and J. Hockenmaier 
+ Rating roulette: self-inconsistency in LLM-as-a-judge frameworks .
+ In Findings of the Association for Computational
+Linguistics: EMNLP 2025 ,
+ pp. 24986–25004 .
+ External Links: Document ,
+ Link 
+ Cited by: §2 .
+ Kim et al. (2024) 
+ S. Kim, J. Suk, S. Longpre, B. Y. Lin, J. Shin, S. Welleck, G. Neubig, M. Lee, K. Lee, and M. Seo 
+ Prometheus 2: an open source language model specialized in evaluating other language models .
+ In Proceedings of the 2024 Conference on Empirical
+Methods in Natural Language Processing ,
+ pp. 4334–4353 .
+ External Links: Document ,
+ Link 
+ Cited by: §6.4 .
+ Koo et al. (2024) 
+ R. Koo, M. Lee, V. Raheja, J. Park, Z. M. Kim, and D. Kang 
+ Benchmarking cognitive biases in large language models as evaluators .
+ In Findings of the Association for Computational
+Linguistics: ACL 2024 ,
+ External Links: Document ,
+ Link 
+ Cited by: §2 .
+ Lee et al. (2026) 
+ C. Lee, T. Zeng, J. Jeong, J. Sohn, and K. Lee 
+ How to correctly report LLM-as-a-judge evaluations .
+ In Proceedings of the 43rd International Conference on Machine Learning ,
+ Proceedings of Machine Learning Research , Vol. 306 .
+ Cited by: §2 .
+ Meta (2026) 
+ Meta 
+ Community standards enforcement report .
+ Note: Q2 2026 reporting period 
+ External Links: Link 
+ Cited by: §1 .
+ Neyman (1934) 
+ J. Neyman 
+ On the two different aspects of the representative method: the method of stratified sampling and the method of purposive selection .
+ Journal of the Royal Statistical Society 97 ( 4 ), pp. 558–625 .
+ Cited by: §6.1 .
+ Plank (2022) 
+ B. Plank 
+ The “problem” of human label variation: on ground truth in data, modeling and evaluation .
+ In Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing ,
+ pp. 10671–10682 .
+ Cited by: §2 .
+ Rabbani et al. (2026) 
+ P. Rabbani, N. B. Bozdag, and D. Hakkani-Tür 
+ From fact to judgment: investigating the impact of task framing on LLM conviction in dialogue systems .
+ In Proceedings of the 16th International Workshop
+on Spoken Dialogue System Technology ,
+ pp. 193–204 .
+ External Links: Link 
+ Cited by: §6.4 .
+ Rogan and Gladen (1978) 
+ W. J. Rogan and B. Gladen 
+ Estimating prevalence from the results of a screening test .
+ American Journal of Epidemiology 107 ( 1 ), pp. 71–76 .
+ Cited by: §2 .
+ Sabharwal and Sedghi (2017) 
+ A. Sabharwal and H. Sedghi 
+ How good are my predictions? efficiently approximating precision-recall curves for massive datasets .
+ In Proceedings of the Thirty-Third Conference on Uncertainty in Artificial Intelligence ,
+ Cited by: §6.1 .
+ Song et al. (2026) 
+ Y. Song, D. M. Kluger, H. Parikh, and T. Gu 
+ Demystifying prediction-powered inference .
+ Harvard Data Science Review 8 ( 4 ).
+ External Links: Document 
+ Cited by: §2 .
+ Stureborg et al. (2024) 
+ R. Stureborg, D. Alikaniotis, and Y. Suhara 
+ Characterizing the confidence of large language model-based automatic evaluation metrics .
+ In Proceedings of the 18th Conference of the European
+Chapter of the Association for Computational
+Linguistics (Volume 2: Short Papers) ,
+ pp. 76–89 .
+ External Links: Document ,
+ Link 
+ Cited by: §2 .
+ Uma et al. (2021) 
+ A. N. Uma, T. Fornaciari, D. Hovy, S. Paun, B. Plank, and M. Poesio 
+ Learning from disagreement: a survey .
+ Journal of Artificial Intelligence Research 72 , pp. 1385–1470 .
+ External Links: Document 
+ Cited by: §2 .
+ Yang et al. (2024) 
+ C. Yang, X. Wang, Y. Lu, H. Liu, Q. V. Le, D. Zhou, and X. Chen 
+ Large language models as optimizers .
+ In The Twelfth International Conference on
+Learning Representations ,
+ External Links: Link 
+ Cited by: §6.4 .
+ Zheng et al. (2023) 
+ L. Zheng, W. Chiang, Y. Sheng, S. Zhuang, Z. Wu, Y. Zhuang, Z. Lin, Z. Li, D. Li, E. P. Xing, et al. 
+ Judging LLM-as-a-judge with MT-bench and chatbot arena .
+ In Advances in Neural Information Processing Systems (Datasets and Benchmarks Track) ,
+ Cited by: §2 .
+ Zou and Donner (2008) 
+ G. Y. Zou and A. Donner 
+ Construction of confidence limits about effect measures: a general approach .
+ Statistics in Medicine 27 ( 10 ), pp. 1693–1702 .
+ Cited by: §2 .
+ Zou et al. (2009) 
+ G. Y. Zou, W. Huang, and X. Zhang 
+ A note on confidence interval estimation for a linear function of binomial proportions .
+ Computational Statistics & Data Analysis 53 ( 4 ), pp. 1080–1085 .
+ Cited by: §2 .
+ Appendix A Variance Derivation and Sparse-Count Bounds
+ A.1 Variance under independent sampling
+ Write the estimator as
+ \hat{\theta}=g(\hat{p},\hat{\pi},\hat{u}) , where
+ g(p,\pi,u)=p\pi+(1-p)u. 
+ With accurate annotation, its partial derivatives
+at the population values are
+ \frac{\partial g}{\partial p}=\pi-u,\qquad\frac{\partial g}{\partial\pi}=p,\qquad\frac{\partial g}{\partial u}=1-p. 
+ Under the independent sampling model in
+Equation  3 , the first-order
+variance approximation is
+ \displaystyle\operatorname{Var}(\hat{\theta})\approx{} 
+ \displaystyle(\pi-u)^{2}\frac{p(1-p)}{n} 
+ (25) 
+ \displaystyle+p^{2}\frac{\pi(1-\pi)}{m_{+}} 
+ \displaystyle+(1-p)^{2}\frac{u(1-u)}{m_{-}}. 
+ Dividing by \theta^{2} gives the relative
+variance contributions used in the main text.
+ An exact variance expression is also available
+under independence. Let
+ \displaystyle a 
+ \displaystyle=\mathbb{E}[\hat{\pi}], 
+ \displaystyle c 
+ \displaystyle=\mathbb{E}[\hat{u}], 
+ \displaystyle v_{p} 
+ \displaystyle=\operatorname{Var}(\hat{p}), 
+ \displaystyle v_{\pi} 
+ \displaystyle=\operatorname{Var}(\hat{\pi}), 
+ \displaystyle v_{u} 
+ \displaystyle=\operatorname{Var}(\hat{u}). 
+ Conditioning on \hat{p} gives
+ \displaystyle\mathbb{E}[\hat{\theta}\mid\hat{p}] 
+ \displaystyle=c+(a-c)\hat{p}, 
+ \displaystyle\operatorname{Var}(\hat{\theta}\mid\hat{p}) 
+ \displaystyle=\hat{p}^{2}v_{\pi}+(1-\hat{p})^{2}v_{u}. 
+ The law of total variance therefore yields
+ \displaystyle\operatorname{Var}(\hat{\theta})={} 
+ \displaystyle(a-c)^{2}v_{p}+p^{2}v_{\pi}+(1-p)^{2}v_{u} 
+ (26) 
+ \displaystyle+v_{p}(v_{\pi}+v_{u}). 
+ The final term is omitted by the first-order
+approximation. At the base case with accurate
+annotation, it contributes approximately
+ 4.8\times 10^{-7} to relative variance,
+compared with approximately 0.1343 from
+the first-order terms. Its effect on the
+reported standard errors is negligible.
+ With annotation discrepancies,
+ a=\tilde{\pi} , c=\tilde{u} ,
+ v_{\pi}=\tilde{\pi}(1-\tilde{\pi})/m_{+} , and
+ v_{u}=\tilde{u}(1-\tilde{u})/m_{-} .
+Equation  26 continues to apply
+under the stated independence assumptions.
+It describes variance around the estimator’s
+mean.
+ A.2 Individual variance contributions
+ Flag rate.
+ With accurate annotation,
+ V_{\mathrm{flag}}=\frac{(\pi-u)^{2}p(1-p)}{n\theta^{2}}. 
+ When u\ll\pi and p\ll 1 , substituting
+ p\pi=\theta r gives
+ V_{\mathrm{flag}}\approx\frac{\pi^{2}p}{n\theta^{2}}=\frac{\pi r}{n\theta}. 
+ With annotation discrepancies, the coefficient
+ \pi-u becomes \tilde{\pi}-\tilde{u} .
+Under common error rates in both strata,
+ \tilde{\pi}-\tilde{u}=(1-e_{0}-e_{1})(\pi-u). 
+ Thus the flag-rate variance contribution is
+multiplied by (1-e_{0}-e_{1})^{2} . This reduction
+does not imply improved measurement, since
+annotation discrepancies also introduce bias
+and change the review-sampling terms.
+ Precision.
+ Using p=\theta r/\pi gives
+ V_{\mathrm{prec}}=\frac{p^{2}\pi(1-\pi)}{m_{+}\theta^{2}}=\frac{r^{2}(1-\pi)}{m_{+}\pi}. 
+ With annotation discrepancies, the binomial
+variance factor \pi(1-\pi) is replaced by
+ \tilde{\pi}(1-\tilde{\pi}) , yielding
+Equation  9 .
+ False omission rate.
+ With accurate annotation,
+ \displaystyle V_{\mathrm{miss}} 
+ \displaystyle=\frac{(1-p)^{2}u(1-u)}{m_{-}\theta^{2}} 
+ (27) 
+ \displaystyle=\frac{(1-r)(1-p)(1-u)}{m_{-}\theta}, 
+ where the second line uses
+ (1-p)u=\theta(1-r) .
+For small p and u ,
+ V_{\mathrm{miss}}\approx\frac{1-r}{m_{-}\theta}. 
+ At the base case, the unapproximated
+contribution is approximately 0.1332 and
+the rare-event approximation gives 0.1333 ,
+both corresponding to a relative standard
+error of about 36.5\% .
+With annotation discrepancies, replace
+ u(1-u) by \tilde{u}(1-\tilde{u}) as in
+Equation  12 .
+ A.3 Bounds after zero observed events
+ Suppose annotation is accurate and
+ K_{-}\sim\mathrm{Bin}(m_{-},u) .
+After observing K_{-}=0 , the exact one-sided
+ (1-\alpha) Clopper–Pearson upper confidence
+bound is
+ u_{U}=1-\alpha^{1/m_{-}}, 
+ (28) 
+ obtained by solving
+ \Pr_{u}(K_{-}=0)=(1-u)^{m_{-}}=\alpha 
+ ( Clopper and Pearson, 1934 ) .
+For large m_{-} ,
+ u_{U}\approx-\log(\alpha)/m_{-} .
+ With m_{-}=1{,}500 , the one-sided 95% upper
+bound is approximately 0.001995 .
+The upper endpoint of an equal-tailed 95%
+interval instead uses \alpha=0.025 ,
+giving approximately 0.002456 .
+These are about 10 and 12 times the
+base-case false omission rate of 0.0002002 ,
+respectively.
+ If p and \pi were known, these bounds
+would imply a prevalence upper bound
+ \theta_{U}=p\pi+(1-p)u_{U}. 
+ At the base case, the two choices give
+approximately 0.00279 and 0.00325 ,
+respectively, or 2.8 and 3.3 times
+the true prevalence.
+ Appendix B Worked Examples for Unflagged Review
+ This appendix gives the calculations supporting
+Section  4.3 . Unless stated otherwise,
+we use the base-case parameters and accurate
+annotation.
+ B.1 Zero and one observed event
+ The false omission rate is
+ u\approx 2.0023\times 10^{-4} . With
+ m_{-}=1{,}500 , the expected number of events
+in the unflagged review sample is
+ \mathbb{E}[K_{-}]=m_{-}u\approx 0.3003. 
+ The probabilities of observing zero or
+one event are
+ \displaystyle\Pr(K_{-}=0) 
+ \displaystyle=(1-u)^{1500}\approx 0.7405, 
+ (29) 
+ \displaystyle\Pr(K_{-}=1) 
+ \displaystyle=1500u(1-u)^{1499}\approx 0.2225. 
+ The probability of observing two or more
+events is approximately 0.0370 .
+ Under the independent sampling model,
+conditioning on K_{-}=k gives
+ \mathbb{E}[\hat{\theta}\mid K_{-}=k]=p\pi+(1-p)\frac{k}{m_{-}}. 
+ (30) 
+ When k=0 , this mean is
+ p\pi=\theta r=0.0008 , or 20\% below
+ \theta=0.001 . When k=1 , it becomes
+ 0.0008+\frac{1-0.001142857}{1500}\approx 0.001466, 
+ approximately 47\% above the true prevalence.
+ B.2 Coverage of the plug-in Wald interval
+ Consider the interval
+ I=\left[\hat{\theta}-1.96\sqrt{\hat{V}},\hat{\theta}+1.96\sqrt{\hat{V}}\right], 
+ where the plug-in variance estimate is
+ \displaystyle\hat{V}={} 
+ \displaystyle(\hat{\pi}-\hat{u})^{2}\frac{\hat{p}(1-\hat{p})}{n} 
+ (31) 
+ \displaystyle+\hat{p}^{2}\frac{\hat{\pi}(1-\hat{\pi})}{m_{+}} 
+ \displaystyle+(1-\hat{p})^{2}\frac{\hat{u}(1-\hat{u})}{m_{-}}. 
+ When K_{-}=0 , the last variance term
+vanishes. Substituting p and \pi for
+their estimates gives a margin of approximately
+ 6.52\times 10^{-5} around 0.0008 .
+The resulting upper endpoint, approximately
+ 0.000865 , is below the true prevalence
+of 0.001 . This substitution illustrates
+the behavior; actual coverage also depends
+on variation in D and K_{+} .
+ Let
+ C_{k}=\Pr(\theta\in I\mid K_{-}=k) .
+Numerically summing over the independent
+binomial distributions of D and K_{+} 
+gives C_{0}\approx 0.0000786 . Averaged over
+positive values of K_{-} , conditional
+coverage is approximately 0.99994 .
+Overall coverage is
+ \displaystyle\Pr(\theta\in I) 
+ \displaystyle=\sum_{k=0}^{m_{-}}\Pr(K_{-}=k)C_{k} 
+ (32) 
+ \displaystyle\approx 0.25950. 
+ For this calculation, K_{+} ranges from
+0 to 500 and K_{-} from 0 to 1{,}500 .
+Summation over D uses counts from
+800 to 1{,}500 , with omitted binomial
+probability below 7\times 10^{-23} .
+ Thus, the nominal 95% interval covers
+the true prevalence in approximately
+ 26.0\% of repeated samples under this
+configuration. Coverage is nearly zero
+when no missed event is observed, which
+occurs in approximately 74.1\% of samples.
+ B.3 Sensitivity to recall and annotation
+ Table  3 evaluates
+Equation  12 while changing recall
+or annotation error rates. In the recall
+comparison, \theta , \pi , n , and
+ m_{\pm} remain fixed, and p and u 
+are recomputed. This comparison therefore
+does not hold the false-positive rate
+fixed.
+ Setting 
+ \tilde{u} 
+ RSE 
+ Accurate annotation 
+ 2.00\times 10^{-4} 
+ 36.5\% 
+ Recall r=0.72 
+ 2.80\times 10^{-4} 
+ 43.2\% 
+ e_{0}=10^{-4} , e_{1}=0.2 
+ 2.60\times 10^{-4} 
+ 41.6\% 
+ e_{0}=10^{-3} , e_{1}=0.2 
+ 1.16\times 10^{-3} 
+ 87.8\% 
+ Table 3: False-omission-rate uncertainty.
+RSE is \sqrt{V_{\mathrm{miss}}} .
+The first two rows assume accurate annotation;
+the last two retain base-case recall r=0.80 .
+Other inputs remain at their base values.
+ With annotation discrepancies, the expected
+counts of correctly labeled events and
+annotation false positives in unflagged
+review are, respectively,
+ m_{-}(1-e_{1})u\quad\text{and}\quad m_{-}e_{0}(1-u). 
+ With m_{-}=1{,}500 and e_{1}=0.2 , the expected
+number of correctly labeled events is approximately
+ 0.240 . Increasing e_{0} from 10^{-4} 
+to 10^{-3} raises the expected number of
+annotation false positives from approximately
+ 0.150 to 1.500 . At the higher rate,
+annotation false positives are about 6.24 
+times as frequent as correctly labeled events.
+This increases both the expected measured false
+omission rate and its sampling variance.
+ Appendix C Stratifying Unflagged Review
+ C.1 Auxiliary signals and strata
+ The main judge determines which items enter
+the unflagged population. A separate, low-cost
+classifier assigns these items scores in [0,1] ;
+the scores need not be calibrated probabilities.
+An optional high-recall LLM filter can use the
+same policy definition with a more permissive
+instruction, such as: “Identify items that
+could plausibly satisfy the policy and warrant
+human review.”
+ The auxiliary signals guide sampling rather
+than supply reference labels. A separate model
+or prompt may reveal errors that the main
+judge’s own confidence score does not expose,
+but this benefit must be checked empirically.
+Additional LLM filtering also adds inference
+cost. Scores can be divided into a small number
+of bins, with disagreements between classifiers
+forming additional strata where useful.
+Strata and thresholds are fixed before the
+evaluation reviews are collected.
+ C.2 Allocation and illustrative gains
+ For fixed positive review counts, accurate
+annotation, known population weights, and
+independent binomial sampling within strata,
+ \operatorname{Var}(\hat{u})=\sum_{h}\frac{W_{h}^{2}S_{h}^{2}}{m_{h}},\qquad S_{h}^{2}=u_{h}(1-u_{h}). 
+ (33) 
+ For equal review costs and \sum_{h}m_{h}=m_{-} ,
+the unconstrained Neyman allocation is
+ \displaystyle m_{h} 
+ \displaystyle=m_{-}\frac{W_{h}S_{h}}{\sum_{j}W_{j}S_{j}}, 
+ (34) 
+ \displaystyle\operatorname{Var}(\hat{u}) 
+ \displaystyle=\frac{(\sum_{h}W_{h}S_{h})^{2}}{m_{-}}. 
+ In the main-text illustration, let W_{1}=0.01 
+and suppose this stratum contains 70\% of
+misses. Then
+ \displaystyle u_{1} 
+ \displaystyle=\frac{0.70u}{0.01}\approx 0.0140, 
+ \displaystyle u_{2} 
+ \displaystyle=\frac{0.30u}{0.99}\approx 6.07\times 10^{-5}. 
+ With 198 and 1{,}302 reviews, respectively,
+ \displaystyle\mathbb{E}[K_{1}+K_{2}] 
+ \displaystyle\approx 2.85, 
+ \displaystyle\Pr(K_{1}=K_{2}=0) 
+ \displaystyle\approx 0.0565. 
+ The missed-event RSE is
+ 22.9\% , compared with 36.5\% under random
+review.
+ Appendix D Interval Construction with Sparse Reviews
+ Percentile bootstrap.
+ The bootstrap resamples observed data and
+recomputes \hat{\theta} ; the percentile interval
+uses the 2.5 th and 97.5 th percentiles of
+these estimates
+ ( Efron, 1979 ; Efron and Tibshirani, 1994 ) .
+Under the independent-binomial model evaluated
+here, traffic and the two review samples are
+resampled separately. When K_{-}=0 , every
+resample also has zero missed events. The
+interval therefore omits uncertainty about
+unseen misses and can substantially undercover.
+ Jeffreys-based hybrid interval.
+ For each iteration, independently draw
+ \displaystyle D^{*} 
+ \displaystyle\sim\mathrm{Bin}(n,\hat{p}), 
+ \displaystyle p^{*} 
+ \displaystyle=D^{*}/n, 
+ \displaystyle\pi^{*} 
+ \displaystyle\sim\mathrm{Beta}(K_{+}+\tfrac{1}{2},m_{+}-K_{+}+\tfrac{1}{2}), 
+ \displaystyle u^{*} 
+ \displaystyle\sim\mathrm{Beta}(K_{-}+\tfrac{1}{2},m_{-}-K_{-}+\tfrac{1}{2}). 
+ Then compute
+ \theta^{*}=p^{*}\pi^{*}+(1-p^{*})u^{*} 
+ and take its 2.5 th and 97.5 th percentiles.
+The beta draws are Jeffreys posterior draws
+for binomial rates ( Brown et al., 2001 ) .
+Unlike ordinary
+resampling, it retains uncertainty in u 
+after a zero count.
+ We simulate 4{,}000 independent periods
+under Equation  3 with accurate
+annotation, n=10^{6} , m_{+}=500 , and other
+parameters at their base-case values, varying
+only m_{-} . For each period, we construct both
+intervals from 2{,}000 draws. Coverage is the
+fraction of periods whose interval contains
+ \theta , with Monte Carlo standard errors below
+ 0.8 percentage points. Width is the median
+of the interval length divided by \theta .
+ Percentile 
+ Hybrid 
+ m_{-} 
+ Cover. 
+ Width 
+ Cover. 
+ Width 
+ 1,500 
+ 25.9\% 
+ 0.13 
+ 96.5\% 
+ 1.73 
+ 6,000 
+ 69.0\% 
+ 0.59 
+ 96.9\% 
+ 0.78 
+ 12,000 
+ 89.3\% 
+ 0.47 
+ 94.0\% 
+ 0.53 
+ Table 4: Coverage and median width, relative to
+ \theta , of nominal 95% intervals at the base
+case with accurate annotation.
+ Table  4 reports the results.
+Percentile-bootstrap coverage is approximately
+ 1-\Pr(K_{-}=0) , because the interval almost always
+covers \theta when a missed event is observed
+and almost never when none is. It therefore
+rises with review size, from 25.9\% at
+ m_{-}=1{,}500 to 89.3\% at m_{-}=12{,}000 , but
+remains below 95\% in all three configurations.
+Hybrid coverage ranges from 94.0\% to 96.9\% ,
+with wider intervals. The results distinguish
+improved coverage from precise estimation: at
+ m_{-}=1{,}500 , the hybrid median width remains
+ 1.73\theta , consistent with the zero-count
+bound in Appendix  A.3 .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 
