@@ -1,0 +1,117 @@
+{
+  "id": "2026-12-16-small-models",
+  "title": "Small Models, Real Systems — 16 Dec",
+  "description": "<p>OFAI distills catalog query planners and finds the student learns alternatives without their guards; NetEase Cloud Music replaces two search stacks with one self-hosted 4B model and tunes only the expansion field; Kharkiv shows one greedy call's token scores pick wrong records for review better than four extra samples; Karabuk University routes the least confident prompts from a 152M encoder to a decision model; and ÉTS Montréal shows token-level coverage can hide that no complete field is covered.</p><p><b>Read the companion blog post (full summaries, numbers and all source links):</b> <a href='https://swaroopgn.github.io/mylari-digest/episodes/2026-12-16/'>https://swaroopgn.github.io/mylari-digest/episodes/2026-12-16/</a></p><p>(0:00) - Introduction</p><p>(0:20) - OFAI - what the training data should contain - <a href='https://arxiv.org/abs/2612.21192'>source</a></p><p>(1:18) - NetEase Cloud Music - one small model, two search interfaces - <a href='https://arxiv.org/abs/2612.16518'>source</a></p><p>(2:17) - Kharkiv - one call beats four samples - <a href='https://arxiv.org/abs/2612.23581'>source</a></p><p>(3:18) - Karabuk - route only the unsure prompts - <a href='https://arxiv.org/abs/2612.24715'>source</a></p><p>(4:16) - ETS Montreal - token coverage can hide field failures - <a href='https://arxiv.org/abs/2612.17853'>source</a></p><p>(5:09) - Patterns this week and sign-off</p><p>Small Models, Real Systems - A weekly research digest by Mylari. Narration is synthetic (ElevenLabs TTS).</p>",
+  "publishedAt": "2026-12-16",
+  "durationSeconds": 349,
+  "audioFile": "2026-12-16-small-models.m4a",
+  "imageFile": "small-models-real-systems.jpg",
+  "timeline": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "startTimeMs": 0
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 1000,
+        "durationMs": 18512,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-16/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "OFAI - what the training data should contain",
+        "startTimeMs": 20512
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 21512,
+        "durationMs": 55931,
+        "url": "https://arxiv.org/abs/2612.21192"
+      }
+    },
+    {
+      "chapter": {
+        "title": "NetEase Cloud Music - one small model, two search interfaces",
+        "startTimeMs": 78443
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 79443,
+        "durationMs": 57446,
+        "url": "https://arxiv.org/abs/2612.16518"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Kharkiv - one call beats four samples",
+        "startTimeMs": 137889
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 138889,
+        "durationMs": 58256,
+        "url": "https://arxiv.org/abs/2612.23581"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Karabuk - route only the unsure prompts",
+        "startTimeMs": 198145
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 199145,
+        "durationMs": 56323,
+        "url": "https://arxiv.org/abs/2612.24715"
+      }
+    },
+    {
+      "chapter": {
+        "title": "ETS Montreal - token coverage can hide field failures",
+        "startTimeMs": 256468
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 257468,
+        "durationMs": 50654,
+        "url": "https://arxiv.org/abs/2612.17853"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "startTimeMs": 309122
+      }
+    },
+    {
+      "link": {
+        "startTimeMs": 310122,
+        "durationMs": 37769,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-16/"
+      }
+    }
+  ],
+  "transcriptFile": "2026-12-16-small-models.transcript.json",
+  "showId": "small-models-real-systems",
+  "kind": "weekly",
+  "summary": "Edition 12 of the weekly small-models digest: OFAI finds a distilled catalog query planner copies alternatives but drops their guards, so training targets and serving rules must be designed together. Plus NetEase Cloud Music's self-hosted 4B model for two search interfaces, token scores for flagging extraction errors, a confidence-routed encoder-to-decision-model guardrail cascade, and field-level reliability for document extraction.",
+  "topics": [
+    "small-models",
+    "distillation",
+    "fine-tuning",
+    "query-understanding",
+    "extraction",
+    "review-routing",
+    "guardrails",
+    "evaluation"
+  ],
+  "headline": "Distilled planners drop the guards"
+}
