@@ -1,0 +1,50 @@
+{
+  "segments": [
+    {
+      "title": "Introduction",
+      "sources": [],
+      "text": "Welcome to Small Models, Real Systems, edition thirteen, for Wednesday, December twenty-third, twenty twenty-six. This week, five new studies test what actually carries the gain when you distill, prompt, or fine-tune small models for search, moderation, extraction, and judging. Let's get into it."
+    },
+    {
+      "title": "Pinterest - multimodal teacher, six-layer cross-encoder student",
+      "sources": [
+        "https://arxiv.org/abs/2612.27420"
+      ],
+      "text": "First, Pinterest's search team, in a KDD paper posted on December sixteenth, shipped a VLM-guided cross-encoder for text-to-image search relevance. Offline, they fine-tuned Qwen3-VL-4B-Instruct with LoRA on the language weights while freezing the vision encoder, reading next-token logits over five relevance grades as soft labels. That teacher beat their previous XLM-RoBERTa-large baseline by six point three percent in accuracy. Online, they distilled those soft grades into a six-layer multilingual MiniLM cross-encoder over captions and Pin metadata, splitting tokenization offline for Pins and online for queries inside CUDA graphs. On complex queries, the combined system lifted top-grade relevance by six point four three percent. In a two-month A/B test on twelve point five million users per arm, search repins rose five point four percent and product repins rose five point seven percent."
+    },
+    {
+      "title": "Yonsei University - SFT did the work, RL dropped deferrals",
+      "sources": [
+        "https://arxiv.org/abs/2612.34794"
+      ],
+      "text": "Second, Sangho Kim and colleagues at Yonsei University, posted on the twenty-first, asked what reinforcement learning adds after supervised fine-tuning in small-model search moderation. They distilled a twenty-seven B teacher, Qwen3.8-27B, under a forty-one-clause constitution into a four B student, Qwen3.5-4B, with LoRA on one H100. On five thousand English test queries, two thousand SFT steps took six point eight GPU hours and lifted allow-or-block macro F1 from zero point eight three zero to zero point eight seven six, matching the teacher at zero point eight seven five and beating public Qwen3Guard-Gen models. Then they ran DAPO reinforcement learning with both scalar and clause-grounded rewards. All four RL runs scored below their SFT starting checkpoint, and seven of eight trained students never deferred a single query for review. SFT carried the allow-or-block gain, and binary F1 missed the broken deferral path."
+    },
+    {
+      "title": "Bosch and LMU Munich - definitions and schemas beat ontology structure",
+      "sources": [
+        "https://arxiv.org/abs/2612.34915"
+      ],
+      "text": "Third, Martino Pulici and colleagues at Bosch Center for AI and LMU Munich, also on the twenty-first, ran a pre-registered test of what a domain ontology actually adds for small models. Five open models of at most ten billion parameters, including Qwen3.5-9B, Gemma-4-E4B, and Ministral-3-8B, mapped manufacturing logs into structured graphs, receiving either bare term names or the full Turtle ontology. None of the three pre-registered claims held: the full ontology showed no detectable gain over bare names, and storing the ontology in a LoRA adapter showed no detectable effect either. Once decoding was constrained to a JSON schema so every output parsed, the only step that mattered was adding plain-line definitions, which quoted the domain's trigger words. Format and definitions carried the gain, not graph hierarchy."
+    },
+    {
+      "title": "Google Research - audit the data before you fine-tune",
+      "sources": [
+        "https://arxiv.org/abs/2612.25603",
+        "https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/"
+      ],
+      "text": "Fourth, Google Research, revised on December seventeenth with a companion blog post, introduced Model Specializer, an agentic workflow for domain experts fine-tuning models on their own data. Instead of jumping straight to training, state-gated checks audit data quality, splits, metrics, and baselines in a sandbox before routing to supervised fine-tuning or automated prompt optimization. Across fourteen datasets covering clinical tasks, online safety, and entity extraction, the system improved held-out scores in seventy-six percent of fifty primary runs. Open four-billion models like Gemma 3 and MedGemma gained eleven point seven percentage points on average, and API models gained seven point five, matching human ML expert sweeps. Under one hundred fifty adversarial user runs, preconditions and response auditing cut failures from fifteen percent to five percent."
+    },
+    {
+      "title": "MJCET Hyderabad - decision model vs backbone depends on how you ask",
+      "sources": [
+        "https://arxiv.org/abs/2612.33819"
+      ],
+      "text": "Fifth, Mohammed Samiuddin and colleagues at MJCET Hyderabad, on the twenty-first, tested whether a decision model is a less biased judge than its own backbone. They compared Cloudflare's Clef-flash against Qwen3.5-9B, and Clef against Qwen3.8-27B, logging two hundred sixty-seven thousand judgments across three thousand six hundred forty-six answer pairs with order swaps, fake popularity claims, model names, and off-topic sentences. When the backbone answers with its first token, the decision model is clearly steadier: fewer order flips and far less sway from model names and popularity cues. Let the backbone write chain-of-thought first, though, and the picture flips. The reasoning backbone is more accurate by thirteen points at both sizes, ties on popularity bias at nine B, and cuts it in half at twenty-seven B. Both decision models are also overconfident, so recalibrate their probabilities."
+    },
+    {
+      "title": "Patterns this week and sign-off",
+      "sources": [],
+      "text": "The pattern this week: isolate what actually carries the gain. At Pinterest, multimodal teacher logits plus a pre-tokenized six-layer cross-encoder moved real user metrics. At Yonsei, SFT matched the teacher while RL added nothing and masked zero deferrals. At Bosch, JSON schema constraints and plain definitions beat full ontology structure. Google's agent won by checking splits and metrics before training. And MJCET showed a fast decision model beats a first-token backbone on bias, while a reasoning backbone beats it on accuracy. Links and numbers are in the show notes. Thanks for listening, and see you next Wednesday."
+    }
+  ]
+}

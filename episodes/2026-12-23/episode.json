@@ -1,0 +1,10 @@
+{
+  "slug": "2026-12-23",
+  "number": 13,
+  "title": "What actually carries the gain (23 Dec 2026)",
+  "date": "2026-12-23T18:00:00+01:00",
+  "summary": "Pinterest distills a fine-tuned 4B multimodal judge into a 6-layer MiniLM cross-encoder that lifts search repins 5.4% in production; Yonsei finds SFT matches a 27B moderation teacher while follow-up RL adds nothing and drops deferrals to zero; Bosch and LMU Munich show schema constraints and plain definitions beat full ontology structure for small models; Google Research gates fine-tuning behind an auditing agent that lifts open 4B models by 11.7 points; and MJCET Hyderabad shows whether a decision model beats its backbone as a judge depends on whether the backbone reasons first.",
+  "audio": "audio.mp3",
+  "voice": "ElevenLabs Daniel - Steady Broadcaster (eleven_v4)",
+  "spotify_title": "Small Models, Real Systems — 23 Dec 2026"
+}

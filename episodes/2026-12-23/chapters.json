@@ -1,0 +1,51 @@
+{
+  "duration_ms": 410044,
+  "chapters": [
+    {
+      "title": "Introduction",
+      "start_time_ms": 0,
+      "sources": []
+    },
+    {
+      "title": "Pinterest - multimodal teacher, six-layer cross-encoder student",
+      "start_time_ms": 22341,
+      "sources": [
+        "https://arxiv.org/abs/2612.27420"
+      ]
+    },
+    {
+      "title": "Yonsei University - SFT did the work, RL dropped deferrals",
+      "start_time_ms": 88997,
+      "sources": [
+        "https://arxiv.org/abs/2612.34794"
+      ]
+    },
+    {
+      "title": "Bosch and LMU Munich - definitions and schemas beat ontology structure",
+      "start_time_ms": 165501,
+      "sources": [
+        "https://arxiv.org/abs/2612.34915"
+      ]
+    },
+    {
+      "title": "Google Research - audit the data before you fine-tune",
+      "start_time_ms": 231764,
+      "sources": [
+        "https://arxiv.org/abs/2612.25603",
+        "https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/"
+      ]
+    },
+    {
+      "title": "MJCET Hyderabad - decision model vs backbone depends on how you ask",
+      "start_time_ms": 295468,
+      "sources": [
+        "https://arxiv.org/abs/2612.33819"
+      ]
+    },
+    {
+      "title": "Patterns this week and sign-off",
+      "start_time_ms": 363169,
+      "sources": []
+    }
+  ]
+}
