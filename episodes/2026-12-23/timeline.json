@@ -1,0 +1,102 @@
+{
+  "items": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "start_time_ms": 0
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 1000,
+        "duration_ms": 20341,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-23/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Pinterest - multimodal teacher, six-layer cross-encoder student",
+        "start_time_ms": 22341
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 23341,
+        "duration_ms": 64656,
+        "url": "https://arxiv.org/abs/2612.27420"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Yonsei University - SFT did the work, RL dropped deferrals",
+        "start_time_ms": 88997
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 89997,
+        "duration_ms": 74504,
+        "url": "https://arxiv.org/abs/2612.34794"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Bosch and LMU Munich - definitions and schemas beat ontology structure",
+        "start_time_ms": 165501
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 166501,
+        "duration_ms": 64263,
+        "url": "https://arxiv.org/abs/2612.34915"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Google Research - audit the data before you fine-tune",
+        "start_time_ms": 231764
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 232764,
+        "duration_ms": 30352,
+        "url": "https://arxiv.org/abs/2612.25603"
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 264116,
+        "duration_ms": 30352,
+        "url": "https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "MJCET Hyderabad - decision model vs backbone depends on how you ask",
+        "start_time_ms": 295468
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 296468,
+        "duration_ms": 65701,
+        "url": "https://arxiv.org/abs/2612.33819"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "start_time_ms": 363169
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 364169,
+        "duration_ms": 44875,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-23/"
+      }
+    }
+  ]
+}
