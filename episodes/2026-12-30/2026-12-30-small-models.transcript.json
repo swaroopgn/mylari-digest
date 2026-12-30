@@ -1,0 +1,157 @@
+{
+ "version": 1,
+ "episodeId": "2026-12-30-small-models",
+ "title": "Small Models, Real Systems — 30 Dec",
+ "blocks": [
+  {
+   "id": "introduction",
+   "role": "heading",
+   "text": "Introduction",
+   "startTimeMs": 0
+  },
+  {
+   "id": "introduction-1",
+   "text": "Welcome to Small Models, Real Systems, edition fourteen, for December thirtieth. This week, five new papers look at when a cheap classifier is enough, and when a large language model, or LLM, is worth the cost. Let's get into it.",
+   "startTimeMs": 290,
+   "endTimeMs": 16096
+  },
+  {
+   "id": "measure-the-cheap-classifier-first",
+   "role": "heading",
+   "text": "Measure the cheap classifier first",
+   "startTimeMs": 17064
+  },
+  {
+   "id": "measure-the-cheap-classifier-first-1",
+   "text": "First, independent researcher Vivek Kumar Singh tested a common setup. A simple classifier, based on weighted word frequencies, answers when it's confident and passes the rest to a seven or eight billion parameter model.",
+   "startTimeMs": 17314,
+   "endTimeMs": 32332
+  },
+  {
+   "id": "measure-the-cheap-classifier-first-2",
+   "text": "With thousands of labeled examples, across banking intents, vulnerability reports, and software licenses, passing requests along didn't pay off on any of the three tasks. The larger model fixed only thirty-two to forty-four percent of the classifier's errors.",
+   "startTimeMs": 32909,
+   "endTimeMs": 49892
+  },
+  {
+   "id": "measure-the-cheap-classifier-first-3",
+   "text": "With just three hundred labels, the larger model did help accuracy. But in a follow-up on banking intents, plain retrieval matched it. The lesson is to measure a cheap classifier and simple retrieval before building a cascade.",
+   "startTimeMs": 50349,
+   "endTimeMs": 65394
+  },
+  {
+   "id": "where-human-labels-matter-in",
+   "role": "heading",
+   "text": "Where human labels matter in distillation",
+   "startTimeMs": 66427
+  },
+  {
+   "id": "where-human-labels-matter-in-1",
+   "text": "Second, researchers at Jeju National University and Soongsil University asked where to spend human labels when distilling an LLM into a small classifier. They added training examples designed to break shortcuts, meaning superficial clues that usually predict the right label.",
+   "startTimeMs": 66677,
+   "endTimeMs": 86794
+  },
+  {
+   "id": "where-human-labels-matter-in-2",
+   "text": "The main student was TinyBERT, with just fourteen point four million parameters. Across three sentence-pair tasks and five teachers, using teacher labels on those added examples reduced the benefit compared with human labels, in thirteen of fifteen cases.",
+   "startTimeMs": 87310,
+   "endTimeMs": 103967
+  },
+  {
+   "id": "where-human-labels-matter-in-3",
+   "text": "Putting human labels on the shortcut-breaking examples beat plain distillation on new kinds of data, in all seven teacher and task combinations tested. If most of your data looks like the training set, though, labeling examples where the teacher is uncertain did better.",
+   "startTimeMs": 103967,
+   "endTimeMs": 123080
+  },
+  {
+   "id": "finding-rare-labels-through-agreement",
+   "role": "heading",
+   "text": "Finding rare labels through agreement",
+   "startTimeMs": 124123
+  },
+  {
+   "id": "finding-rare-labels-through-agreement-1",
+   "text": "Third, Jongkwan Choi at Yonsei University studied rare failure codes in about one point five million medical device and aircraft reports. A fine-tuned RoBERTa classifier rarely assigns rare codes. An LLM finds more of them, but raises many false alarms.",
+   "startTimeMs": 124373,
+   "endTimeMs": 141026
+  },
+  {
+   "id": "finding-rare-labels-through-agreement-2",
+   "text": "His rule takes the highest ranked rare code, if it's in the classifier's top five, and assigns it only when an LLM independently names the same code. That recovered one point four to two point four times as many correct rare codes, without more false assignments, while calling the LLM on less than four percent of reports.",
+   "startTimeMs": 141325,
+   "endTimeMs": 164534
+  },
+  {
+   "id": "finding-rare-labels-through-agreement-3",
+   "text": "On medical device reports from this year, false rare assignments fell from two hundred nineteen to one hundred eighty with Qwen. But codes below the classifier's top five are still missed.",
+   "startTimeMs": 164534,
+   "endTimeMs": 177714
+  },
+  {
+   "id": "generating-a-classifier-from-a",
+   "role": "heading",
+   "text": "Generating a classifier from a description",
+   "startTimeMs": 178684
+  },
+  {
+   "id": "generating-a-classifier-from-a-1",
+   "text": "Fourth, Zijie Zhao and Ryan Marcus at the University of Pennsylvania generate a tiny classifier directly from a plain language condition, such as whether a paper is about machine learning in healthcare. A trained network predicts the weights of a small convolutional model, which then scans the documents.",
+   "startTimeMs": 178934,
+   "endTimeMs": 198374
+  },
+  {
+   "id": "generating-a-classifier-from-a-2",
+   "text": "Across eighty conditions and four document collections, it reached eighty-seven point one percent accuracy without any labels for the new condition. A one billion parameter encoder that reads each document alongside the condition reached eighty-seven point nine percent.",
+   "startTimeMs": 198840,
+   "endTimeMs": 215928
+  },
+  {
+   "id": "generating-a-classifier-from-a-3",
+   "text": "It scans documents thousands of times faster than that encoder. The catch is that it works better for identifying topics than for questions that need reasoning across a whole document. And with only ten new labels, adjusting its threshold worked better than fine-tuning its weights.",
+   "startTimeMs": 216261,
+   "endTimeMs": 234357
+  },
+  {
+   "id": "alibaba-writing-reusable-extraction",
+   "role": "heading",
+   "text": "Alibaba - writing reusable extraction programs",
+   "startTimeMs": 235335
+  },
+  {
+   "id": "alibaba-writing-reusable-extraction-1",
+   "text": "Fifth, Alibaba and its university collaborators turn LLM reasoning into reusable programs. To extract web content, they group pages with similar layouts. Agents then write, test, and refine one extraction program per group, and that program runs on ordinary processors.",
+   "startTimeMs": 235585,
+   "endTimeMs": 255523
+  },
+  {
+   "id": "alibaba-writing-reusable-extraction-2",
+   "text": "In a test on five billion web pages, the system built programs for fifty thousand groups. A previous neural extractor used about twelve hundred days of graphics processor time. The new approach used sixty, a twentyfold reduction.",
+   "startTimeMs": 255897,
+   "endTimeMs": 270730
+  },
+  {
+   "id": "alibaba-writing-reusable-extraction-3",
+   "text": "On three benchmarks, the shared programs also beat the baseline extractors when balancing precision and recall. It's deployed in a production search engine, and works best when many inputs share the same structure.",
+   "startTimeMs": 271117,
+   "endTimeMs": 287361
+  },
+  {
+   "id": "patterns-this-week-and-sign-off",
+   "role": "heading",
+   "text": "Patterns this week and sign-off",
+   "startTimeMs": 288380
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-1",
+   "text": "The common thread this week is to be selective about where you use large models. Start with a cheap baseline. Use large models for rare candidates, or to generate classifiers and programs ahead of time.",
+   "startTimeMs": 288630,
+   "endTimeMs": 301699
+  },
+  {
+   "id": "patterns-this-week-and-sign-off-2",
+   "text": "And save human labeling for the examples where the teacher is most likely to pass on a shortcut. Links and numbers are in the show notes. Thanks for listening, and happy new year.",
+   "startTimeMs": 301938,
+   "endTimeMs": 312703
+  }
+ ]
+}

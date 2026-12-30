@@ -1,0 +1,95 @@
+{
+  "items": [
+    {
+      "chapter": {
+        "title": "Introduction",
+        "start_time_ms": 0
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 1000,
+        "duration_ms": 15064,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-30/"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Measure the cheap classifier first",
+        "start_time_ms": 17064
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 18064,
+        "duration_ms": 47363,
+        "url": "https://arxiv.org/abs/2612.45058"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Where human labels matter in distillation",
+        "start_time_ms": 66427
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 67427,
+        "duration_ms": 55696,
+        "url": "https://arxiv.org/abs/2612.42458"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Finding rare labels through agreement",
+        "start_time_ms": 124123
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 125123,
+        "duration_ms": 52561,
+        "url": "https://arxiv.org/abs/2612.40128"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Generating a classifier from a description",
+        "start_time_ms": 178684
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 179684,
+        "duration_ms": 54651,
+        "url": "https://arxiv.org/abs/2612.43837"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Alibaba - writing reusable extraction programs",
+        "start_time_ms": 235335
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 236335,
+        "duration_ms": 51045,
+        "url": "https://arxiv.org/abs/2612.46084"
+      }
+    },
+    {
+      "chapter": {
+        "title": "Patterns this week and sign-off",
+        "start_time_ms": 288380
+      }
+    },
+    {
+      "link": {
+        "start_time_ms": 289380,
+        "duration_ms": 23533,
+        "url": "https://swaroopgn.github.io/mylari-digest/episodes/2026-12-30/"
+      }
+    }
+  ]
+}

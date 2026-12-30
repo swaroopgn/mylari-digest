@@ -1,0 +1,8 @@
+{
+  "slug": "2026-12-30",
+  "number": 14,
+  "title": "Use large models selectively (30 Dec 2026)",
+  "date": "2026-12-30T18:00:00+01:00",
+  "summary": "An independent study finds a cheap classifier is enough when thousands of labels exist; Jeju National University and Soongsil University put human labels on shortcut-breaking data for distillation; Yonsei recovers rare labels when a fine-tuned classifier and an LLM agree; the University of Pennsylvania generates tiny classifiers from plain language; and Alibaba turns LLM reasoning into reusable web extraction programs that cut compute 20-fold.",
+  "spotify_title": "Small Models, Real Systems — 30 Dec 2026"
+}
